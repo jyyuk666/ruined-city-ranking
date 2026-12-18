@@ -3021,13 +3021,22 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
 .sh-lh, .sh-lr { grid-template-columns: 1fr 52px 60px 74px; padding: 2px 8px; } .sh-lh { font-size: 11px; }
 .sh-ln img { width: 20px; height: 20px; } .sh-la b { font-size: 16px; }
 .sh-right .sh-sum { flex: none; } .sh-right .sh-pcts { flex: none; }
+/* 꽉 찬 화면 버튼 · 아이폰 홈 화면 추가 안내 */
+.fs-btn { position: fixed; z-index: 9000; left: 50%; transform: translateX(-50%); top: calc(6px + env(safe-area-inset-top)); height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(255,215,94,.6); background: rgba(0,0,0,.55); color: #ffe7a8; font: 800 12px "Noto Sans KR", sans-serif; opacity: .8; }
+.fs-btn.on { opacity: .45; }
+.fs-hint { position: fixed; inset: 0; z-index: 9001; display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); padding: 16px; }
+.fs-hint.hidden { display: none; }
+.fs-card { max-width: 420px; padding: 18px 20px; border-radius: 18px; background: #12201a; border: 2px solid #ffd75e; color: #f3ead6; font-family: "Noto Sans KR", sans-serif; display: flex; flex-direction: column; gap: 8px; }
+.fs-card b { font-size: 18px; color: #ffd75e; } .fs-card ol { margin: 0; padding-left: 20px; line-height: 1.8; font-size: 15px; } .fs-card small { font-size: 12px; color: #b9d9c3; }
+.fs-ico { display: inline-block; padding: 0 8px; border-radius: 8px; background: #2c3a32; border: 1px solid #5e6b61; font-weight: 900; }
+.fs-card button { align-self: flex-end; height: 40px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(#5cff9d, #2fae6a); color: #06210f; font-weight: 900; font-size: 15px; }
+.fs-btn.away { display: none; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
   <style>html.booting #app > :not(#login-screen) { visibility: hidden !important; } html.booting body { background: #0b0a09; } html.booting body::after { content: '불러오는 중…'; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #c9bba2; font: 700 16px sans-serif; letter-spacing: 1px; }</style>
   <script>document.documentElement.classList.add('booting'); addEventListener('load', function () { setTimeout(function () { document.documentElement.classList.remove('booting'); }, 0); });</script>
   <!-- 휴대폰 시험 주소(GitHub Pages)에서 홈 화면에 추가 · 알림용 -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="폐허도시">
   <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -13025,6 +13034,61 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     debug: { state: function () { return { view: st.view, cur: st.cur, working: st.working, site: st.site && JSON.parse(JSON.stringify(st.site)), T: st.T && JSON.parse(JSON.stringify(st.T)), cam: st.cam, yaw: st.yawS }; },
       swipe: function (deg) { st.swipe += deg; }, tap: function (i) { tap(i); }, look: look, guarded: function () { return !!st.guard; }, hit: function () { hit(); },
       setSite: function (x) { saveSite(x); }, setTools: function (T) { st.T = SL.normTools(T.tools, T.equip); saveTools(st.T); if (isOpen()) drawHud(); } } };
+})();
+
+</script>
+  <script>
+// 휴대폰에서 게임 화면을 꽉 차게 (주소창 · 탭 줄 없이)
+//  · 안드로이드 크롬 · PC: 처음 화면을 누르면 전체 화면 + 가로 고정 (나가면 다시 안 하고, 메인 화면 위 가운데 [⛶] 로 다시)
+//  · 아이폰 Safari: 웹은 전체 화면을 못 써요 → 「홈 화면에 추가」 안내 (홈 화면 아이콘으로 열면 주소창 없이 꽉 차요)
+//  · 홈 화면 앱(standalone) · Claude 화면 안(iframe) 에서는 아무것도 안 해요
+(function () {
+  'use strict';
+  var inFrame = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
+  var standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || window.navigator.standalone === true;
+  var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  var de = document.documentElement, canFS = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) && !!(de.requestFullscreen || de.webkitRequestFullscreen);
+  var ios = /iPhone|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && touch && !canFS);
+  var HINT_KEY = 'comboFighter.fsHintSeen';
+  if (inFrame || standalone || (navigator.webdriver && !/[?&]fs\b/.test(location.search))) { window.FullScreen = { mode: 'off' }; return; }
+  function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function enter() {
+    try {
+      var p = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' });
+      if (p && p.then) p.then(function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); } catch (e) { /* 무시 */ } }).catch(function () {});
+    } catch (e) { /* 무시 */ }
+  }
+  function exit() { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* 무시 */ } }
+  var btn = document.createElement('button'); btn.type = 'button'; btn.id = 'fs-btn'; btn.className = 'fs-btn';
+  var hint = document.createElement('div'); hint.id = 'fs-hint'; hint.className = 'fs-hint hidden'; hint.setAttribute('role', 'dialog');
+  hint.innerHTML = '<div class="fs-card"><b>📱 화면을 꽉 차게 하려면</b>' +
+    '<ol><li>Safari 아래(또는 위) <span class="fs-ico">공유 ⬆</span> 버튼을 눌러요</li><li><span class="fs-ico">홈 화면에 추가</span> 를 눌러요</li><li>홈 화면의 <span class="fs-ico">폐허도시</span> 아이콘으로 열어요</li></ol>' +
+    '<small>주소창 · 탭 줄 없이 꽉 찬 화면으로 열리고, 잔해 신호 알림도 받을 수 있어요</small><button type="button" id="fs-close">알겠어요</button></div>';
+  function paint() { var on = !!fsEl(); btn.textContent = on ? '⤡ 작게' : '⛶ 꽉 찬 화면'; btn.setAttribute('aria-label', on ? '전체 화면 끄기' : '화면 꽉 차게'); btn.classList.toggle('on', on); }
+  function showHint() { hint.classList.remove('hidden'); try { localStorage.setItem(HINT_KEY, '1'); } catch (e) { /* 무시 */ } }
+  btn.addEventListener('click', function (e) { e.stopPropagation(); if (canFS) { if (fsEl()) exit(); else enter(); } else showHint(); });
+  hint.addEventListener('click', function (e) { if (e.target.id === 'fs-close' || e.target === hint) hint.classList.add('hidden'); });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, function () { paint(); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 120); }); });
+  // 휴대폰에서 처음 누를 때 한 번 자동으로 (브라우저는 누른 순간에만 전체 화면을 허락해요)
+  var auto = touch && canFS;
+  function firstTap(e) {
+    if (!auto) return; auto = false;
+    if (e && e.target && e.target.closest && e.target.closest('#fs-btn')) return;
+    if (!fsEl()) enter();
+  }
+  function mount() {
+    if (!canFS && !ios) return;   // PC 처럼 둘 다 아니면 버튼도 안 보여요
+    document.body.appendChild(btn); document.body.appendChild(hint); paint();
+    document.addEventListener('pointerup', firstTap, true);
+    // 메인 화면에서만 보여요 (게임 · 상점 · 수색 화면의 버튼을 가리지 않게)
+    setInterval(function () {
+      var m = document.getElementById('main-screen'), vis = function (id) { var e = document.getElementById(id); return e && !e.classList.contains('hidden') && e.offsetParent !== null; };
+      btn.classList.toggle('away', !(m && !m.classList.contains('hidden')) || vis('sp-screen') || vis('mm-shop'));
+    }, 400);
+    if (ios && !canFS) { try { if (!localStorage.getItem(HINT_KEY)) setTimeout(showHint, 1500); } catch (e) { /* 무시 */ } }
+  }
+  if (document.body) mount(); else document.addEventListener('DOMContentLoaded', mount);
+  window.FullScreen = { mode: canFS ? 'api' : 'ios-hint', enter: enter, exit: exit, showHint: showHint };
 })();
 
 </script>

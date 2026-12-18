@@ -3,8 +3,8 @@
   "short_name": "폐허도시",
   "start_url": "./",
   "scope": "./",
-  "display": "standalone",
-  "orientation": "any",
+  "display": "fullscreen",
+  "orientation": "landscape",
   "background_color": "#0b120e",
   "theme_color": "#0b120e",
   "icons": [
