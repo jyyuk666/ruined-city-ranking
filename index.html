@@ -12729,7 +12729,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     st.scanT = setTimeout(function () {
       if (!isOpen()) return;
       var site = sig.site; saveSite(site);
-      sc.classList.add('found'); $('#sp-scantxt').textContent = '잔해 ' + site.list.length + '개 발견!'; buzz([120, 80, 120]);
+      sc.classList.add('found'); $('#sp-scantxt').textContent = '잔해 발견!'; buzz([120, 80, 120]);
       setTimeout(function () { if (isOpen() && st.view === 'scan') enterSite(site, true); }, 700);
     }, Q.fast ? 200 : 2200);
   }
@@ -12963,17 +12963,17 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
         : r.state === 'weak' ? ['위치 오차 커요', Math.round(r.acc) + ' m']
         : r.state === 'nogeo' ? ['위치를 허용해야', '수색할 수 있어요']
         : r.state === 'cool' ? ['이 근처 수색함', hms(r.left) + ' 뒤']
-        : [g.perm === 'on' ? '내 위치에 잔해' : '잔해 신호', n + '개 발견!'];
+        : ['잔해 수색을', '할 수 있습니다'];   // 개수는 알려 주지 않아요 (수색해 봐야 알아요)
       stx.innerHTML = '<i></i><span>' + esc(txt[0]) + '<br><b>' + esc(txt[1]) + '</b></span>';
       box.classList.toggle('ready', r.state === 'ready' || !!going); box.classList.toggle('cool', r.state === 'cool' && !going); box.classList.toggle('off', r.state === 'off' || r.state === 'locating' || r.state === 'weak' || r.state === 'nogeo');
-      Array.prototype.forEach.call(document.querySelectorAll('.mm-scan-blips circle'), function (c, k) { c.style.display = (going ? 1 : n) > k ? '' : 'none'; });
+      Array.prototype.forEach.call(document.querySelectorAll('.mm-scan-blips circle'), function (c, k) { c.style.display = going || r.state === 'ready' ? '' : 'none'; });
       var b = el('.mm-scan-btn'); if (b) b.textContent = going ? '이어서 치우기' : r.state === 'off' || r.state === 'nogeo' ? '위치 켜기' : '수색 시작';
       // 새 신호가 잡히면 휴대폰 알림 (같은 신호는 한 번만)
       if (r.state === 'ready' && g.perm === 'on' && !going) { var id = r.sig.site.id; if (localStorage.getItem(NOTI_KEY) !== id) { try { localStorage.setItem(NOTI_KEY, id); } catch (e) { /* 무시 */ } alarm(n); } }
       g.last = r; return r;
     }
     function alarm(n) {
-      var t = '📡 내 위치에 잔해 ' + n + '개 발견!', body = '폐허 도시 랭킹전 · [수색 시작]을 눌러 치우고 보급 상자를 열어요';
+      var t = '📡 잔해를 수색할 수 있습니다', body = '폐허 도시 랭킹전 · [수색 시작]을 눌러 잔해를 찾아 치우고 보급 상자를 열어요';
       buzz([200, 100, 200]);
       try { if (window.Social && Social.toast) Social.toast(t); } catch (e) { /* 무시 */ }
       var LN = plug('LocalNotifications');
@@ -12990,7 +12990,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
       var BG = plug('BackgroundGeolocation');
       if (BG) {   // 앱: 화면을 꺼도 · 다른 앱을 써도 위치를 받아요 (안드로이드는 알림줄에 '잔해 수색 중' 표시)
         g.perm = 'on'; paint();
-        BG.addWatcher({ backgroundTitle: '잔해 수색 중', backgroundMessage: '내 위치에 잔해 신호가 잡히면 알려 드려요', requestPermissions: true, stale: false, distanceFilter: 10 }, function (loc, err) {
+        BG.addWatcher({ backgroundTitle: '잔해 수색 중', backgroundMessage: '잔해를 수색할 수 있게 되면 알려 드려요', requestPermissions: true, stale: false, distanceFilter: 10 }, function (loc, err) {
           if (err) { if (err.code === 'NOT_AUTHORIZED') { g.perm = 'none'; paint(); } return; }
           if (loc) { g.pos = { lat: loc.latitude, lng: loc.longitude, acc: loc.accuracy, ts: loc.time || Date.now() }; paint(); }
         }).then(function (id) { g.watch = id; }).catch(function () { g.perm = 'none'; paint(); });
