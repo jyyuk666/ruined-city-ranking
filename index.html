@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261218-225812';</script>
+<script>window.BUILD_ID='20261218-231250';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3151,6 +3151,23 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
 .bs-tools.below { top: auto; bottom: -46px; }
 .bs-lock .bs-btn { justify-content: center; }
 
+/* 메인 「내 거점」 카드: 상자를 넓히고(캐릭터 카드를 조금 줄임) 건물 단면이 상자를 꽉 채워요 · 층별 할 일 숫자 */
+.mm-hero { width: 180px; }
+.mm-base, .mm-scan { left: 408px; width: 270px; }
+.mm-base { padding: 10px; gap: 8px; }
+.mm-map { border-radius: 12px; }
+.mm-map-in { width: 100%; height: 100%; max-height: none; aspect-ratio: auto; overflow: hidden; }
+.mm-map-in img { position: absolute; object-fit: fill; width: 133.33%; height: 104.17%; left: -9.33%; top: -3.125%; }   /* 건물 부분(가로 7~82% · 세로 3~99%) */
+.mm-fl { position: absolute; right: 4px; transform: translateY(-50%); display: flex; align-items: center; gap: 4px; padding: 2px 3px 2px 8px; border-radius: 999px; background: rgba(12,9,6,.82); border: 1.5px solid rgba(255,255,255,.35); box-shadow: 0 2px 6px rgba(0,0,0,.6); pointer-events: auto; }
+.mm-fl em { font-style: normal; font-size: 12px; font-weight: 900; color: #e9dcc3; }
+.mm-fl b { min-width: 22px; height: 22px; padding: 0 5px; box-sizing: border-box; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; background: #3b342a; color: #a89c86; }
+.mm-fl.has { border-color: #ffd75e; } .mm-fl.has b { background: #ff6b4a; color: #fff; animation: flPulse 1.4s ease-in-out infinite; } @keyframes flPulse { 50% { box-shadow: 0 0 0 4px rgba(255,107,74,.35); } }
+/* 거점 배치도: 층 카드 없이 건물 단면이 화면을 꽉 채워요 */
+.bs-left { width: calc(100% - 24px); } #bs-screen.room .bs-left { width: 58px; }
+.bs-over { width: var(--bs-map-w, 1256px); }   /* 화면 폭 - 24 (base.js 가 넣어요 · 말려도 그림 폭은 그대로) */
+.bs-over img { width: 100%; height: 104.17%; left: 0; top: -3.125%; }
+#bs-screen.map .bs-lab { padding: 6px 20px; } #bs-screen.map .bs-lab small { font-size: 15px; } #bs-screen.map .bs-lab b { font-size: 25px; } #bs-screen.map .bs-lab i { font-size: 15px; right: -14px; top: -14px; }
+
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
   <style>html.booting #app > :not(#login-screen) { visibility: hidden !important; } html.booting body { background: #0b0a09; } html.booting body::after { content: '불러오는 중…'; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #c9bba2; font: 700 16px sans-serif; letter-spacing: 1px; }</style>
@@ -3495,15 +3512,12 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
         <!-- 내 거점 미니맵 -->
         <section class="mm-base" aria-label="내 거점">
           <div class="mm-base-head">
-            <div><h2>내 거점</h2><small>구월철도역 · 4개 층</small></div>
+            <div><h2>내 거점</h2><small>구월철도역 · 5개 층</small></div>
             <span class="mm-todo-count" id="mm-todo-count">할 일 3</span>
           </div>
           <div class="mm-map"><div class="mm-map-in">
-            <img data-art="base" alt="구월철도역 거점 단면도: 지하 1층 수집 구역, 지상 1층 역, 지상 2층 텃밭, 지상 3층 건설 예정">
-            <span class="mm-task todo build" style="top:17%" title="지상 3층 미사용 구역: 재료가 모여 증축할 수 있어요"><i></i>건설 가능</span>
-            <span class="mm-task todo farm" style="top:35%" title="지상 2층 야외 텃밭: 작물을 거둘 수 있어요"><i></i>수확 가능</span>
-            <span class="mm-task todo water" style="top:52%" title="지상 1층 정수 시설: 빗물 정수 · 물 받기"><i></i>물 받기</span>
-            <span class="mm-task busy" style="top:88%" title="지하 2층 채광장: 굴에서 철광석을 캐는 중"><i></i>수집 중</span>
+            <img data-art="base" alt="구월철도역 거점 단면">
+
           </div></div>
           <button type="button" class="mm-base-btn" data-soon="내 거점" aria-label="내 거점 입장 (할 일 3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0e2a26" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"/></svg>내 거점 입장<span class="mm-btn-count">3</span></button>
         </section>
@@ -13466,15 +13480,19 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     });
   }
   // 할 일 수 (메인 화면 배지): 수확 가능 밭 · 회수 가능 굴 · 물 회수/정수 대기
-  function todo(save, now) {
-    var b = baseOf(save), n = 0;
-    b.plots.forEach(function (p) { if (plotStage(p, now) === 'ready') n++; });
-    b.tunnels.forEach(function (t) { if (tunnelStage(t, now) === 'ready') n++; });
-    var ws = waterStage(b.water, now); if (ws === 'rain' || ws === 'done') n++;
-    return n;
+  // 층별 해야 할 일 수 (메인 미니맵 숫자 · 거점 배지) · 합계 = todo
+  function floorTodo(save, now) {
+    var b = baseOf(save), o = {};
+    CONFIG.rooms.forEach(function (r) { o[r.id] = 0; });
+    b.plots.forEach(function (p) { var g = plotStage(p, now); if (g === 'ready' || g === 'empty') o['f1-garden']++; });          // 수확 가능 · 빈 밭(심기)
+    b.tunnels.forEach(function (t) { var g = tunnelStage(t, now); if (g === 'ready' || g === 'idle') o['b2-mine']++; });        // 회수 · 채광 시작
+    var ws = waterStage(b.water, now); if (ws === 'idle' || ws === 'rain' || ws === 'done') o['b1-water']++;                    // 빗물 모으기 · 정수 · 물 받기
+    Object.keys(CONFIG.expand).forEach(function (k) { var e = CONFIG.expand[k]; if (!b.open[k] && !Object.keys(lack(save, e.cost)).length) o[e.room]++; });   // 증축 가능
+    return o;
   }
+  function todo(save, now) { var o = floorTodo(save, now), n = 0; Object.keys(o).forEach(function (k) { n += o[k]; }); return n; }
 
-  var api = { CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, lackMsg: lackMsg,
+  var api = { floorTodo: floorTodo, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, lackMsg: lackMsg,
     expand: expand, craft: craft, canPlace: canPlace, place: place, move: move, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
     plotCost: plotCost, addPlot: addPlot, plotStage: plotStage, plotLeft: plotLeft, plant: plant, harvest: harvest, upgradePlot: upgradePlot,
     openTunnel: openTunnel, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
@@ -13489,7 +13507,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
 //  · 셸터 · 작업실 · 2층: 꾸미기 모드에서 가구를 끌어 놓기 · 옮기기 · 좌우 돌리기 · 보관 (터치 · 마우스)
 //  · 텃밭: 밭통 추가 · 심기 · 시간으로 자람(빈 밭 → 초기 → 성장 중 → 수확 가능) · 수확 · 등급 올리기
 //  · 채광장: 굴 열기 · 채광 시작 → 회수 · 정수 시설: 집수 · 정수 설비 → 빗물 → 정수 → 물 회수
-//  · 처음엔 배치도(단면) 화면: 층마다 이름표(층 · 공간 이름 · 할 일 배지) · 오른쪽에 층별 상태
+//  · 처음엔 배치도(단면) 화면: 건물 단면이 화면을 꽉 채우고 층마다 이름표(층 · 공간 이름 · 할 일 배지)
 //  · 구역을 누르면 배치도가 왼쪽으로 말려 들어가고 그 구역이 화면을 채워요 · 왼쪽 화살표(▶)로 배치도를 다시 펼쳐요
 //  · 저장: 가방 저장(ShopLogic)의 base 칸 · 한 번만 받는 것은 거래 번호(base:...)로 중복 지급을 막아요
 (function () {
@@ -13521,7 +13539,6 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     root.innerHTML =
       '<div class="bs-top"><button type="button" class="bs-back" id="bs-back">← 메인</button><div class="bs-title"><b>내 거점</b><small>구월철도역</small></div><div class="bs-res" id="bs-res"></div><button type="button" class="bs-go" id="bs-go">🚪 출정 · 잔해 수색</button></div>' +
       '<div class="bs-left" id="bs-left"><div class="bs-over" id="bs-over"><img alt="거점 전체 단면" src="' + (ART['bg-overview'] || '') + '"></div><i class="bs-curl"></i><button type="button" class="bs-roll" id="bs-roll" aria-label="배치도 펼치기"></button></div>' +
-      '<div class="bs-side" id="bs-side"></div>' +
       '<div class="bs-right"><div class="bs-view" id="bs-view"><img class="bs-bg" id="bs-bg" alt=""><div class="bs-layer" id="bs-layer"></div><div class="bs-name" id="bs-name"></div></div><div class="bs-bar" id="bs-bar"></div></div>' +
       '<div class="bs-msg" id="bs-msg" role="status"></div>' +
       '<div class="bs-pop hidden" id="bs-pop"></div>';
@@ -13550,7 +13567,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 단면 핫스팟 + 목록
     // 단면 그림(1671×1164 원본 기준 %) 에서 층마다 누르는 칸 · 그림은 건물 부분(CROP)만 왼쪽 판에 꽉 채워요
     var HOT = { 'f3-room': [12, 9.5, 78.4, 25.3], 'f1-garden': [11.4, 27.5, 78.4, 42.1], 'b1-water': [8.9, 43.9, 78.3, 60.8], 'b1-shelter': [8.9, 62.8, 78.3, 79.7], 'b2-mine': [9, 81.6, 77.8, 97] };
-    var CR = [7, 3, 82, 99], cx = function (v) { return (v - CR[0]) * 100 / (CR[2] - CR[0]); }, cy = function (v) { return (v - CR[1]) * 100 / (CR[3] - CR[1]); };
+    var CR = [0, 3, 100, 99], cx = function (v) { return (v - CR[0]) * 100 / (CR[2] - CR[0]); }, cy = function (v) { return (v - CR[1]) * 100 / (CR[3] - CR[1]); };
     var ov = $('#bs-over'); Array.prototype.forEach.call(ov.querySelectorAll('.bs-hot'), function (e) { e.remove(); });
     C.rooms.forEach(function (rm) {
       var h = HOT[rm.id], open = BL.roomOpen(b, rm.id), badge = roomBadge(b, rm.id, t), e = document.createElement('button'); e.type = 'button'; e.className = 'bs-hot' + (rm.id === st.room ? ' on' : '') + (open ? '' : ' lock');
@@ -13559,12 +13576,9 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       e.innerHTML = '<span class="bs-lab">' + (open ? '' : '<u>🔒</u>') + '<small>' + esc(rm.floorName) + '</small><b>' + esc(rname(b, rm)) + '</b>' + (badge ? '<i>' + badge + '</i>' : '') + '</span>';
       ov.appendChild(e);
     });
+    root.style.setProperty('--bs-map-w', Math.max(600, root.clientWidth - 24) + 'px');
     root.classList.toggle('map', st.mode === 'map'); root.classList.toggle('room', st.mode !== 'map');
     var rl = $('#bs-roll'); rl.innerHTML = st.mode === 'map' ? '◀' : '▶<small>배치도</small>'; rl.setAttribute('aria-label', st.mode === 'map' ? '배치도 접고 ' + rname(b, r) + '(으)로' : '배치도 펼치기');
-    $('#bs-side').innerHTML = '<div class="bs-side-h"><b>배치도</b><small>구역을 누르면 들어가요</small></div>' + C.rooms.map(function (rm) {
-      var open = BL.roomOpen(b, rm.id), badge = roomBadge(b, rm.id, t);
-      return '<button type="button" class="bs-card' + (open ? '' : ' lock') + (rm.id === st.room ? ' on' : '') + '" data-room="' + rm.id + '"><em>' + esc(rm.floorName) + '</em><b>' + (open ? '' : '🔒 ') + esc(rname(b, rm)) + '</b><span>' + esc(roomInfo(sv, b, rm, t)) + '</span>' + (badge ? '<i>' + badge + '</i>' : '') + '</button>';
-    }).join('');
     // 공간 화면
     var open = BL.roomOpen(b, r.id), tone = b.rooms[r.id].tone;
     var bg = $('#bs-bg'), want = ART['bg-' + (r.art || r.id)] || ''; if (bg.getAttribute('src') !== want) bg.src = want;
@@ -13704,8 +13718,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function onClick(e) {
     var tg = e.target.closest('button, [data-plot], [data-tun], [data-water], .bs-furn'); if (!tg || !root.contains(tg)) return;
     var d = tg.dataset, b, t = now();
-    if (tg.id === 'bs-roll') { st.mode = st.mode === 'map' ? 'room' : 'map'; st.sel = null; render(); return; }
-    if (d.room) { st.mode = 'room'; st.room = d.room; st.sel = st.selPlot = st.selTun = null; if (!BL.roomOpen(base(), d.room) || !/room|water/.test(BL.ROOM[d.room].kind)) st.deco = false; render(); return; }
+    if (tg.id === 'bs-roll') { st.mode = st.mode === 'map' ? 'room' : 'map'; st.sel = null; $('#bs-msg').classList.remove('show'); render(); return; }
+    if (d.room) { $('#bs-msg').classList.remove('show'); st.mode = 'room'; st.room = d.room; st.sel = st.selPlot = st.selTun = null; if (!BL.roomOpen(base(), d.room) || !/room|water/.test(BL.ROOM[d.room].kind)) st.deco = false; render(); return; }
     if (tg.id === 'bs-deco') { st.deco = !st.deco; st.sel = null; render(); return; }
     if (d.tone) { act(null, function (s) { return BL.setTone(s, st.room, d.tone); }); return; }
     if (d.expand) { act('base:expand:' + d.expand, function (s) { return BL.expand(s, d.expand); }, function (r) { say(C.expand[d.expand].name + ' 완료! 빈 공간이 열렸어요', 'ok'); st.room = r.room; }); return; }
@@ -13774,11 +13788,16 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var sv = save(), b = BL.baseOf(sv), t = now(), n = BL.todo(sv, t);
     var c = document.getElementById('mm-todo-count'); if (c) c.textContent = '할 일 ' + n;
     var btn = document.querySelector('.mm-base-btn'); if (btn) { btn.setAttribute('aria-label', '내 거점 입장 (할 일 ' + n + ')'); var bd = btn.querySelector('.mm-btn-count'); if (bd && /^\d+$/.test(bd.textContent.trim())) { bd.textContent = n; bd.style.display = n ? '' : 'none'; } }
-    var next = !b.open.f3 ? 'f3' : null, canUp = next && !(C.expand[next].need && !b.open[C.expand[next].need]) && !Object.keys(BL.lack(sv, C.expand[next].cost)).length;
-    var chips = { build: canUp ? '증축 가능' : '', farm: b.plots.some(function (p) { return BL.plotStage(p, t) === 'ready'; }) ? '수확 가능' : '', water: /rain|done/.test(BL.waterStage(b.water, t)) ? '물 받기' : '',
-      busy: b.tunnels.some(function (x) { return BL.tunnelStage(x, t) === 'ready'; }) ? '광석 회수' : b.tunnels.some(function (x) { return BL.tunnelStage(x, t) === 'working'; }) ? '채광 중' : '' };
-    Object.keys(chips).forEach(function (k) { var e = document.querySelector('.mm-map .mm-task.' + k); if (!e) return; e.style.display = chips[k] ? '' : 'none'; if (chips[k]) e.lastChild.textContent = chips[k]; });
-    var im = document.querySelector('.mm-map img[data-art="base"]'); if (im && ART['bg-overview'] && im.getAttribute('src') !== ART['bg-overview']) { im.src = ART['bg-overview']; im.alt = '구월철도역 거점 단면: 지상 3층 미사용 구역 · 지상 2층 야외 텃밭 · 지상 1층 정수 시설 · 지하 1층 셸터 · 지하 2층 채광장'; }
+    // 층별 해야 할 일 숫자 (미니맵 단면 위 · 층 높이에 맞춰)
+    var ft = BL.floorTodo(sv, t), inn = document.querySelector('.mm-map .mm-map-in'), Y = { 'f3-room': 15, 'f1-garden': 33, 'b1-water': 51.4, 'b1-shelter': 71, 'b2-mine': 89.8 }, SHORT = { 'f3-room': '3층', 'f1-garden': '텃밭', 'b1-water': '정수', 'b1-shelter': '셸터', 'b2-mine': '채광' };
+    if (inn) {
+      Array.prototype.forEach.call(inn.querySelectorAll('.mm-task'), function (e) { e.remove(); });
+      C.rooms.forEach(function (rm) {
+        var e = inn.querySelector('.mm-fl[data-room="' + rm.id + '"]'); if (!e) { e = document.createElement('span'); e.className = 'mm-fl'; e.dataset.room = rm.id; e.style.top = Y[rm.id] + '%'; inn.appendChild(e); }
+        var n = ft[rm.id] || 0, html = '<em>' + SHORT[rm.id] + '</em><b>' + n + '</b>'; e.classList.toggle('has', n > 0); e.title = rm.floorName + ' ' + rname(b, rm) + ' · 할 일 ' + n; if (e.innerHTML !== html) e.innerHTML = html;
+      });
+    }
+    var im = document.querySelector('.mm-map img[data-art="base"]'); if (im && ART['bg-overview'] && im.getAttribute('src') !== ART['bg-overview']) { im.src = ART['bg-overview']; im.alt = '구월철도역 거점 단면: 지상 3층 '+(b.open.f3?'증축 구역':'미사용 구역')+' · 지상 2층 야외 텃밭 · 지상 1층 정수 시설 · 지하 1층 셸터 · 지하 2층 채광장'; }
   }
   // ---------- 열기 · 닫기 ----------
   function isOpen() { return !!(root && !root.classList.contains('hidden')); }
