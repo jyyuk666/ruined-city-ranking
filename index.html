@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261218-212217';</script>
+<script>window.BUILD_ID='20261218-213709';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3040,6 +3040,17 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
 
 .upd-bar { position: fixed; z-index: 9100; left: 50%; transform: translateX(-50%); top: calc(8px + env(safe-area-inset-top)); padding: 8px 16px; border-radius: 999px; border: 2px solid #ffd75e; background: #1b2a20; color: #ffe7a8; font: 900 14px "Noto Sans KR", sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
 .mm-scan-st b.big { font-size: 18px; letter-spacing: .5px; }
+/* 수색 화면: 왼쪽 위(메인 · 잔해 수 · 지금 잔해 이름 · HP)와 카메라 버튼을 크게 · 잘 보이게 */
+#sp-screen .sp-top { gap: 14px; padding: 14px 18px; background: linear-gradient(rgba(0,0,0,.82), rgba(0,0,0,.35) 75%, transparent); }
+#sp-screen .sp-back { height: 60px; padding: 0 22px; border-radius: 16px; border-width: 3px; font-size: 24px; background: rgba(0,0,0,.7); }
+#sp-screen .sp-tag { padding: 8px 18px; font-size: 21px; border-width: 2px; background: rgba(0,0,0,.65); color: #9dffc4; }
+#sp-screen .sp-hpwrap { max-width: 560px; padding: 8px 18px; border-radius: 16px; background: rgba(0,0,0,.65); border: 2px solid rgba(255,215,94,.45); gap: 4px 14px; }
+#sp-screen .sp-hpwrap b { font-size: 26px; color: #fff1d6; text-shadow: 0 2px 0 #000; white-space: nowrap; }
+#sp-screen .sp-hp { height: 18px; }
+#sp-screen .sp-hpwrap small { font-size: 17px; font-weight: 800; color: #ffe7a8; }
+#sp-screen .sp-cam, #sp-screen .sp-re { height: 66px; padding: 0 24px; border-radius: 18px; border-width: 3px; font-size: 23px; background: rgba(0,0,0,.72); }
+#sp-screen .sp-msg { top: 104px; }
+#sp-screen .sp-open { top: 156px; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
