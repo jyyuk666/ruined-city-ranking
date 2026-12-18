@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<script>window.BUILD_ID='20261218-211442';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3036,6 +3037,9 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
 @media not all and (orientation: portrait), (min-width: 901px) {
   #app { inset: auto; top: 0; left: 0; width: var(--vp-w, 100vw); height: var(--vp-h, 100dvh); }
 }
+
+.upd-bar { position: fixed; z-index: 9100; left: 50%; transform: translateX(-50%); top: calc(8px + env(safe-area-inset-top)); padding: 8px 16px; border-radius: 999px; border: 2px solid #ffd75e; background: #1b2a20; color: #ffe7a8; font: 900 14px "Noto Sans KR", sans-serif; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+.mm-scan-st b.big { font-size: 18px; letter-spacing: .5px; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -12962,14 +12966,15 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
         : r.state === 'locating' ? ['내 위치', '찾는 중…']
         : r.state === 'weak' ? ['위치 오차 커요', Math.round(r.acc) + ' m']
         : r.state === 'nogeo' ? ['위치를 허용해야', '수색할 수 있어요']
-        : r.state === 'cool' ? ['이 근처 수색함', hms(r.left) + ' 뒤']
-        : ['잔해 수색을', '할 수 있습니다'];   // 개수는 알려 주지 않아요 (수색해 봐야 알아요)
-      stx.innerHTML = '<i></i><span>' + esc(txt[0]) + '<br><b>' + esc(txt[1]) + '</b></span>';
+        : r.state === 'cool' ? ['수색 불가', '남은 시간 ' + hms(r.left)]
+        : ['수색 가능', ''];   // 개수는 알려 주지 않아요 (수색해 봐야 알아요)
+      stx.innerHTML = '<i></i><span>' + (txt[1] ? esc(txt[0]) + '<br><b>' + esc(txt[1]) + '</b>' : '<b class="big">' + esc(txt[0]) + '</b>') + '</span>';
       box.classList.toggle('ready', r.state === 'ready' || !!going); box.classList.toggle('cool', r.state === 'cool' && !going); box.classList.toggle('off', r.state === 'off' || r.state === 'locating' || r.state === 'weak' || r.state === 'nogeo');
       Array.prototype.forEach.call(document.querySelectorAll('.mm-scan-blips circle'), function (c, k) { c.style.display = going || r.state === 'ready' ? '' : 'none'; });
       var b = el('.mm-scan-btn'); if (b) b.textContent = going ? '이어서 치우기' : r.state === 'off' || r.state === 'nogeo' ? '위치 켜기' : '수색 시작';
       // 새 신호가 잡히면 휴대폰 알림 (같은 신호는 한 번만)
-      if (r.state === 'ready' && g.perm === 'on' && !going) { var id = r.sig.site.id; if (localStorage.getItem(NOTI_KEY) !== id) { try { localStorage.setItem(NOTI_KEY, id); } catch (e) { /* 무시 */ } alarm(n); } }
+      // 알림은 「지금 있는 곳을 수색할 수 있을 때」만: 수색 화면 중 · 대기 시간 · 치우던 잔해가 남았을 때는 울리지 않아요
+      if (r.state === 'ready' && g.perm === 'on' && !going && !isOpen()) { var id = r.sig.site.id; if (localStorage.getItem(NOTI_KEY) !== id) { try { localStorage.setItem(NOTI_KEY, id); } catch (e) { /* 무시 */ } alarm(n); } }
       g.last = r; return r;
     }
     function alarm(n) {
@@ -13082,6 +13087,27 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', kick); } catch (e) { /* 무시 */ }
   if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (!firing) kick(); });
   ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, kick); });
+  // ---- 새 버전 자동 업데이트 (휴대폰 시험 주소 · 홈 화면 앱이 예전 판을 오래 들고 있는 문제) ----
+  //  열 때 · 다시 돌아올 때 · 1분마다 서버의 index.html 을 캐시 없이 받아 BUILD_ID 를 비교 → 다르면
+  //  메인 화면(경기 · 수색 · 상점 중 아님)이면 바로 새로고침, 아니면 위에 「새 버전 · 눌러서 새로고침」 띠
+  (function () {
+    var me = window.BUILD_ID; if (!me || (location.protocol !== 'https:' && !/[?&]updtest/.test(location.search))) return;
+    var fr = (function () { try { return window.self !== window.top; } catch (e) { return true; } })(); if (fr) return;
+    var bar = null, busy = false;
+    function idle() { var m = document.getElementById('main-screen'); if (!m || m.classList.contains('hidden')) return false; var sp = document.getElementById('sp-screen'), sh = document.getElementById('mm-shop'); return !(sp && !sp.classList.contains('hidden')) && !(sh && !sh.classList.contains('hidden')); }
+    function go() { location.replace(location.pathname + '?v=' + Date.now()); }
+    function check() {
+      if (busy || document.hidden) return; busy = true;
+      fetch(location.pathname + '?u=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+        busy = false; var m = /window\.BUILD_ID='([^']+)'/.exec(t || ''); if (!m || m[1] === me) return;
+        if (idle()) { go(); return; }
+        if (!bar) { bar = document.createElement('button'); bar.type = 'button'; bar.className = 'upd-bar'; bar.textContent = '🔄 새 버전이 있어요 · 눌러서 새로고침'; bar.onclick = go; document.body.appendChild(bar); }
+      }).catch(function () { busy = false; });
+    }
+    setTimeout(check, 1500); setInterval(check, 60000);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+    window.addEventListener('pageshow', check);
+  })();
   var inFrame = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   var standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || window.navigator.standalone === true;
   var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
