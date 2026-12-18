@@ -3000,6 +3000,10 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
 .mm-scan.off .mm-scan-st { color: #8dffbe; }
 .mm-scan-st { align-items: flex-start; line-height: 1.25; } .mm-scan-st i { margin-top: 4px; flex: none; } .mm-scan-st b { font-size: 14px; } .mm-scan.ready .mm-scan-st b { color: #ffe27a; }
 @media (prefers-reduced-motion: reduce) { .mm-scan.ready .mm-scan-st { animation: none; } }
+/* 수색 화면 도구 칸 → 상점 > 잡화 */
+.sp-tools .sp-ico.off { opacity: .6; cursor: pointer; border-style: dashed; } .sp-tools .sp-ico.off small { color: #ffd75e; }
+.sp-buy { height: 64px; padding: 0 14px; border-radius: 999px; border: 2px solid #ffd75e; background: rgba(60,45,5,.75); color: #ffe7a8; font-size: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; gap: 2px; }
+.sp-buy small { font-size: 12px; font-weight: 900; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -11842,6 +11846,7 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
     mode = mode === 'rank' ? 'rank' : 'shop';
     save = store.load(); st.mode = mode; st.menu = 'points'; st.ptab = 'farm'; st.sel = {}; st.pct = null; st.repairSel = []; st.junkQty = 1; st.busy = false; st.rcart = []; st.bcart = []; st.rtab = 'build'; st.rscroll = {}; st.rq = ''; st.rsort = st.rsort || 'base';
     if (mode === 'shop' && menu && /^(food|points|junk|repair|sell|goods)$/.test(menu)) st.menu = menu;
+    if (st.menu === 'goods' && pick && window.SupplyLogic && window.SupplyLogic.CONFIG.tools[pick]) { st.sel = {}; st.sel[pick] = 1; }   // 수색 화면 도구 칸에서 → 그 도구를 골라서 열어요
     if (st.menu === 'sell' && pick && SL.bagStock(save)[pick]) st.sel[pick] = SL.bagStock(save)[pick];   // 가방에서 [상점에서 팔기] → 그 품목을 모두 담아서 열어요
     render(); closeBag(); msgEl.classList.remove('show');
     root.classList.remove('hidden');
@@ -11849,7 +11854,7 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
     $('shop-title').textContent = mode === 'rank' ? '랭킹 포인트 구매' : '생존자 상점';
     say(mode === 'rank' ? '음식을 골라 랭킹 포인트로 바꿔 보세요' : '어서 와요! 무엇을 거래할까요?');
   }
-  function close() { root.classList.add('hidden'); closeBag(); setTimeout(refreshDots, 0); if (window.FoodBag && window.FoodBag.reload) window.FoodBag.reload(); }
+  function close() { root.classList.add('hidden'); root.style.zIndex = ''; try { window.dispatchEvent(new Event('shop:close')); } catch (e) { /* 무시 */ } closeBag(); setTimeout(refreshDots, 0); if (window.FoodBag && window.FoodBag.reload) window.FoodBag.reload(); }
   var openBtn = $('mm-shop-btn'); if (openBtn) openBtn.addEventListener('click', function () { open('shop'); });
   var rankBtn = $('mm-rank-btn'); if (rankBtn) rankBtn.addEventListener('click', function () { open('rank'); });
   // 수리 가능 고물 검색 · 나열 방식: 카드 칸만 다시 그려요 (검색창 글자·포커스 유지)
@@ -12576,7 +12581,14 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
       try { if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(u.value).then(done, fb); else fb(); } catch (e) { fb(); }
     };
     $('#sp-re').onclick = function () { st.anchor = st.yawS; st.outT = 0; $('#sp-re').classList.add('hidden'); say('잔해를 지금 보는 방향에 다시 놓았어요'); };
-    $('#sp-tools').onclick = function (e) { var b = e.target.closest('[data-eq]'); if (!b) return; var r = SL.equip(st.T, b.dataset.eq); if (r.ok) { st.T = r.s; saveTools(st.T); drawHud(); say(C.tools[b.dataset.eq].name + ' 장착 · 남은 잔해 HP 그대로 이어서'); } };
+    // 도구 칸: 가진 도구는 장착 · 없거나 고장 난 도구는 상점 > 잡화로 바로 (그 도구를 골라서) · [🛒 도구 사기]
+    $('#sp-tools').onclick = function (e) {
+      var b = e.target.closest('[data-eq], [data-buy]'); if (!b) return;
+      if (b.dataset.buy != null) return toShop(b.dataset.buy || null);
+      var k = b.dataset.eq, t = st.T.tools[k]; if (!(t.own && t.dur > 0)) return toShop(k);
+      var r = SL.equip(st.T, k); if (r.ok) { st.T = r.s; saveTools(st.T); drawHud(); say(C.tools[k].name + ' 장착 · 남은 잔해 HP 그대로 이어서'); }
+    };
+    window.addEventListener('shop:close', function () { if (isOpen()) { st.T = loadTools(); drawHud(); if (st.view === 'play') say('상점에서 돌아왔어요'); } });
     // 누르기: 잔해를 누르면 그 잔해를 골라요 · 아무 곳이나 누르면 작업 시작/멈춤 · 상자면 열기 (끌기 둘러보기는 없음)
     var drag = null, bgEl = $('#sp-play');
     bgEl.addEventListener('pointerdown', function (e) { if (e.target.closest('button, input, .sp-result, .sp-win')) return; var dv = e.target.closest('.sp-deb'); drag = { x: e.clientX, y: e.clientY, moved: false, pick: dv ? +dv.dataset.i : null }; });
@@ -12690,7 +12702,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     if (d) { $('#sp-dname').textContent = d.state === 'debris' ? d.name : C.boxName[d.box]; $('#sp-hpbar').style.width = (d.hpLeft / d.hp * 100) + '%'; $('#sp-hptxt').textContent = d.state === 'debris' ? 'HP ' + d.hpLeft + ' / ' + d.hp : '보급 상자'; }
     else { $('#sp-dname').textContent = ''; $('#sp-hpbar').style.width = '0'; $('#sp-hptxt').textContent = ''; }
     $('#sp-tag').textContent = st.site ? '잔해 ' + st.site.list.filter(function (x) { return x.state !== 'done'; }).length + ' / ' + st.site.list.length : '잔해 수색';
-    $('#sp-tools').innerHTML = C.toolOrder.map(function (k) { var t = T.tools[k], ok = t.own && t.dur > 0; return '<button type="button" data-eq="' + k + '" class="sp-ico' + (T.equip === k ? ' on' : '') + (ok ? '' : ' off') + '"' + (ok ? '' : ' disabled') + ' aria-label="' + C.tools[k].name + ' 장착"><i class="ti ti-' + k + '"></i><span><b>' + (ok ? 1 : 0) + '</b><small>' + (ok ? t.dur + '/' + C.tools[k].dur : '없음') + '</small></span></button>'; }).join('');
+    $('#sp-tools').innerHTML = C.toolOrder.map(function (k) { var t = T.tools[k], ok = t.own && t.dur > 0; return '<button type="button" data-eq="' + k + '" class="sp-ico' + (T.equip === k ? ' on' : '') + (ok ? '' : ' off') + '"' + ' aria-label="' + C.tools[k].name + (ok ? ' 장착' : ' 사러 상점 가기') + '"><i class="ti ti-' + k + '"></i><span><b>' + (ok ? 1 : 0) + '</b><small>' + (ok ? t.dur + '/' + C.tools[k].dur : '사러 가기') + '</small></span></button>'; }).join('') + '<button type="button" class="sp-buy" data-buy="" aria-label="상점 잡화에서 도구 사기">🛒<small>도구 사기</small></button>';
     var tp = $('#sp-open'), txt = st.view !== 'play' || !d ? '' : d.state === 'box' ? '화면을 눌러 ' + C.boxName[d.box] + ' 열기' : d.state === 'debris' && !st.working ? (st.site.list.length > 1 ? '치울 잔해를 누르거나 화면을 눌러 「' + d.name + '」 치우기' : '도구를 고르고 화면을 눌러 잔해 치우기') : '';
     $('#sp-openbtn').textContent = txt; tp.classList.toggle('hidden', !txt); tp.classList.toggle('box', !!d && d.state === 'box');
     $('#sp-cam').textContent = st.cam ? '📷 카메라 끄기' : '📷 카메라 켜기';
@@ -12711,6 +12723,12 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   }
   function say(t, cls) { var e = $('#sp-msg'); e.textContent = t; e.className = 'sp-msg show ' + (cls || ''); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('show'); }, cls === 'bad' ? 4500 : 2200); }
   // ---------- 작업: 한 번 누르면 자동 반복 ----------
+  // 상점 > 잡화를 수색 화면 위에 열어요 (닫으면 하던 수색으로 그대로 돌아와요)
+  function toShop(pick) {
+    if (!window.ShopUI || !ShopUI.open) { say('상점을 열 수 없어요', 'bad'); return; }
+    stopWork(); ShopUI.open('shop', 'goods', pick || undefined);
+    var sh = document.getElementById('mm-shop'); if (sh) sh.style.zIndex = '60';
+  }
   function startWork() {
     var d = cur(); if (!d || d.state !== 'debris' || d.hpLeft <= 0 || st.working) return;   // HP 0 (상자 나오기 직전)이면 안 때려요
     if (!SL.toolOf(st.T)) { say(C.toolOrder.some(function (k) { return st.T.tools[k].own && st.T.tools[k].dur; }) ? '아래에서 쓸 도구를 골라 주세요' : '도구가 없어요 · 상점 > 잡화에서 음식으로 살 수 있어요', 'bad'); return; }
