@@ -12319,7 +12319,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     staleMax: 30000,     // 30초보다 오래된 위치는 버려요
     gapMax: 60000,       // 유효 위치 사이가 60초를 넘으면 그 사이는 체류에 안 넣어요
     missionTTL: 10 * 60000,  // 발견 뒤 10분 안에 끝내기
-    coolR: 30, coolMs: 2 * 3600000,   // 회수한 곳 30 m · 2시간
+    coolR: 30, coolMs: 1 * 3600000,   // 수색한 곳 30 m · 1시간
     startCoins: 120, recoverCoins: 15,
     tools: {
       pickaxe: { name: '곡괭이', price: 0, food: { bread: 3 }, dmg: 12, dur: 24, miss: 0.10, cycle: 500 },
@@ -12458,11 +12458,12 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     return { id: 's' + now, at: now, list: list };
   }
   // ---------- 내 위치 신호 (메인 배너) ----------
-  // pos: { lat, lng, acc } 또는 null(위치 없음) · sig: 지금 잡아 둔 신호 { lat, lng, at, site } · noCool: 관리자 · 시험
-  //  → { state: 'weak' | 'cool' | 'ready', n, left, sig, fresh }
-  //  · 같은 자리(30 m)는 수색을 시작한 뒤 2시간 동안 다시 안 잡혀요 · 위치가 없으면 어디서든 2시간에 1번
-  function signal(save, pos, now, sig, noCool) {
+  // pos: { lat, lng, acc } 또는 null(위치 없음) · sig: 지금 잡아 둔 신호 { lat, lng, at, site } · noCool: 관리자 · 시험 · noGeoOk: 위치 없이 허용(관리자 · 시험만)
+  //  → { state: 'nogeo' | 'weak' | 'cool' | 'ready', n, left, sig, fresh }
+  //  · 같은 자리(30 m)는 수색을 시작한 뒤 1시간 동안 다시 안 잡혀요 · 위치가 없으면 수색할 수 없어요
+  function signal(save, pos, now, sig, noCool, noGeoOk) {
     var s = normalize(save); now = now == null ? Date.now() : now;
+    if (!pos && !noGeoOk) return { state: 'nogeo' };
     if (pos && pos.acc > CONFIG.accMax) return { state: 'weak', acc: pos.acc };
     if (!noCool) {
       var h = null;
@@ -12474,7 +12475,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     var g = keep ? sig : { lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, at: now, site: makeSite(now) };
     return { state: 'ready', n: g.site.list.length, sig: g, fresh: !keep };
   }
-  // 수색을 시작했어요: 이 자리를 2시간 동안 막아요
+  // 수색을 시작했어요: 이 자리를 1시간 동안 막아요
   function markVisit(save, sig, now) {
     var s = normalize(save); now = now == null ? Date.now() : now;
     s.history.unshift({ id: sig.site.id, lat: sig.lat, lng: sig.lng, at: now, site: true }); if (s.history.length > CONFIG.keepHistory) s.history.length = CONFIG.keepHistory;
@@ -12648,7 +12649,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   function nextOpen() { var L = st.site.list; for (var i = 0; i < L.length; i++) if (L[i].state !== 'done') return i; return -1; }
   function startSearch(sig) {
     if (!sig) { var r = radar.now(); if (r.state !== 'ready') { close(); radar.tellWhy(r); return; } sig = r.sig; }
-    persist(SL.markVisit(load(), sig, Date.now())); radar.used(sig);   // 이 자리는 2시간 동안 다시 안 잡혀요
+    persist(SL.markVisit(load(), sig, Date.now())); radar.used(sig);   // 이 자리(30 m)는 1시간 동안 다시 안 잡혀요
     st.view = 'scan'; st.site = null; st.working = false; tool(false);
     $('#sp-debs').innerHTML = ''; $('#sp-result').classList.add('hidden'); $('#sp-open').classList.add('hidden');
     var sc = $('#sp-scan'); sc.classList.remove('hidden', 'found'); $('#sp-scantxt').textContent = '잔해 수색 중…'; drawHud();
@@ -12859,12 +12860,17 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   var radar = (function () {
     var SIG_KEY = 'comboFighter.supply.sig.v1', ON_KEY = 'comboFighter.supply.geoOn', NOTI_KEY = 'comboFighter.supply.notified';
     var g = { perm: 'off', pos: null, watch: null, last: null, timer: 0 };
-    var noCool = function () { return (!!navigator.webdriver && !Q.has('cool')) || !!(window.Auth && Auth.isAdmin && Auth.isAdmin()); };   // 관리자 · 시험은 2시간 제한 없이
+    var admin = function () { return !!(window.Auth && Auth.isAdmin && Auth.isAdmin()); };
+    var noCool = function () { return (!!navigator.webdriver && !Q.has('cool')) || admin(); };   // 관리자 · 시험은 1시간 제한 없이
+    var noGeoOk = function () { return (!!navigator.webdriver && !Q.has('geo')) || admin(); };   // 위치 없이 수색: 관리자 · 시험만 (일반 유저는 위치를 허용해야 해요)
+    // 앱(Capacitor)으로 감쌌을 때: 백그라운드 위치 · 기기 알림 플러그인을 써요
+    var NATIVE = function () { var C2 = window.Capacitor; return !!(C2 && C2.isNativePlatform && C2.isNativePlatform() && C2.Plugins); };
+    var plug = function (n) { return NATIVE() ? window.Capacitor.Plugins[n] : null; };
     function sig() { try { return JSON.parse(localStorage.getItem(SIG_KEY) || 'null'); } catch (e) { return null; } }
     function setSig(x) { try { if (x) localStorage.setItem(SIG_KEY, JSON.stringify(x)); else localStorage.removeItem(SIG_KEY); } catch (e) { /* 무시 */ } }
     function now() {
       if (g.perm === 'off' || (g.perm === 'on' && !g.pos)) return { state: g.perm === 'off' ? 'off' : 'locating' };
-      var r = SL.signal(load(), g.perm === 'on' ? g.pos : null, Date.now(), sig(), noCool());
+      var r = SL.signal(load(), g.perm === 'on' ? g.pos : null, Date.now(), sig(), noCool(), noGeoOk());
       if (r.state === 'ready' && r.fresh) setSig(r.sig);
       return r;
     }
@@ -12876,12 +12882,13 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
         : r.state === 'off' ? ['위치를 켜면', '잔해를 찾아요']
         : r.state === 'locating' ? ['내 위치', '찾는 중…']
         : r.state === 'weak' ? ['위치 오차 커요', Math.round(r.acc) + ' m']
-        : r.state === 'cool' ? [g.perm === 'on' ? '이 근처 수색함' : '위치 없이 2시간 1번', hms(r.left) + ' 뒤']
+        : r.state === 'nogeo' ? ['위치를 허용해야', '수색할 수 있어요']
+        : r.state === 'cool' ? ['이 근처 수색함', hms(r.left) + ' 뒤']
         : [g.perm === 'on' ? '내 위치에 잔해' : '잔해 신호', n + '개 발견!'];
       stx.innerHTML = '<i></i><span>' + esc(txt[0]) + '<br><b>' + esc(txt[1]) + '</b></span>';
-      box.classList.toggle('ready', r.state === 'ready' || !!going); box.classList.toggle('cool', r.state === 'cool' && !going); box.classList.toggle('off', r.state === 'off' || r.state === 'locating' || r.state === 'weak');
+      box.classList.toggle('ready', r.state === 'ready' || !!going); box.classList.toggle('cool', r.state === 'cool' && !going); box.classList.toggle('off', r.state === 'off' || r.state === 'locating' || r.state === 'weak' || r.state === 'nogeo');
       Array.prototype.forEach.call(document.querySelectorAll('.mm-scan-blips circle'), function (c, k) { c.style.display = (going ? 1 : n) > k ? '' : 'none'; });
-      var b = el('.mm-scan-btn'); if (b) b.textContent = going ? '이어서 치우기' : r.state === 'off' ? '위치 켜기' : '수색 시작';
+      var b = el('.mm-scan-btn'); if (b) b.textContent = going ? '이어서 치우기' : r.state === 'off' || r.state === 'nogeo' ? '위치 켜기' : '수색 시작';
       // 새 신호가 잡히면 휴대폰 알림 (같은 신호는 한 번만)
       if (r.state === 'ready' && g.perm === 'on' && !going) { var id = r.sig.site.id; if (localStorage.getItem(NOTI_KEY) !== id) { try { localStorage.setItem(NOTI_KEY, id); } catch (e) { /* 무시 */ } alarm(n); } }
       g.last = r; return r;
@@ -12890,6 +12897,8 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
       var t = '📡 내 위치에 잔해 ' + n + '개 발견!', body = '폐허 도시 랭킹전 · [수색 시작]을 눌러 치우고 보급 상자를 열어요';
       buzz([200, 100, 200]);
       try { if (window.Social && Social.toast) Social.toast(t); } catch (e) { /* 무시 */ }
+      var LN = plug('LocalNotifications');
+      if (LN) { try { LN.schedule({ notifications: [{ id: (Date.now() % 2000000000) | 0, title: t, body: body, schedule: { at: new Date(Date.now() + 200), allowWhileIdle: true } }] }).catch(function () {}); } catch (e) { /* 무시 */ } return; }
       try {
         if (!('Notification' in window) || Notification.permission !== 'granted') return;
         var opt = { body: body, tag: 'supply-signal', renotify: true, vibrate: [200, 100, 200] };
@@ -12899,6 +12908,15 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     }
     function watch() {
       if (g.watch != null) return;
+      var BG = plug('BackgroundGeolocation');
+      if (BG) {   // 앱: 화면을 꺼도 · 다른 앱을 써도 위치를 받아요 (안드로이드는 알림줄에 '잔해 수색 중' 표시)
+        g.perm = 'on'; paint();
+        BG.addWatcher({ backgroundTitle: '잔해 수색 중', backgroundMessage: '내 위치에 잔해 신호가 잡히면 알려 드려요', requestPermissions: true, stale: false, distanceFilter: 10 }, function (loc, err) {
+          if (err) { if (err.code === 'NOT_AUTHORIZED') { g.perm = 'none'; paint(); } return; }
+          if (loc) { g.pos = { lat: loc.latitude, lng: loc.longitude, acc: loc.accuracy, ts: loc.time || Date.now() }; paint(); }
+        }).then(function (id) { g.watch = id; }).catch(function () { g.perm = 'none'; paint(); });
+        g.watch = 'native'; return;
+      }
       if (!navigator.geolocation || (navigator.webdriver && !Q.has('geo'))) { g.perm = 'none'; paint(); return; }   // 위치를 못 쓰면 '위치 없이' (2시간에 1번)
       g.perm = 'on'; paint();
       g.watch = navigator.geolocation.watchPosition(function (p) { g.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, ts: p.timestamp }; paint(); },
@@ -12907,24 +12925,28 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     }
     function enable() {   // [위치 켜기]를 누른 그 순간에 위치 · 알림 권한을 물어요 (아이폰은 누를 때만 물을 수 있어요)
       try { localStorage.setItem(ON_KEY, '1'); } catch (e) { /* 무시 */ }
-      try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(function () {}); } catch (e) { /* 옛 브라우저 */ }
+      var LN = plug('LocalNotifications');
+      try { if (LN) LN.requestPermissions().catch(function () {}); else if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(function () {}); } catch (e) { /* 옛 브라우저 */ }
+      if (g.perm === 'none') g.perm = 'off';   // 거부했던 사람: 다시 물어봐요 (브라우저가 막아 두었으면 설정 안내)
       watch(); say0('내 위치를 확인하고 있어요 · 잔해 신호가 잡히면 알려 드려요');
     }
     function say0(t) { try { if (window.Social && Social.toast) Social.toast(t); } catch (e) { /* 무시 */ } }
     function tellWhy(r) {
-      say0(r.state === 'cool' ? (g.perm === 'on' ? '이 근처는 이미 수색했어요 · ' + hms(r.left) + ' 뒤 다시 · 30 m 넘게 옮기면 새 신호' : '위치 없이 수색은 2시간에 1번이에요 · ' + hms(r.left) + ' 뒤 · 위치를 켜면 자리마다 수색할 수 있어요')
+      say0(r.state === 'cool' ? '이 근처는 이미 수색했어요 · ' + hms(r.left) + ' 뒤 다시 · 30 m 넘게 옮기면 새 신호'
+        : r.state === 'nogeo' ? '위치를 허용해야 수색할 수 있어요 · 아이폰: 설정 > 개인정보 보호 > 위치 서비스 > Safari 웹 사이트 · 안드로이드: 주소창 왼쪽 아이콘 > 권한 > 위치'
         : r.state === 'weak' ? '위치 오차가 커요 · 하늘이 보이는 곳에서 잠시 기다려 주세요 (정확한 위치 켜기)'
         : r.state === 'locating' ? '내 위치를 찾는 중이에요 · 잠시만요' : '잔해 신호가 없어요');
     }
     function press() {
       var site = loadSite(); if (site && !SL.siteDone(site)) { open(); return; }
       if (g.perm === 'off') { enable(); return; }
-      var r = now(); if (r.state !== 'ready') { tellWhy(r); paint(); return; }
+      var r = now(); if (r.state === 'nogeo') { enable(); setTimeout(function () { if (radar.now().state === 'nogeo') tellWhy({ state: 'nogeo' }); }, 1500); return; } if (r.state !== 'ready') { tellWhy(r); paint(); return; }
       open(r.sig);
     }
     function used() { setSig(null); setTimeout(paint, 0); }
     function start() {
       if (localStorage.getItem(ON_KEY) === '1' || (navigator.webdriver && !Q.has('geo'))) watch(); else paint();
+      if (NATIVE()) document.addEventListener('visibilitychange', function () { if (!document.hidden) paint(); });
       clearInterval(g.timer); g.timer = setInterval(function () { if (!document.hidden || g.perm === 'on') paint(); }, 1000);
       // 알림을 누르면 게임 화면으로 (https 에서 혼자 열렸을 때만 · Claude 화면 안에서는 안 돼요)
       try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !inFrame() && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* 무시 */ }
