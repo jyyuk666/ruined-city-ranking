@@ -2993,11 +2993,23 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
 .sh-row em.bad { color: #ff8a70; font-style: normal; font-weight: 900; } .sh-row > em { margin-left: auto; font-style: normal; font-weight: 900; }
 .sh-menu { gap: 8px; } .sh-menu button { font-size: 21px; gap: 6px; padding: 0 6px; white-space: nowrap; letter-spacing: -.5px; } .sh-menu button svg { width: 24px; height: 24px; flex: none; }
 .sh-goods { padding: 2px 0; gap: 2px; } .sh-goods img { width: 120px; height: 72px; } .sh-goods b { font-size: 20px; }
+/* 잔해 수색 배너: 내 위치 신호 상태 */
+.mm-scan.ready .mm-scan-st { color: #ffd75e; animation: scanGlow 1.4s ease-in-out infinite; } @keyframes scanGlow { 50% { text-shadow: 0 0 10px rgba(255,215,94,.9); } }
+.mm-scan.ready { box-shadow: 0 0 0 2px rgba(255,215,94,.55), 0 0 22px rgba(255,215,94,.35); }
+.mm-scan.cool .mm-scan-st { color: #9fb3a6; } .mm-scan.cool .mm-scan-st i { background: #6b7a70; box-shadow: none; } .mm-scan.cool .mm-scan-btn { filter: grayscale(.7) brightness(.8); } .mm-scan.cool .mm-scan-sweep { animation-duration: 8s; opacity: .4; }
+.mm-scan.off .mm-scan-st { color: #8dffbe; }
+.mm-scan-st { align-items: flex-start; line-height: 1.25; } .mm-scan-st i { margin-top: 4px; flex: none; } .mm-scan-st b { font-size: 14px; } .mm-scan.ready .mm-scan-st b { color: #ffe27a; }
+@media (prefers-reduced-motion: reduce) { .mm-scan.ready .mm-scan-st { animation: none; } }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
   <style>html.booting #app > :not(#login-screen) { visibility: hidden !important; } html.booting body { background: #0b0a09; } html.booting body::after { content: '불러오는 중…'; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #c9bba2; font: 700 16px sans-serif; letter-spacing: 1px; }</style>
   <script>document.documentElement.classList.add('booting'); addEventListener('load', function () { setTimeout(function () { document.documentElement.classList.remove('booting'); }, 0); });</script>
+  <!-- 휴대폰 시험 주소(GitHub Pages)에서 홈 화면에 추가 · 알림용 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="폐허도시">
+  <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 </head>
 <body>
   <div id="app">
@@ -12445,6 +12457,29 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     }
     return { id: 's' + now, at: now, list: list };
   }
+  // ---------- 내 위치 신호 (메인 배너) ----------
+  // pos: { lat, lng, acc } 또는 null(위치 없음) · sig: 지금 잡아 둔 신호 { lat, lng, at, site } · noCool: 관리자 · 시험
+  //  → { state: 'weak' | 'cool' | 'ready', n, left, sig, fresh }
+  //  · 같은 자리(30 m)는 수색을 시작한 뒤 2시간 동안 다시 안 잡혀요 · 위치가 없으면 어디서든 2시간에 1번
+  function signal(save, pos, now, sig, noCool) {
+    var s = normalize(save); now = now == null ? Date.now() : now;
+    if (pos && pos.acc > CONFIG.accMax) return { state: 'weak', acc: pos.acc };
+    if (!noCool) {
+      var h = null;
+      if (pos) h = cooling(s, pos, now);
+      else for (var i = 0; i < s.history.length; i++) if (now - s.history[i].at < CONFIG.coolMs && s.history[i].site) { h = s.history[i]; break; }
+      if (h) return { state: 'cool', left: CONFIG.coolMs - (now - h.at), at: h.at };
+    }
+    var keep = sig && sig.site && (pos ? sig.lat != null && dist(sig, pos) <= CONFIG.coolR : sig.lat == null);
+    var g = keep ? sig : { lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, at: now, site: makeSite(now) };
+    return { state: 'ready', n: g.site.list.length, sig: g, fresh: !keep };
+  }
+  // 수색을 시작했어요: 이 자리를 2시간 동안 막아요
+  function markVisit(save, sig, now) {
+    var s = normalize(save); now = now == null ? Date.now() : now;
+    s.history.unshift({ id: sig.site.id, lat: sig.lat, lng: sig.lng, at: now, site: true }); if (s.history.length > CONFIG.keepHistory) s.history.length = CONFIG.keepHistory;
+    return s;
+  }
   function siteDone(site) { return !!site && site.list.every(function (d) { return d.state === 'done'; }); }
   // ---------- 도구: 가방 저장(ShopLogic)의 supplyTools · supplyEquip 에 둬요 (음식으로 산 것과 한 번에 저장) ----------
   function normTools(t, equip) {
@@ -12469,7 +12504,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     T.tools[id] = { own: 1, dur: c.dur }; T.equip = id; s.supplyTools = T.tools; s.supplyEquip = T.equip;
     return { ok: true, save: s, spent: { food: clone(cost) }, gained: { tool: id } };
   }
-  var api = { CONFIG: CONFIG, makeSite: makeSite, siteDone: siteDone, normTools: normTools, toolsFrom: toolsFrom, buyToolFood: buyToolFood, dist: dist, offset: offset, normalize: normalize, fresh: fresh, trialState: trialState, feed: feed, makeMission: makeMission, rollBox: rollBox, expire: expire, left: left,
+  var api = { CONFIG: CONFIG, signal: signal, markVisit: markVisit, makeSite: makeSite, siteDone: siteDone, normTools: normTools, toolsFrom: toolsFrom, buyToolFood: buyToolFood, dist: dist, offset: offset, normalize: normalize, fresh: fresh, trialState: trialState, feed: feed, makeMission: makeMission, rollBox: rollBox, expire: expire, left: left,
     toolOf: toolOf, buyTool: buyTool, equip: equip, strike: strike, stage: stage, recover: recover, rewardBox: rewardBox, cooling: cooling };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SupplyLogic = api;
 })(this);
@@ -12611,14 +12646,16 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   // ---------- 수색 → 잔해 ----------
   function cur() { return st.site && st.site.list[st.cur]; }
   function nextOpen() { var L = st.site.list; for (var i = 0; i < L.length; i++) if (L[i].state !== 'done') return i; return -1; }
-  function startSearch() {
+  function startSearch(sig) {
+    if (!sig) { var r = radar.now(); if (r.state !== 'ready') { close(); radar.tellWhy(r); return; } sig = r.sig; }
+    persist(SL.markVisit(load(), sig, Date.now())); radar.used(sig);   // 이 자리는 2시간 동안 다시 안 잡혀요
     st.view = 'scan'; st.site = null; st.working = false; tool(false);
     $('#sp-debs').innerHTML = ''; $('#sp-result').classList.add('hidden'); $('#sp-open').classList.add('hidden');
     var sc = $('#sp-scan'); sc.classList.remove('hidden', 'found'); $('#sp-scantxt').textContent = '잔해 수색 중…'; drawHud();
     clearTimeout(st.scanT);
     st.scanT = setTimeout(function () {
       if (!isOpen()) return;
-      var site = SL.makeSite(Date.now()); saveSite(site);
+      var site = sig.site; saveSite(site);
       sc.classList.add('found'); $('#sp-scantxt').textContent = '잔해 ' + site.list.length + '개 발견!'; buzz([120, 80, 120]);
       setTimeout(function () { if (isOpen() && st.view === 'scan') enterSite(site, true); }, 700);
     }, Q.fast ? 200 : 2200);
@@ -12746,7 +12783,9 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
       return '<div class="sp-rline"><small>' + esc(d.name) + ' → ' + esc(C.boxName[d.box]) + '</small><div class="sp-ritems">' + arts(d.content).map(function (a) { return '<img alt="" src="' + a + '">'; }).join('') + '</div><b>' + esc(itemLine(d.content)) + '</b></div>';
     }).join('') + '<small>모두 가방에 넣었어요</small><div class="sp-rbtns"><button type="button" id="sp-home">메인으로</button><button type="button" class="main" id="sp-again">다시 수색</button></div></div>';
     saveSite(null);
-    $('#sp-home').onclick = close; $('#sp-again').onclick = function () { askSensor(); startSearch(); };
+    var r2 = radar.now(), ag = $('#sp-again');
+    if (r2.state !== 'ready') { ag.disabled = true; ag.textContent = r2.state === 'cool' ? '이 근처는 ' + hms(r2.left) + ' 뒤 다시' : '신호를 찾는 중'; }
+    $('#sp-home').onclick = close; ag.onclick = function () { askSensor(); var r3 = radar.now(); if (r3.state === 'ready') startSearch(r3.sig); };
   }
   // ---------- 카메라 ----------
   function camOn() {
@@ -12804,21 +12843,98 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   // ---------- 열기 · 닫기 ----------
   var Q = new URLSearchParams(location.search); Q.fast = Q.has('fastscan') || !!navigator.webdriver;
   function isOpen() { return !!(root && !root.classList.contains('hidden')); }
-  function open() {
+  function open(sig) {
     if (!root && !build()) return false;
     root.classList.remove('hidden'); guard(); st.T = loadTools();
     st.yaw = st.yawS = 0; st.alpha0 = null; st.sensorYaw = 0; st.outT = 0; st.anchor = 0;
     $('#sp-bg').style.backgroundImage = 'url(' + ART['bg-loop'] + ')';
     var site = loadSite();
-    if (site && !SL.siteDone(site)) enterSite(site, false); else startSearch();   // 끝내지 않은 자리면 이어서
+    if (site && !SL.siteDone(site)) enterSite(site, false); else startSearch(sig);   // 끝내지 않은 자리면 이어서
     loop();
     return true;
   }
-  function close() { unguard(); stopWork(); camOff(true); clearTimeout(st.scanT); cancelAnimationFrame(st.raf); st.raf = 0; st.view = 'closed'; if (root) root.classList.add('hidden'); try { window.dispatchEvent(new Event('bag:change')); } catch (e) { /* 무시 */ } }
-  // 메인 [잔해 수색] 배너
-  function hook() { var b = document.querySelector('.mm-scan-btn'); if (!b) return false; b.removeAttribute('data-soon'); b.addEventListener('click', function (e) { e.stopImmediatePropagation(); askSensor(); open(); }, true); return true; }
+  function close() { unguard(); stopWork(); camOff(true); clearTimeout(st.scanT); cancelAnimationFrame(st.raf); st.raf = 0; st.view = 'closed'; if (root) root.classList.add('hidden'); try { window.dispatchEvent(new Event('bag:change')); } catch (e) { /* 무시 */ } radar.paint(); }
+  // ---------- 메인 [잔해 수색] 배너: 내 위치 신호 · 알림 ----------
+  function hms(ms) { ms = Math.max(0, Math.ceil(ms / 1000)); var h = Math.floor(ms / 3600), m = Math.floor(ms % 3600 / 60), x = ms % 60; return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + x).slice(-2); }
+  var radar = (function () {
+    var SIG_KEY = 'comboFighter.supply.sig.v1', ON_KEY = 'comboFighter.supply.geoOn', NOTI_KEY = 'comboFighter.supply.notified';
+    var g = { perm: 'off', pos: null, watch: null, last: null, timer: 0 };
+    var noCool = function () { return (!!navigator.webdriver && !Q.has('cool')) || !!(window.Auth && Auth.isAdmin && Auth.isAdmin()); };   // 관리자 · 시험은 2시간 제한 없이
+    function sig() { try { return JSON.parse(localStorage.getItem(SIG_KEY) || 'null'); } catch (e) { return null; } }
+    function setSig(x) { try { if (x) localStorage.setItem(SIG_KEY, JSON.stringify(x)); else localStorage.removeItem(SIG_KEY); } catch (e) { /* 무시 */ } }
+    function now() {
+      if (g.perm === 'off' || (g.perm === 'on' && !g.pos)) return { state: g.perm === 'off' ? 'off' : 'locating' };
+      var r = SL.signal(load(), g.perm === 'on' ? g.pos : null, Date.now(), sig(), noCool());
+      if (r.state === 'ready' && r.fresh) setSig(r.sig);
+      return r;
+    }
+    function el(q) { return document.querySelector(q); }
+    function paint() {
+      var box = el('.mm-scan'), stx = el('.mm-scan-st'); if (!box || !stx) return;
+      var r = now(), n = r.state === 'ready' ? r.n : 0, site = loadSite(), going = site && !SL.siteDone(site);
+      var txt = going ? ['치우던 잔해', site.list.filter(function (x) { return x.state !== 'done'; }).length + '개 남음']
+        : r.state === 'off' ? ['위치를 켜면', '잔해를 찾아요']
+        : r.state === 'locating' ? ['내 위치', '찾는 중…']
+        : r.state === 'weak' ? ['위치 오차 커요', Math.round(r.acc) + ' m']
+        : r.state === 'cool' ? [g.perm === 'on' ? '이 근처 수색함' : '위치 없이 2시간 1번', hms(r.left) + ' 뒤']
+        : [g.perm === 'on' ? '내 위치에 잔해' : '잔해 신호', n + '개 발견!'];
+      stx.innerHTML = '<i></i><span>' + esc(txt[0]) + '<br><b>' + esc(txt[1]) + '</b></span>';
+      box.classList.toggle('ready', r.state === 'ready' || !!going); box.classList.toggle('cool', r.state === 'cool' && !going); box.classList.toggle('off', r.state === 'off' || r.state === 'locating' || r.state === 'weak');
+      Array.prototype.forEach.call(document.querySelectorAll('.mm-scan-blips circle'), function (c, k) { c.style.display = (going ? 1 : n) > k ? '' : 'none'; });
+      var b = el('.mm-scan-btn'); if (b) b.textContent = going ? '이어서 치우기' : r.state === 'off' ? '위치 켜기' : '수색 시작';
+      // 새 신호가 잡히면 휴대폰 알림 (같은 신호는 한 번만)
+      if (r.state === 'ready' && g.perm === 'on' && !going) { var id = r.sig.site.id; if (localStorage.getItem(NOTI_KEY) !== id) { try { localStorage.setItem(NOTI_KEY, id); } catch (e) { /* 무시 */ } alarm(n); } }
+      g.last = r; return r;
+    }
+    function alarm(n) {
+      var t = '📡 내 위치에 잔해 ' + n + '개 발견!', body = '폐허 도시 랭킹전 · [수색 시작]을 눌러 치우고 보급 상자를 열어요';
+      buzz([200, 100, 200]);
+      try { if (window.Social && Social.toast) Social.toast(t); } catch (e) { /* 무시 */ }
+      try {
+        if (!('Notification' in window) || Notification.permission !== 'granted') return;
+        var opt = { body: body, tag: 'supply-signal', renotify: true, vibrate: [200, 100, 200] };
+        if (navigator.serviceWorker && navigator.serviceWorker.getRegistration) navigator.serviceWorker.getRegistration().then(function (reg) { if (reg && reg.showNotification) reg.showNotification(t, opt); else new Notification(t, opt); }).catch(function () { try { new Notification(t, opt); } catch (e) { /* 무시 */ } });
+        else new Notification(t, opt);
+      } catch (e) { /* 안드로이드 크롬은 서비스 워커로만 · 없으면 화면 안 알림만 */ }
+    }
+    function watch() {
+      if (g.watch != null) return;
+      if (!navigator.geolocation || (navigator.webdriver && !Q.has('geo'))) { g.perm = 'none'; paint(); return; }   // 위치를 못 쓰면 '위치 없이' (2시간에 1번)
+      g.perm = 'on'; paint();
+      g.watch = navigator.geolocation.watchPosition(function (p) { g.pos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, ts: p.timestamp }; paint(); },
+        function (err) { if (err.code === 1) { g.perm = 'none'; try { navigator.geolocation.clearWatch(g.watch); } catch (e) { /* 무시 */ } g.watch = null; } paint(); },
+        { enableHighAccuracy: true, maximumAge: 10000, timeout: 30000 });
+    }
+    function enable() {   // [위치 켜기]를 누른 그 순간에 위치 · 알림 권한을 물어요 (아이폰은 누를 때만 물을 수 있어요)
+      try { localStorage.setItem(ON_KEY, '1'); } catch (e) { /* 무시 */ }
+      try { if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(function () {}); } catch (e) { /* 옛 브라우저 */ }
+      watch(); say0('내 위치를 확인하고 있어요 · 잔해 신호가 잡히면 알려 드려요');
+    }
+    function say0(t) { try { if (window.Social && Social.toast) Social.toast(t); } catch (e) { /* 무시 */ } }
+    function tellWhy(r) {
+      say0(r.state === 'cool' ? (g.perm === 'on' ? '이 근처는 이미 수색했어요 · ' + hms(r.left) + ' 뒤 다시 · 30 m 넘게 옮기면 새 신호' : '위치 없이 수색은 2시간에 1번이에요 · ' + hms(r.left) + ' 뒤 · 위치를 켜면 자리마다 수색할 수 있어요')
+        : r.state === 'weak' ? '위치 오차가 커요 · 하늘이 보이는 곳에서 잠시 기다려 주세요 (정확한 위치 켜기)'
+        : r.state === 'locating' ? '내 위치를 찾는 중이에요 · 잠시만요' : '잔해 신호가 없어요');
+    }
+    function press() {
+      var site = loadSite(); if (site && !SL.siteDone(site)) { open(); return; }
+      if (g.perm === 'off') { enable(); return; }
+      var r = now(); if (r.state !== 'ready') { tellWhy(r); paint(); return; }
+      open(r.sig);
+    }
+    function used() { setSig(null); setTimeout(paint, 0); }
+    function start() {
+      if (localStorage.getItem(ON_KEY) === '1' || (navigator.webdriver && !Q.has('geo'))) watch(); else paint();
+      clearInterval(g.timer); g.timer = setInterval(function () { if (!document.hidden || g.perm === 'on') paint(); }, 1000);
+      // 알림을 누르면 게임 화면으로 (https 에서 혼자 열렸을 때만 · Claude 화면 안에서는 안 돼요)
+      try { if ('serviceWorker' in navigator && location.protocol === 'https:' && !inFrame() && !/claude/.test(location.hostname)) navigator.serviceWorker.register('sw.js').catch(function () {}); } catch (e) { /* 무시 */ }
+    }
+    return { now: now, paint: paint, press: press, used: used, start: start, tellWhy: tellWhy, enable: enable, state: function () { return { perm: g.perm, pos: g.pos, last: g.last, sig: sig() }; } };
+  })();
+  function hook() { var b = document.querySelector('.mm-scan-btn'); if (!b) return false; b.removeAttribute('data-soon'); b.addEventListener('click', function (e) { e.stopImmediatePropagation(); askSensor(); radar.press(); }, true); radar.start(); return true; }
   if (!hook()) document.addEventListener('DOMContentLoaded', hook);
   window.SupplyUI = { open: open, close: close, isOpen: isOpen, load: load, loadTools: loadTools, startSearch: startSearch,
+    radar: radar,
     debug: { state: function () { return { view: st.view, cur: st.cur, working: st.working, site: st.site && JSON.parse(JSON.stringify(st.site)), T: st.T && JSON.parse(JSON.stringify(st.T)), cam: st.cam, yaw: st.yawS }; },
       swipe: function (deg) { st.swipe += deg; }, tap: function (i) { tap(i); }, look: look, guarded: function () { return !!st.guard; }, hit: function () { hit(); },
       setSite: function (x) { saveSite(x); }, setTools: function (T) { st.T = SL.normTools(T.tools, T.equip); saveTools(st.T); if (isOpen()) drawHud(); } } };
