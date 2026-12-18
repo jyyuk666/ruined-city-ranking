@@ -3004,6 +3004,8 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
 .sp-tools .sp-ico.off { opacity: .6; cursor: pointer; border-style: dashed; } .sp-tools .sp-ico.off small { color: #ffd75e; }
 .sp-buy { height: 64px; padding: 0 14px; border-radius: 999px; border: 2px solid #ffd75e; background: rgba(60,45,5,.75); color: #ffe7a8; font-size: 22px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; gap: 2px; }
 .sp-buy small { font-size: 12px; font-weight: 900; }
+.sh-gneed { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 2px; } .sh-gneed span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px 3px 4px; border-radius: 999px; background: rgba(0,0,0,.35); font-weight: 900; font-size: 15px; } .sh-gneed img { width: 26px; height: 26px; object-fit: contain; } .sh-gneed small { font-weight: 700; opacity: .8; } .sh-gneed .bad { color: #ff8a70; }
+.sh-card .sh-dur { font-size: 12px; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -11311,8 +11313,8 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
       '<span class="sh-qty"><button type="button" class="sh-q" data-d="-1" aria-label="' + esc(name) + ' 하나 빼기"' + (q <= 0 ? ' disabled' : '') + '>−</button><output aria-label="' + esc(name) + ' 수량">' + q + '</output><button type="button" class="sh-q" data-d="1" aria-label="' + esc(name) + ' 하나 더"' + (q >= max ? ' disabled' : '') + '>+</button></span>' +
       '<button type="button" class="sh-x" aria-label="' + esc(name) + ' 빼기">×</button></div>';
   }
-  function pctBar() {
-    return '<div class="sh-pcts"><span class="sh-pct-l">보유 수량<br>비율</span><div class="sh-pct-b">' + C.percents.map(function (p) { return '<button type="button" data-pct="' + p + '"' + (st.pct === p ? ' class="on"' : '') + '>' + p + '%</button>'; }).join('') + '</div></div>';
+  function pctBar(label) {
+    return '<div class="sh-pcts"><span class="sh-pct-l">' + (label || '보유 수량<br>비율') + '</span><div class="sh-pct-b">' + C.percents.map(function (p) { return '<button type="button" data-pct="' + p + '"' + (st.pct === p ? ' class="on"' : '') + '>' + p + '%</button>'; }).join('') + '</div></div>';
   }
   function plate(t) { return '<div class="sh-plate">' + esc(t) + '</div>'; }
 
@@ -11353,35 +11355,35 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
     var ks = Object.keys(st.sel), cost = SL.previewFoodCost(st.sel), n = sum(st.sel);
     var why = !n ? '카드를 눌러 살 음식을 담아 주세요' : cost > save.points ? '포인트가 ' + (cost - save.points) + 'P 모자라요 (필요 ' + cost + 'P · 보유 ' + save.points + 'P)' : '';
     var R = plate('구매할 음식') + '<div class="sh-rows">' + (ks.length ? ks.map(function (k) { var f = SL.FOOD[k]; return qtyRow(k, foodImg(k), f.name, st.sel[k], C.maxQty, '개당 ' + f.price + 'P'); }).join('') : '<div class="sh-empty">왼쪽에서 음식을 골라 주세요</div>') + '</div>' +
+      (ks.length ? pctBar('보유 포인트<br>비율') : '') +
       '<div class="sh-sum"><span>총 비용</span><b class="' + (cost > save.points ? 'bad' : '') + '">' + cost + ' P</b></div>' +
       '<div class="sh-after">보유 ' + save.points + 'P → ' + (cost <= save.points ? (save.points - cost) + 'P' : '부족') + '</div>' +
       confirmBtn('구매하기', n > 0 && cost <= save.points, why, 'shop-go');
     return [L, R];
   }
-  // 잡화: 폐허 보급작전 도구를 음식으로 사요 (종류당 1개 · 없거나 고장 났을 때만)
+  // 잡화: 폐허 보급작전 도구를 음식으로 사요 · 여러 종류 · 수량을 정해서 (산 만큼 예비가 늘어요)
   function goodsInfo() {
     var SPL = window.SupplyLogic, A = window.SUPPLY_ART || {}; if (!SPL) return null;
     var T = SPL.toolsFrom(save, JSON.parse(localStorage.getItem('comboFighter.supply.v1') || 'null')), TC = SPL.CONFIG.tools;
-    return { SPL: SPL, T: T, list: SPL.CONFIG.toolOrder.map(function (k) { var c = TC[k], t = T.tools[k], have = !!(t.own && t.dur > 0), lack = SL.foodShort ? SL.foodShort(save, c.food) : {};
-      return { id: k, c: c, t: t, have: have, lack: lack, poor: Object.keys(lack).length > 0, img: A['icon-' + k] || '' }; }) };
+    return { SPL: SPL, T: T, list: SPL.CONFIG.toolOrder.map(function (k) { var c = TC[k], t = T.tools[k], can = Math.min.apply(null, Object.keys(c.food).map(function (f) { return Math.floor((save.food[f] || 0) / c.food[f]); }));
+      return { id: k, c: c, t: t, can: can, img: A['icon-' + k] || '' }; }) };
   }
   function costText(cost) { return Object.keys(cost).map(function (k) { return SL.FOOD[k].name + ' ' + cost[k]; }).join(' · '); }
   function viewGoods() {
     var G = goodsInfo(); if (!G) return ['<div class="sh-empty">잡화를 불러오지 못했어요</div>', ''];
-    var selId = Object.keys(st.sel)[0] || null;
-    var L = plate('잡화 · 폐허 보급작전 도구 (음식으로 구매)') + '<div class="sh-cards sh-cards3">' + G.list.map(function (g) {
-      return card({ id: g.id, name: g.c.name, img: g.img, price: costText(g.c.food), sel: selId === g.id, dim: g.have || g.poor, cls: 'sh-tool',
-        extra: '<span class="sh-pill">' + (g.have ? '보유 · 내구 ' + g.t.dur + '/' + g.c.dur : '없음') + '</span>', aria: g.c.name + ', ' + costText(g.c.food) + (g.have ? ', 보유 중' : '') });
+    var by = {}; G.list.forEach(function (g) { by[g.id] = g; });
+    Object.keys(st.sel).forEach(function (k) { if (!by[k]) delete st.sel[k]; });
+    var L = plate('잡화 · 잔해 수색 도구 (음식으로 구매)') + '<div class="sh-cards sh-cards3">' + G.list.map(function (g) {
+      return card({ id: g.id, name: g.c.name, img: g.img, price: '개당 ' + costText(g.c.food), sel: st.sel[g.id] != null, dim: g.can < 1, cls: 'sh-tool', own: g.t.own,
+        extra: '<span class="sh-pill sh-dur">' + (g.t.own ? '쓰는 것 내구 ' + g.t.dur + '/' + g.c.dur : '없음') + '</span>', aria: g.c.name + ', 개당 ' + costText(g.c.food) + ', 보유 ' + g.t.own + '개' });
     }).join('') + '</div>';
-    var g = selId && G.list.filter(function (x) { return x.id === selId; })[0], why = '', R;
-    if (!g) R = plate('구매할 도구') + '<div class="sh-empty">왼쪽에서 도구를 골라 주세요<br><small>잔해 수색에서 잔해를 치울 때 써요</small></div>' + confirmBtn('구매하기', false, '', 'shop-go');
-    else {
-      why = g.have ? '이미 가지고 있어요 · 고장 나면 다시 살 수 있어요' : g.poor ? Object.keys(g.lack).map(function (k) { return SL.FOOD[k].name + ' ' + g.lack[k] + '개'; }).join(' · ') + ' 모자라요' : '';
-      R = plate('구매할 도구') + '<div class="sh-goods"><img src="' + g.img + '" alt=""><b>' + esc(g.c.name) + '</b><small>피해 ' + g.c.dmg + ' · 내구도 ' + g.c.dur + '회 · 미스 ' + Math.round(g.c.miss * 100) + '% · 한 번 ' + (g.c.cycle / 1000).toFixed(2) + '초</small></div>' +
-        '<div class="sh-rows">' + Object.keys(g.c.food).map(function (k) { var h = save.food[k] || 0, need = g.c.food[k]; return '<div class="sh-row"><img src="' + foodImg(k) + '" alt=""><span class="sh-rn">' + esc(SL.FOOD[k].name) + ' ×' + need + '<small>보유 ' + h + '개</small></span>' + (h < need ? '<em class="bad">-' + (need - h) + '</em>' : '<em>✓</em>') + '</div>'; }).join('') + '</div>' +
-        '<div class="sh-sum"><span>결제</span><b class="' + (g.poor ? 'bad' : '') + '">' + esc(costText(g.c.food)) + '</b></div>' +
-        confirmBtn('음식으로 구매하기', !g.have && !g.poor, why, 'shop-go');
-    }
+    var ks = Object.keys(st.sel), n = sum(st.sel), cost = G.SPL.toolsCost(st.sel), lack = SL.foodShort(save, cost), poor = Object.keys(lack).length > 0;
+    var why = !ks.length ? '' : !n ? '수량을 1개 이상 정해 주세요' : poor ? Object.keys(lack).map(function (k) { return SL.FOOD[k].name + ' ' + lack[k] + '개'; }).join(' · ') + ' 모자라요' : '';
+    var R = plate('구매할 도구') + '<div class="sh-rows">' + (ks.length ? ks.map(function (k) { var g = by[k]; return qtyRow(k, g.img, g.c.name, st.sel[k], G.SPL.CONFIG.maxTools - g.t.own, '개당 ' + costText(g.c.food) + ' · 보유 ' + g.t.own + '개 · 지금 음식으로 ' + g.can + '개까지'); }).join('')
+        : '<div class="sh-empty">왼쪽에서 도구를 골라 주세요<br><small>여러 개 사 두면 고장 날 때 예비로 바로 바꿔 써요</small></div>') + '</div>' +
+      (ks.length ? '<div class="sh-gneed">' + Object.keys(cost).map(function (k) { var h = save.food[k] || 0; return '<span class="' + (h < cost[k] ? 'bad' : '') + '"><img src="' + foodImg(k) + '" alt="">' + esc(SL.FOOD[k].name) + ' ' + cost[k] + ' <small>/ 보유 ' + h + '</small></span>'; }).join('') + '</div>' : '') +
+      '<div class="sh-sum"><span>총 비용</span><b class="' + (poor ? 'bad' : '') + '">' + (n ? esc(costText(cost)) : '-') + '</b></div>' +
+      confirmBtn('음식으로 구매하기', n > 0 && !poor, why, 'shop-go');
     return [L, R];
   }
   // 포인트 구매 > 식량 교환 포인트: 거점 파밍 물품 판매
@@ -11692,9 +11694,10 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
         flyTo(big, $('shop-bag'), im); say('부품 ' + n + '개를 가방에 넣었어요 · ' + foodText(r.spent.food) + ' 사용 · ' + SL.JUNK[jid].name + ' 부품 ' + pr.have + '/4' + (pr.have === 4 ? ' → 고물 업그레이드의 [조립 가능 고물]에서 조립해요' : ''), 'ok'); sfxOk();
       });
     } else if (st.menu === 'goods') {
-      var gid = Object.keys(st.sel)[0], SPL = window.SupplyLogic; if (!gid || !SPL) return;
-      run('tool', function (s) { return SPL.buyToolFood(s, gid, SL.FOOD); }, function (r) {
-        st.sel = {}; render(); say(SPL.CONFIG.tools[gid].name + '를 샀어요 · ' + foodText(r.spent.food) + ' 사용 · 잔해 수색에서 바로 써요', 'ok'); sfxOk();
+      var gsel = {}, SPL = window.SupplyLogic; Object.keys(st.sel).forEach(function (k) { if (st.sel[k] > 0) gsel[k] = st.sel[k]; }); if (!Object.keys(gsel).length || !SPL) return;
+      var gfrom = rr(right.querySelector('.sh-rows')), gimg = []; Object.keys(gsel).forEach(function (k) { for (var q = 0; q < gsel[k] && gimg.length < 8; q++) gimg.push((window.SUPPLY_ART || {})['icon-' + k]); });
+      run('tool', function (s) { return SPL.buyToolsFood(s, gsel, SL.FOOD); }, function (r) {
+        st.sel = {}; render(); flyTo(gfrom, $('shop-bag'), gimg); say(Object.keys(gsel).map(function (k) { return SPL.CONFIG.tools[k].name + ' ' + gsel[k] + '개'; }).join(' · ') + '를 샀어요 · ' + foodText(r.spent.food) + ' 사용 · 잔해 수색에서 바로 써요', 'ok'); sfxOk();
         try { window.dispatchEvent(new Event('bag:change')); } catch (e) { /* 무시 */ }
       });
     } else if (st.menu === 'sell') {
@@ -11792,7 +11795,7 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
     if (t.classList.contains('sh-card')) {
       var id = t.dataset.id;
       if (st.mode === 'shop' && st.menu === 'junk') { if (st.junk !== id) st.partSel = {}; st.junk = id; render(); return; }
-      if (st.mode === 'shop' && st.menu === 'goods') { st.sel = st.sel[id] ? {} : (function () { var o = {}; o[id] = 1; return o; })(); render(); return; }
+      if (st.mode === 'shop' && st.menu === 'goods') { if (st.sel[id] != null) delete st.sel[id]; else st.sel[id] = 1; render(); return; }   // 여러 종류 고르기 · 수량은 오른쪽에서
       if (st.mode === 'shop' && st.menu === 'repair') { var u = t.dataset.uid; if (t.classList.contains('sh-wait')) return onFix(u, t); if (t.classList.contains('sh-bld')) addToBuild(id.slice(2)); else if (t.classList.contains('sh-grp')) addToCart(id); return; }
       if (st.sel[id] != null) delete st.sel[id];
       else { var buyFood = st.mode === 'shop' && st.menu === 'food', own = buyFood ? C.maxQty : ownOf(id); if (!buyFood && !own) { say(curTable()[id].name + '은(는) 보유량이 없어요', 'bad'); return; } st.sel[id] = 1; }
@@ -11801,6 +11804,11 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
     if (t.dataset.pct) {
       var p = +t.dataset.pct, ks = Object.keys(st.sel);
       if (!ks.length) { say('먼저 왼쪽에서 물품을 골라 주세요', 'bad'); return; }
+      if (st.mode === 'shop' && st.menu === 'food') {   // 식량 구매: 보유 포인트의 p% 를 고른 음식에 똑같이 나눠 써요 (소수점 버림)
+        var budget = Math.floor(save.points * p / 100), each = budget / ks.length;
+        ks.forEach(function (k) { st.sel[k] = Math.max(0, Math.floor(each / SL.FOOD[k].price)); });
+        st.pct = p; render(); if (!SL.previewFoodCost(st.sel)) say('포인트가 모자라 ' + p + '% 로는 살 수 있는 게 없어요', 'bad'); return;
+      }
       ks.forEach(function (k) { st.sel[k] = SL.pctQty(ownOf(k), p); });   // 각 품목의 현재 보유량 기준, 소수점 버림
       st.pct = p; render(); return;
     }
@@ -11811,7 +11819,7 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
       var rq = t.closest('[data-rq]'); if (rq) { st.rcart.forEach(function (x) { if (x.key === rq.dataset.rq) x.q = (x.q || 1) + d; }); var kq = left.scrollTop, rr2 = right.scrollTop; render(); left.scrollTop = kq; right.scrollTop = rr2; return; }
       var prow = t.closest('.sh-part'); if (prow) { setPartQty(prow.dataset.part, (st.partSel[prow.dataset.part] || 0) + d); return; }
       var row = t.closest('.sh-row'), k = row && row.dataset.id; if (!k) return;
-      var max = st.mode === 'shop' && st.menu === 'food' ? C.maxQty : ownOf(k);
+      var max = st.mode === 'shop' && st.menu === 'food' ? C.maxQty : st.mode === 'shop' && st.menu === 'goods' ? (window.SupplyLogic ? SupplyLogic.CONFIG.maxTools : 99) : ownOf(k);
       st.sel[k] = SL.clampQty((st.sel[k] || 0) + d, max); st.pct = null; render(); return;
     }
     if (t.classList.contains('sh-x')) {
@@ -12353,6 +12361,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     siteCount: [[1, 45], [2, 35], [3, 20]],
     // 잔해 이름 (표의 HP 기준)
     debrisName: { 36: '작은 돌무더기', 72: '무너진 벽돌 더미', 120: '부서진 콘크리트 더미', 180: '철골 붕괴 잔해' },
+    maxTools: 99,        // 도구 종류마다 최대 보유 개수 (예비 포함)
     keepHistory: 30
   };
   function rnd(r) { return typeof r === 'number' ? r : Math.random(); }
@@ -12433,9 +12442,9 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     var c = CONFIG.tools[k], t = s.tools[k], miss = rnd(r) < c.miss;
     t.dur = Math.max(0, t.dur - 1);
     var hp0 = m.hpLeft, dmg = miss ? 0 : Math.min(hp0, c.dmg); m = clone(m); m.hpLeft = hp0 - dmg;
-    var broke = t.dur === 0; if (broke) t.own = 0;
+    var broke = t.dur === 0, spare = false; if (broke) { t.own = Math.max(0, t.own - 1); if (t.own > 0) { t.dur = c.dur; spare = true; } }   // 고장: 예비가 있으면 새것으로
     if (m.hpLeft <= 0) m.destroyed = true;
-    return { ok: true, s: s, m: m, tool: k, miss: miss, dmg: dmg, broke: broke, done: m.hpLeft <= 0 };
+    return { ok: true, s: s, m: m, tool: k, miss: miss, dmg: dmg, broke: broke, spare: spare, left: t.own, done: m.hpLeft <= 0 };
   }
   // 잔해 그림 단계: 남은 비율 65% 초과 0 · 30% 초과 1 · 0 초과 2 · 0 이면 3(파편)
   function stage(hpLeft, hp) { var p = hpLeft / hp; return p > 0.65 ? 0 : p > 0.30 ? 1 : p > 0 ? 2 : 3; }
@@ -12490,7 +12499,9 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   // ---------- 도구: 가방 저장(ShopLogic)의 supplyTools · supplyEquip 에 둬요 (음식으로 산 것과 한 번에 저장) ----------
   function normTools(t, equip) {
     var o = { tools: {}, equip: CONFIG.tools[equip] ? equip : 'pickaxe' };
-    CONFIG.toolOrder.forEach(function (k) { var x = t && t[k]; o.tools[k] = { own: x ? Math.max(0, Math.min(1, x.own | 0)) : 0, dur: x ? Math.max(0, Math.min(CONFIG.tools[k].dur, x.dur | 0)) : 0 }; if (!o.tools[k].dur) o.tools[k].own = 0; });
+    CONFIG.toolOrder.forEach(function (k) { var x = t && t[k], own = x ? Math.max(0, Math.min(CONFIG.maxTools, x.own | 0)) : 0, dur = x ? Math.max(0, Math.min(CONFIG.tools[k].dur, x.dur | 0)) : 0;
+      if (!own) dur = 0; else if (!dur) dur = CONFIG.tools[k].dur;   // own = 가진 개수(지금 쓰는 것 포함) · dur = 지금 쓰는 것의 내구도
+      o.tools[k] = { own: own, dur: dur }; });
     return o;
   }
   // 가방 저장 → { tools, equip } · 처음이면 예전 보급 저장(곡괭이 1개 등)에서 옮겨 와요
@@ -12499,18 +12510,23 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     var o = normalize(supplySave); return normTools(o.tools, o.equip);
   }
   function foodText(cost, FOOD) { return Object.keys(cost).map(function (k) { return (FOOD && FOOD[k] ? FOOD[k].name : k) + ' ' + cost[k]; }).join(' · '); }
-  // 상점 > 잡화: 음식으로 도구 사기 (종류당 1개 · 고장 나거나 없을 때만) · bagSave 는 ShopLogic 저장
-  function buyToolFood(bagSave, id, FOOD) {
-    var c = CONFIG.tools[id]; if (!c) return { ok: false, why: 'id', msg: '모르는 도구예요' };
-    var s = clone(bagSave), T = toolsFrom(s, null), cost = c.food, ks = Object.keys(cost);
-    if (T.tools[id].own && T.tools[id].dur > 0) return { ok: false, why: 'have', msg: c.name + '는 이미 가지고 있어요 (내구 ' + T.tools[id].dur + '/' + c.dur + ')' };
+  // 상점 > 잡화: 음식으로 도구 사기 · sel = { 도구 id: 개수 } (여러 종류 · 여러 개) · 산 만큼 예비가 늘어요 · bagSave 는 ShopLogic 저장
+  function toolsCost(sel) { var o = {}; Object.keys(sel || {}).forEach(function (id) { var c = CONFIG.tools[id], n = sel[id] | 0; if (!c || n <= 0) return; Object.keys(c.food).forEach(function (f) { o[f] = (o[f] || 0) + c.food[f] * n; }); }); return o; }
+  function buyToolsFood(bagSave, sel, FOOD) {
+    var ids = Object.keys(sel || {}).filter(function (id) { return CONFIG.tools[id] && (sel[id] | 0) > 0; });
+    if (!ids.length) return { ok: false, why: 'empty', msg: '살 도구를 골라 주세요' };
+    var s = clone(bagSave), T = toolsFrom(s, null), cost = toolsCost(sel), ks = Object.keys(cost);
+    for (var a = 0; a < ids.length; a++) { var id0 = ids[a]; if (T.tools[id0].own + (sel[id0] | 0) > CONFIG.maxTools) return { ok: false, why: 'max', msg: CONFIG.tools[id0].name + '는 ' + CONFIG.maxTools + '개까지 가질 수 있어요 (지금 ' + T.tools[id0].own + '개)' }; }
     s.food = s.food || {};
     for (var i = 0; i < ks.length; i++) { var h = s.food[ks[i]] | 0; if (h < cost[ks[i]]) return { ok: false, why: 'poor', msg: (FOOD && FOOD[ks[i]] ? FOOD[ks[i]].name : ks[i]) + '이(가) ' + (cost[ks[i]] - h) + '개 모자라요 (필요 ' + foodText(cost, FOOD) + ')' }; }
     ks.forEach(function (k) { s.food[k] -= cost[k]; });
-    T.tools[id] = { own: 1, dur: c.dur }; T.equip = id; s.supplyTools = T.tools; s.supplyEquip = T.equip;
-    return { ok: true, save: s, spent: { food: clone(cost) }, gained: { tool: id } };
+    var got = {}; ids.forEach(function (id) { var t = T.tools[id], n = sel[id] | 0; if (!t.own) t.dur = CONFIG.tools[id].dur; t.own += n; got[id] = n; });
+    if (!(T.tools[T.equip].own > 0)) T.equip = ids[0];
+    s.supplyTools = T.tools; s.supplyEquip = T.equip;
+    return { ok: true, save: s, spent: { food: cost }, gained: { tools: got } };
   }
-  var api = { CONFIG: CONFIG, signal: signal, markVisit: markVisit, makeSite: makeSite, siteDone: siteDone, normTools: normTools, toolsFrom: toolsFrom, buyToolFood: buyToolFood, dist: dist, offset: offset, normalize: normalize, fresh: fresh, trialState: trialState, feed: feed, makeMission: makeMission, rollBox: rollBox, expire: expire, left: left,
+  function buyToolFood(bagSave, id, FOOD) { var o = {}; o[id] = 1; return buyToolsFood(bagSave, o, FOOD); }
+  var api = { CONFIG: CONFIG, signal: signal, markVisit: markVisit, makeSite: makeSite, siteDone: siteDone, normTools: normTools, toolsFrom: toolsFrom, buyToolFood: buyToolFood, buyToolsFood: buyToolsFood, toolsCost: toolsCost, dist: dist, offset: offset, normalize: normalize, fresh: fresh, trialState: trialState, feed: feed, makeMission: makeMission, rollBox: rollBox, expire: expire, left: left,
     toolOf: toolOf, buyTool: buyTool, equip: equip, strike: strike, stage: stage, recover: recover, rewardBox: rewardBox, cooling: cooling };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.SupplyLogic = api;
 })(this);
@@ -12702,7 +12718,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     if (d) { $('#sp-dname').textContent = d.state === 'debris' ? d.name : C.boxName[d.box]; $('#sp-hpbar').style.width = (d.hpLeft / d.hp * 100) + '%'; $('#sp-hptxt').textContent = d.state === 'debris' ? 'HP ' + d.hpLeft + ' / ' + d.hp : '보급 상자'; }
     else { $('#sp-dname').textContent = ''; $('#sp-hpbar').style.width = '0'; $('#sp-hptxt').textContent = ''; }
     $('#sp-tag').textContent = st.site ? '잔해 ' + st.site.list.filter(function (x) { return x.state !== 'done'; }).length + ' / ' + st.site.list.length : '잔해 수색';
-    $('#sp-tools').innerHTML = C.toolOrder.map(function (k) { var t = T.tools[k], ok = t.own && t.dur > 0; return '<button type="button" data-eq="' + k + '" class="sp-ico' + (T.equip === k ? ' on' : '') + (ok ? '' : ' off') + '"' + ' aria-label="' + C.tools[k].name + (ok ? ' 장착' : ' 사러 상점 가기') + '"><i class="ti ti-' + k + '"></i><span><b>' + (ok ? 1 : 0) + '</b><small>' + (ok ? t.dur + '/' + C.tools[k].dur : '사러 가기') + '</small></span></button>'; }).join('') + '<button type="button" class="sp-buy" data-buy="" aria-label="상점 잡화에서 도구 사기">🛒<small>도구 사기</small></button>';
+    $('#sp-tools').innerHTML = C.toolOrder.map(function (k) { var t = T.tools[k], ok = t.own && t.dur > 0; return '<button type="button" data-eq="' + k + '" class="sp-ico' + (T.equip === k ? ' on' : '') + (ok ? '' : ' off') + '"' + ' aria-label="' + C.tools[k].name + (ok ? ' 장착' : ' 사러 상점 가기') + '"><i class="ti ti-' + k + '"></i><span><b>' + (ok ? t.own : 0) + '</b><small>' + (ok ? t.dur + '/' + C.tools[k].dur : '사러 가기') + '</small></span></button>'; }).join('') + '<button type="button" class="sp-buy" data-buy="" aria-label="상점 잡화에서 도구 사기">🛒<small>도구 사기</small></button>';
     var tp = $('#sp-open'), txt = st.view !== 'play' || !d ? '' : d.state === 'box' ? '화면을 눌러 ' + C.boxName[d.box] + ' 열기' : d.state === 'debris' && !st.working ? (st.site.list.length > 1 ? '치울 잔해를 누르거나 화면을 눌러 「' + d.name + '」 치우기' : '도구를 고르고 화면을 눌러 잔해 치우기') : '';
     $('#sp-openbtn').textContent = txt; tp.classList.toggle('hidden', !txt); tp.classList.toggle('box', !!d && d.state === 'box');
     $('#sp-cam').textContent = st.cam ? '📷 카메라 끄기' : '📷 카메라 켜기';
@@ -12757,7 +12773,8 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     else { buzz(18); pop('-' + r.dmg, 'dmg', g); var el = root.querySelector('.sp-deb[data-i="' + st.cur + '"] .sp-dimg'); if (el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); } chips(r.tool, d, g); try { if (window.ComboAudio && ComboAudio.sfx && ComboAudio.sfx.hit) ComboAudio.sfx.hit(); } catch (e) { /* 소리 없어도 */ } }
     drawDeb(st.cur); drawHud();
     if (r.done) { buzz(60); st.working = false; tool(false); destroyed(st.cur); return; }
-    if (r.broke) { buzz([60, 40, 60]); st.working = false; tool(true, 0, r.tool); setTimeout(function () { tool(false); }, 750); say(c.name + '가 고장 났어요 · 다른 도구로 바꾸거나 상점 > 잡화에서 다시 사요', 'bad'); drawHud(); }
+    if (r.broke && r.spare) { buzz([40, 30, 40]); say(c.name + ' 하나가 고장 나서 예비로 바꿨어요 · 남은 ' + c.name + ' ' + r.left + '개', 'ok'); drawHud(); }   // 예비가 있으면 쉬지 않고 이어서
+    else if (r.broke) { buzz([60, 40, 60]); st.working = false; tool(true, 0, r.tool); setTimeout(function () { tool(false); }, 750); say(c.name + '가 고장 났어요 · 다른 도구로 바꾸거나 [🛒 도구 사기]에서 더 사요', 'bad'); drawHud(); }
   }
   function pop(t, cls, g) { var p = document.createElement('b'); p.className = 'sp-pop ' + cls; p.textContent = t; p.style.left = (g.cx - 20 + Math.random() * 40) + 'px'; p.style.top = (g.top + 40) + 'px'; $('#sp-fx').appendChild(p); setTimeout(function () { p.remove(); }, 900); }
   function chips(k, d, g) {   // 명중에만 파편
