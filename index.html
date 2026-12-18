@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261218-233444';</script>
+<script>window.BUILD_ID='20261218-234818';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3190,6 +3190,18 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
 #bs-screen.map .bs-td { font-size: 16px; padding: 6px 16px; } #bs-screen.map .bs-td em { font-size: 18px; }
 .bs-water .bs-tag { bottom: 8px; transform: translate(-50%, 0); z-index: 1; } .bs-water .bs-pipe { display: none; }
 .bs-water .bs-tank img { top: 42%; width: 52%; }
+
+/* 전면 카메라(노치 · 다이내믹 아일랜드 · 펀치홀) 자리까지는 게임 화면을 넓히지 않아요
+   · 가로: 카메라가 있는 왼쪽 / 오른쪽만큼 비우기 · 세로(게임을 돌려 보여줄 때): 위쪽만큼 비우기
+   · 아래(홈 막대) 쪽은 그대로 써요 · 빈 곳은 검은 배경 */
+:root { --sa-t: env(safe-area-inset-top, 0px); --sa-l: env(safe-area-inset-left, 0px); --sa-r: env(safe-area-inset-right, 0px); }
+html, body { background: #000; }
+@media not all and (orientation: portrait), (min-width: 901px) {
+  #app { top: var(--sa-t); left: var(--sa-l); width: calc(var(--vp-w, 100vw) - var(--sa-l) - var(--sa-r)); height: calc(var(--vp-h, 100dvh) - var(--sa-t)); }
+}
+@media (orientation: portrait) and (max-width: 900px) {
+  #app { top: var(--sa-t); width: calc(var(--vp-h, 100dvh) - var(--sa-t)); }
+}
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
