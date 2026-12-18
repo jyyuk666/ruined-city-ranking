@@ -3032,6 +3032,11 @@ img.bxg-future { animation: bxgFuture 2.4s linear infinite; }
 .fs-card button { align-self: flex-end; height: 40px; padding: 0 18px; border-radius: 12px; border: 0; background: linear-gradient(#5cff9d, #2fae6a); color: #06210f; font-weight: 900; font-size: 15px; }
 .fs-btn.away { display: none; }
 
+/* 가로 화면도 실제 화면 크기(--vp-w/h)로 딱 맞춰요 (아이폰 홈 화면 앱에서 돌린 뒤 크기가 틀리게 남는 문제) */
+@media not all and (orientation: portrait), (min-width: 901px) {
+  #app { inset: auto; top: 0; left: 0; width: var(--vp-w, 100vw); height: var(--vp-h, 100dvh); }
+}
+
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
   <style>html.booting #app > :not(#login-screen) { visibility: hidden !important; } html.booting body { background: #0b0a09; } html.booting body::after { content: '불러오는 중…'; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #c9bba2; font: 700 16px sans-serif; letter-spacing: 1px; }</style>
@@ -13047,8 +13052,23 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   // ---- 화면을 돌릴 때(가로 ↔ 세로 · 전체 화면 켜고 끌 때) 늘 지금 화면 크기에 다시 맞춰요 ----
   //  실제 화면 크기(px)를 --vp-w · --vp-h 로 넣고, 몇 번 나눠서(바로 · 0.06 · 0.2 · 0.5 · 1초) 다시 맞춰요 (휴대폰은 돌린 직후 크기를 늦게 알려 줘요)
   var vpW = 0, vpH = 0, firing = false;
+  var IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+  var STANDALONE = window.navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches);
+  // 지금 화면 크기 (CSS px): 아이폰 홈 화면 앱은 돌린 뒤 innerWidth/Height 가 틀리게 남는 일이 있어서 '기기 화면 크기 + 방향' 으로 계산해요
+  function vpSize() {
+    var portrait = window.matchMedia ? matchMedia('(orientation: portrait)').matches : window.innerHeight > window.innerWidth;
+    if (typeof window.orientation === 'number') portrait = window.orientation === 0 || window.orientation === 180;
+    if (IOS && STANDALONE && screen.width && screen.height) {
+      var a = Math.min(screen.width, screen.height), b = Math.max(screen.width, screen.height);
+      return portrait ? [a, b] : [b, a];
+    }
+    var vv = window.visualViewport, w = document.documentElement.clientWidth || window.innerWidth, h = window.innerHeight;
+    if (vv && vv.scale && Math.abs(vv.scale - 1) < 0.01) { w = Math.round(vv.width); h = Math.round(vv.height); }   // 확대하지 않았을 때는 실제로 보이는 크기
+    if (portrait && w > h || !portrait && h > w) { var t = w; w = h; h = t; }   // 방향과 크기가 어긋나면 방향을 믿어요
+    return [w, h];
+  }
   function vpSync(force) {
-    var w = window.innerWidth, h = window.innerHeight;
+    var z = vpSize(), w = z[0], h = z[1];
     if (!force && w === vpW && h === vpH) return false;
     vpW = w; vpH = h; var r = document.documentElement.style; r.setProperty('--vp-w', w + 'px'); r.setProperty('--vp-h', h + 'px');
     return true;
@@ -13056,6 +13076,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   function refit() { firing = true; try { window.dispatchEvent(new Event('resize')); } finally { firing = false; } }
   function kick() { [0, 60, 200, 500, 1000].forEach(function (t, i) { setTimeout(function () { if (vpSync(false) || i === 3) refit(); }, t); }); }
   vpSync(true);
+  setInterval(function () { if (!document.hidden && vpSync(false)) refit(); }, 1000);   // 놓친 변화가 있어도 1초 안에 다시 맞춰요
   window.addEventListener('resize', function () { if (!firing) kick(); });
   window.addEventListener('orientationchange', kick);
   try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', kick); } catch (e) { /* 무시 */ }
