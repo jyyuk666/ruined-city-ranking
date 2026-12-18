@@ -1244,10 +1244,10 @@ body.attacking .key { pointer-events: none; }
 
 /* ---------- 자동 가로 화면: 휴대폰을 세로로 들어도 게임을 90도 돌려서 바로 보여줘요 ---------- */
 @media (orientation: portrait) and (max-width: 900px) {
-  :root { --vw: 1dvh; --vh: 1vw; }
+  :root { --vw: calc(var(--vp-h, 100dvh) / 100); --vh: calc(var(--vp-w, 100vw) / 100); }
   #app {
     inset: auto; top: 0; left: 0;
-    width: 100dvh; height: 100vw;
+    width: var(--vp-h, 100dvh); height: var(--vp-w, 100vw);   /* --vp-w/h: fullscreen.js 가 실제 화면 크기(px)로 넣어요 · 돌릴 때 dvh 가 늦게 바뀌는 문제 방지 */
     transform-origin: top left;
     transform: rotate(90deg) translateY(-100%);
     padding-bottom: 0;
@@ -13039,11 +13039,28 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
 </script>
   <script>
 // 휴대폰에서 게임 화면을 꽉 차게 (주소창 · 탭 줄 없이)
-//  · 안드로이드 크롬 · PC: 처음 화면을 누르면 전체 화면 + 가로 고정 (나가면 다시 안 하고, 메인 화면 위 가운데 [⛶] 로 다시)
+//  · 안드로이드 크롬 · PC: 처음 화면을 누르면 전체 화면 (가로 · 세로 어느 쪽이든 꽉 차게) (나가면 다시 안 하고, 메인 화면 위 가운데 [⛶] 로 다시)
 //  · 아이폰 Safari: 웹은 전체 화면을 못 써요 → 「홈 화면에 추가」 안내 (홈 화면 아이콘으로 열면 주소창 없이 꽉 차요)
 //  · 홈 화면 앱(standalone) · Claude 화면 안(iframe) 에서는 아무것도 안 해요
 (function () {
   'use strict';
+  // ---- 화면을 돌릴 때(가로 ↔ 세로 · 전체 화면 켜고 끌 때) 늘 지금 화면 크기에 다시 맞춰요 ----
+  //  실제 화면 크기(px)를 --vp-w · --vp-h 로 넣고, 몇 번 나눠서(바로 · 0.06 · 0.2 · 0.5 · 1초) 다시 맞춰요 (휴대폰은 돌린 직후 크기를 늦게 알려 줘요)
+  var vpW = 0, vpH = 0, firing = false;
+  function vpSync(force) {
+    var w = window.innerWidth, h = window.innerHeight;
+    if (!force && w === vpW && h === vpH) return false;
+    vpW = w; vpH = h; var r = document.documentElement.style; r.setProperty('--vp-w', w + 'px'); r.setProperty('--vp-h', h + 'px');
+    return true;
+  }
+  function refit() { firing = true; try { window.dispatchEvent(new Event('resize')); } finally { firing = false; } }
+  function kick() { [0, 60, 200, 500, 1000].forEach(function (t, i) { setTimeout(function () { if (vpSync(false) || i === 3) refit(); }, t); }); }
+  vpSync(true);
+  window.addEventListener('resize', function () { if (!firing) kick(); });
+  window.addEventListener('orientationchange', kick);
+  try { if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', kick); } catch (e) { /* 무시 */ }
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', function () { if (!firing) kick(); });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, kick); });
   var inFrame = (function () { try { return window.self !== window.top; } catch (e) { return true; } })();
   var standalone = (window.matchMedia && (matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches)) || window.navigator.standalone === true;
   var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
@@ -13055,7 +13072,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   function enter() {
     try {
       var p = (de.requestFullscreen || de.webkitRequestFullscreen).call(de, { navigationUI: 'hide' });
-      if (p && p.then) p.then(function () { try { if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(function () {}); } catch (e) { /* 무시 */ } }).catch(function () {});
+      if (p && p.catch) p.catch(function () {});   // 가로 고정은 안 해요: 세로로 돌려도 화면이 돌아가며 꽉 차게 맞춰져요
     } catch (e) { /* 무시 */ }
   }
   function exit() { try { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } catch (e) { /* 무시 */ } }
@@ -13068,7 +13085,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   function showHint() { hint.classList.remove('hidden'); try { localStorage.setItem(HINT_KEY, '1'); } catch (e) { /* 무시 */ } }
   btn.addEventListener('click', function (e) { e.stopPropagation(); if (canFS) { if (fsEl()) exit(); else enter(); } else showHint(); });
   hint.addEventListener('click', function (e) { if (e.target.id === 'fs-close' || e.target === hint) hint.classList.add('hidden'); });
-  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, function () { paint(); setTimeout(function () { window.dispatchEvent(new Event('resize')); }, 120); }); });
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (ev) { document.addEventListener(ev, paint); });
   // 휴대폰에서 처음 누를 때 한 번 자동으로 (브라우저는 누른 순간에만 전체 화면을 허락해요)
   var auto = touch && canFS;
   function firstTap(e) {
