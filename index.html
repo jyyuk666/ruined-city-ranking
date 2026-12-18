@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261219-020732';</script>
+<script>window.BUILD_ID='20261219-021212';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3220,6 +3220,36 @@ html, body { background: #000; }
 .bs-bar .bs-pick img { width: 44px; height: 44px; }
 .bs-bar .bs-pick b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 15px; }
 .bs-bar .bs-make { height: 36px; flex: none; }
+
+/* ===== 구역 화면 메뉴 크게 (2026-12-19) =====
+   평소: 버튼 · 안내가 배경 위 오른쪽 위에 크게 떠 있어요 (구역 화면은 아래까지 꽉)
+   꾸미는 중: 아래에 큰 가구 목록 판 */
+.bs-right { position: absolute; }
+.bs-bar { position: absolute; top: 14px; right: 14px; left: auto; width: auto; max-width: 74%; height: auto; padding: 0; flex-direction: column; align-items: flex-end; gap: 10px; overflow: visible; background: none; pointer-events: none; z-index: 4; }
+.bs-bar > * { pointer-events: auto; }
+.bs-bar .bs-row { flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.bs-bar .bs-btn { height: 72px; padding: 0 24px; font-size: 24px; border-width: 3px; border-color: #c79b62; background: rgba(29,22,14,.93); box-shadow: 0 6px 16px rgba(0,0,0,.55); }
+.bs-bar .bs-btn small { font-size: 15px; }
+.bs-bar .bs-btn.main { background: linear-gradient(#ffd75e, #f0a72a); border: 0; }
+.bs-bar .bs-btn:disabled { opacity: .7; }
+.bs-bar .bs-hint, .bs-bar .bs-sel { font-size: 19px; line-height: 1.35; color: #fff3da; background: rgba(0,0,0,.72); padding: 10px 16px; border-radius: 12px; max-width: 560px; white-space: normal; box-shadow: 0 4px 12px rgba(0,0,0,.5); }
+.bs-bar .bs-sel { font-weight: 900; color: #ffe7a8; }
+/* 꾸미는 중: 아래 큰 목록 판 */
+#bs-screen.deco .bs-bar { position: relative; top: auto; right: auto; max-width: none; flex: none; height: 176px; flex-direction: row; align-items: center; gap: 12px; padding: 8px 10px; overflow-x: auto; overflow-y: hidden; background: rgba(20,14,8,.96); border: 2px solid #5a4027; border-radius: 14px; pointer-events: auto; }
+#bs-screen.deco .bs-bar .bs-row { flex-wrap: nowrap; flex: none; }
+#bs-screen.deco .bs-bar .bs-btn { height: 140px; padding: 0 22px; font-size: 24px; box-shadow: none; }
+#bs-screen.deco .bs-bar .bs-tones { grid-template-columns: 1fr 1fr; gap: 8px; } #bs-screen.deco .bs-bar .bs-tones button { height: 66px; padding: 0 14px; font-size: 18px; font-weight: 900; border-radius: 12px; }
+#bs-screen.deco .bs-bar .bs-pal { gap: 12px; }
+#bs-screen.deco .bs-bar .bs-pi { width: 210px; height: 156px; gap: 6px; }
+#bs-screen.deco .bs-bar .bs-pick { height: 100px; grid-template-columns: 82px 1fr; column-gap: 8px; padding: 4px 10px; border-width: 3px; }
+#bs-screen.deco .bs-bar .bs-pick img { width: 82px; height: 82px; }
+#bs-screen.deco .bs-bar .bs-pick b { font-size: 21px; } #bs-screen.deco .bs-bar .bs-pick small { font-size: 17px; }
+#bs-screen.deco .bs-bar .bs-pi.has .bs-pick { box-shadow: 0 0 0 3px rgba(255,215,94,.35); }
+#bs-screen.deco .bs-bar .bs-make { height: 50px; font-size: 20px; border-radius: 12px; } #bs-screen.deco .bs-bar .bs-make small { font-size: 14px; }
+.bs-bar .bs-btn.main { color: #2a1404; text-shadow: none; } .bs-bar .bs-btn.main small { color: #5a3a10; }
+.bs-msg { top: auto; bottom: 46px; font-size: 20px; padding: 12px 22px; }   /* 알림은 아래 가운데 (위 버튼과 안 겹치게) */
+#bs-screen.deco .bs-msg { bottom: 210px; }
+#bs-screen .bs-btn.main { color: #2a1404; } #bs-screen .bs-make { color: #06210f; } #bs-screen .bs-make:disabled { color: #8a948d; }   /* #main-screen button { color: inherit } 보다 세게 */
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -13654,6 +13684,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       ov.appendChild(e);
     });
     root.style.setProperty('--bs-map-w', Math.max(600, root.clientWidth - 24) + 'px');
+    root.classList.toggle('deco', st.mode !== 'map' && st.deco && BL.roomOpen(b, st.room));   // 꾸미는 중: 아래에 큰 가구 목록 · 평소: 버튼이 배경 위에
     root.classList.toggle('map', st.mode === 'map'); root.classList.toggle('room', st.mode !== 'map');
     layout();
     // 공간 화면
@@ -13750,7 +13781,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (r.kind === 'room' || r.kind === 'water') {
       h += '<div class="bs-row"><button type="button" class="bs-btn' + (st.deco ? ' on' : '') + '" id="bs-deco">' + (st.deco ? '✔ 꾸미기 끝' : '🛋 꾸미기') + '</button>';
       if (st.deco) h += '<span class="bs-tones">' + C.tones.map(function (x) { return '<button type="button" data-tone="' + x[0] + '" class="' + (b.rooms[r.id].tone === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</span>';
-      else h += '<span class="bs-hint">' + (b.rooms[r.id].items.length ? '침상 = 휴식 · 선반 · 보관함 = 가방을 눌러요 (고물 수리는 상점에서)' : '빈 공간이에요 · [🛋 꾸미기]에서 가구를 만들고 놓아요') + '</span>';
+      else if (r.kind !== 'water') h += '<span class="bs-hint">' + (b.rooms[r.id].items.length ? '침상 = 휴식 · 선반 · 보관함 = 가방을 눌러요 (고물 수리는 상점에서)' : '빈 공간이에요 · [🛋 꾸미기]에서 가구를 만들고 놓아요') + '</span>';   // 정수 시설은 설비 안내만
       h += '</div>';
       if (st.deco) h += '<div class="bs-pal">' + C.furniture.map(function (f) {
         var n = b.stock[f.id], lk = Object.keys(BL.lack(sv, f.cost)).length;
@@ -13760,7 +13791,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       if (r.kind === 'water' && !st.deco) h += waterBar(sv, b, t);   // 꾸미는 동안은 가구 목록만 (화면 아래가 넘치지 않게)
     } else if (r.kind === 'garden') h += gardenBar(sv, b, t);
     else if (r.kind === 'mine') h += mineBar(sv, b, t);
-    var keep = B._room === st.room + st.deco ? B.scrollTop : 0; B.innerHTML = h; B.scrollTop = keep; B._room = st.room + st.deco;   // 1초마다 다시 그려도 스크롤 위치 그대로
+    var same = B._room === st.room + st.deco, kl = same ? B.scrollLeft : 0, kt = same ? B.scrollTop : 0; B.innerHTML = h; B.scrollLeft = kl; B.scrollTop = kt; B._room = st.room + st.deco;   // 1초마다 다시 그려도 스크롤 위치 그대로
   }
   function gardenBar(sv, b, t) {
     var p = b.plots.filter(function (x) { return x.id === st.selPlot; })[0], h = '<div class="bs-row">';
