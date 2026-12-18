@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261218-234818';</script>
+<script>window.BUILD_ID='20261219-000114';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3202,6 +3202,14 @@ html, body { background: #000; }
 @media (orientation: portrait) and (max-width: 900px) {
   #app { top: var(--sa-t); width: calc(var(--vp-h, 100dvh) - var(--sa-t)); }
 }
+
+/* 구역 화면: 배경 전체가 보이게(남는 양옆은 흐린 배경) · 왼쪽 화살표로 배치도 · 위 메인 버튼 크게 · 출정 버튼 없앰 */
+.bs-bgblur { position: absolute; inset: -30px; width: calc(100% + 60px); height: calc(100% + 60px); object-fit: cover; filter: blur(18px) brightness(.4) saturate(.7); pointer-events: none; }
+.bs-tomap { position: absolute; z-index: 3; left: 10px; top: 50%; transform: translateY(-50%); width: 70px; height: 160px; border-radius: 16px; border: 3px solid #ffd75e; background: rgba(20,14,6,.88); color: #ffe27a; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.6); animation: bsNudge2 1.8s ease-in-out infinite; }
+.bs-tomap b { font-size: 34px; line-height: 1; } .bs-tomap small { font-size: 17px; font-weight: 900; writing-mode: vertical-rl; letter-spacing: 3px; }
+@keyframes bsNudge2 { 50% { box-shadow: 0 0 0 5px rgba(255,215,94,.35), 0 6px 18px rgba(0,0,0,.6); } }
+.bs-back { height: 60px; padding: 0 26px; font-size: 26px; border-width: 3px; }
+.bs-msg { left: 50%; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -13251,25 +13259,26 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       'f3-room': [[840, 200, 1000, 562]],
       'b1-water': [[0, 150, 190, 562], [860, 230, 1000, 562]]
     },
+    // 가구 크기(w)는 배경 그림 전체가 보이는 구역 화면에 맞춰 0.85배로 줄였어요
     // 가구: layer floor(바닥 · 러그) / wall(벽) / item(일반) · func: rest 휴식 · store 보관 · flip 좌우 돌리기 가능 · w 가로 크기 · ar 세로/가로 · cost
     furniture: [
-      { id: 'bed', name: '침상', layer: 'item', func: 'rest', flip: true, w: 250, ar: 455 / 433, cost: { ore: 2, mushroom: 1 } },
-      { id: 'supply-shelf', name: '보급품 선반', layer: 'item', func: 'store', flip: true, w: 150, ar: 489 / 338, cost: { ore: 2 } },
-      { id: 'storage-trunk', name: '철제 보관함', layer: 'item', func: 'store', flip: true, w: 170, ar: 313 / 430, cost: { ore: 3 } },
-      { id: 'workbench', name: '작업대', layer: 'item', flip: true, w: 220, ar: 351 / 447, cost: { ore: 3, part: 1 } },
-      { id: 'nightstand', name: '협탁', layer: 'item', flip: true, w: 110, ar: 332 / 279, cost: { ore: 1 } },
-      { id: 'desk-lamp', name: '책상 조명', layer: 'item', flip: true, w: 80, ar: 435 / 281, cost: { ore: 1, part: 1 } },
-      { id: 'stool', name: '스툴', layer: 'item', flip: false, w: 80, ar: 372 / 266, cost: { ore: 1 } },
-      { id: 'crate', name: '나무 상자', layer: 'item', flip: true, w: 140, ar: 318 / 393, cost: { potato: 2 } },
-      { id: 'backpack', name: '배낭', layer: 'item', flip: true, w: 90, ar: 473 / 350, cost: { bean: 2 } },
-      { id: 'bucket', name: '양동이', layer: 'item', flip: false, w: 80, ar: 330 / 315, cost: { ore: 1 } },
-      { id: 'rug', name: '러그', layer: 'floor', flip: false, w: 300, ar: 332 / 512, cost: { bean: 3 } },
-      { id: 'wall-cloth', name: '벽면천', layer: 'wall', flip: true, w: 160, ar: 437 / 445, cost: { mushroom: 2 } }
+      { id: 'bed', name: '침상', layer: 'item', func: 'rest', flip: true, w: 212, ar: 455 / 433, cost: { ore: 2, mushroom: 1 } },
+      { id: 'supply-shelf', name: '보급품 선반', layer: 'item', func: 'store', flip: true, w: 128, ar: 489 / 338, cost: { ore: 2 } },
+      { id: 'storage-trunk', name: '철제 보관함', layer: 'item', func: 'store', flip: true, w: 144, ar: 313 / 430, cost: { ore: 3 } },
+      { id: 'workbench', name: '작업대', layer: 'item', flip: true, w: 187, ar: 351 / 447, cost: { ore: 3, part: 1 } },
+      { id: 'nightstand', name: '협탁', layer: 'item', flip: true, w: 94, ar: 332 / 279, cost: { ore: 1 } },
+      { id: 'desk-lamp', name: '책상 조명', layer: 'item', flip: true, w: 68, ar: 435 / 281, cost: { ore: 1, part: 1 } },
+      { id: 'stool', name: '스툴', layer: 'item', flip: false, w: 68, ar: 372 / 266, cost: { ore: 1 } },
+      { id: 'crate', name: '나무 상자', layer: 'item', flip: true, w: 119, ar: 318 / 393, cost: { potato: 2 } },
+      { id: 'backpack', name: '배낭', layer: 'item', flip: true, w: 76, ar: 473 / 350, cost: { bean: 2 } },
+      { id: 'bucket', name: '양동이', layer: 'item', flip: false, w: 68, ar: 330 / 315, cost: { ore: 1 } },
+      { id: 'rug', name: '러그', layer: 'floor', flip: false, w: 255, ar: 332 / 512, cost: { bean: 3 } },
+      { id: 'wall-cloth', name: '벽면천', layer: 'wall', flip: true, w: 136, ar: 437 / 445, cost: { mushroom: 2 } }
     ],
     tones: [['base', '기본'], ['warm', '따뜻한 빛'], ['cool', '차가운 빛'], ['dim', '어두운 빛']],
     // 텃밭: 밭통 칸 10개 (한 층에 5칸 × 2줄 · 발 위치) · 칸 추가 비용 = 몇 번째 칸인지(0부터) × 철광석 1 (첫 칸 무료)
     plotSlots: [[110, 400], [305, 400], [500, 400], [695, 400], [890, 400], [110, 552], [305, 552], [500, 552], [695, 552], [890, 552]],
-    plotW: 180,
+    plotW: 160,
     crops: { potato: { name: '감자', grow: 10 * MIN }, bean: { name: '콩', grow: 15 * MIN }, mushroom: { name: '버섯', grow: 20 * MIN } },
     tiers: [
       { id: 'wood', name: '나무 밭통', yield: 2 },
@@ -13278,7 +13287,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     ],
     // 채광: 굴 자리 3개 (벽) · 굴 종류마다 개방 비용 · 한 번 캐는 시간 · 광석 수 (첫 목재 굴은 무료)
     mineSlots: [[190, 440], [480, 440], [760, 440]],
-    mineW: 250,
+    mineW: 220,
     tunnels: {
       wood: { name: '목재 굴', cost: {}, cycle: 5 * MIN, ore: 2 },
       reinforced: { name: '철판 보강 굴', cost: { ore: 4, part: 1 }, cycle: 8 * MIN, ore: 5 },
@@ -13288,7 +13297,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 설비는 한 층에 10개까지 (5개 × 2줄 · 발 위치) · 설비마다 따로 진행
     water: { cost: { ore: 2 }, collect: 3 * MIN, purify: 5 * MIN, yield: 3 },
     waterSlots: [[262, 392], [397, 392], [532, 392], [667, 392], [802, 392], [262, 552], [397, 552], [532, 552], [667, 552], [802, 552]],
-    waterW: 118,
+    waterW: 100,
     restGap: 30 * MIN   // 침상 휴식 간격 (쉬면 식량 교환 포인트 +1 · 30분에 한 번)
   };
   var ROOM = {}; CONFIG.rooms.forEach(function (r) { ROOM[r.id] = r; });
@@ -13564,7 +13573,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
 //  · 텃밭: 밭통 추가 · 심기 · 시간으로 자람(빈 밭 → 초기 → 성장 중 → 수확 가능) · 수확 · 등급 올리기
 //  · 채광장: 굴 열기 · 채광 시작 → 회수 · 정수 시설: 집수 · 정수 설비 → 빗물 → 정수 → 물 회수
 //  · 처음엔 배치도(단면) 화면: 건물 단면이 화면을 꽉 채우고 층마다 이름표(층 · 공간 이름 · 할 일 배지)
-//  · 층(구역)을 누르면 그 자리에서 구역이 확대되어 화면을 채워요 · [← 배치도]로 돌아가요 (화살표 없음)
+//  · 층(구역)을 누르면 그 자리에서 구역이 확대되어 화면을 채워요 · 구역 화면 왼쪽 화살표(◀ 배치도)로 돌아가요 · 위 [← 메인]은 어디서든 메인으로
 //  · 저장: 가방 저장(ShopLogic)의 base 칸 · 한 번만 받는 것은 거래 번호(base:...)로 중복 지급을 막아요
 (function () {
   'use strict';
@@ -13593,14 +13602,14 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     stage = document.getElementById('mm-stage'); if (!stage) return false;
     root = document.createElement('div'); root.id = 'bs-screen'; root.className = 'hidden'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-label', '내 거점');
     root.innerHTML =
-      '<div class="bs-top"><button type="button" class="bs-back" id="bs-back">← 메인</button><div class="bs-title"><b>내 거점</b><small>구월철도역</small></div><div class="bs-res" id="bs-res"></div><button type="button" class="bs-go" id="bs-go">🚪 출정 · 잔해 수색</button></div>' +
+      '<div class="bs-top"><button type="button" class="bs-back" id="bs-back">← 메인</button><div class="bs-title"><b>내 거점</b><small>구월철도역</small></div><div class="bs-res" id="bs-res"></div></div>' +
       '<div class="bs-left" id="bs-left"><div class="bs-over" id="bs-over"><img alt="거점 전체 단면" src="' + (ART['bg-overview'] || '') + '"></div></div>' +
-      '<div class="bs-right"><div class="bs-view" id="bs-view"><div class="bs-space" id="bs-space"><img class="bs-bg" id="bs-bg" alt=""><div class="bs-layer" id="bs-layer"></div></div><div class="bs-name" id="bs-name"></div></div><div class="bs-bar" id="bs-bar"></div></div>' +
+      '<div class="bs-right"><div class="bs-view" id="bs-view"><img class="bs-bgblur" id="bs-bgblur" alt=""><button type="button" class="bs-tomap" id="bs-tomap" aria-label="배치도로"><b>◀</b><small>배치도</small></button><div class="bs-space" id="bs-space"><img class="bs-bg" id="bs-bg" alt=""><div class="bs-layer" id="bs-layer"></div></div><div class="bs-name" id="bs-name"></div></div><div class="bs-bar" id="bs-bar"></div></div>' +
       '<div class="bs-msg" id="bs-msg" role="status"></div>' +
       '<div class="bs-pop hidden" id="bs-pop"></div>';
     stage.appendChild(root);
-    $('#bs-back').onclick = function () { if (st.mode === 'room') toMap(); else close(); };   // 구역 화면에서는 배치도로 · 배치도에서는 메인으로
-    $('#bs-go').onclick = function () { close(); try { if (window.SupplyUI && SupplyUI.radar) SupplyUI.radar.press(); else if (window.SupplyUI) SupplyUI.open(); } catch (e) { /* 무시 */ } };
+    $('#bs-back').onclick = close;   // 어디서든 메인으로
+    $('#bs-tomap').onclick = toMap;   // 구역 화면 왼쪽 화살표 → 배치도(전면도)
     root.addEventListener('click', onClick);
     var lay = $('#bs-layer');
     lay.addEventListener('pointerdown', onDown);
@@ -13636,11 +13645,10 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     });
     root.style.setProperty('--bs-map-w', Math.max(600, root.clientWidth - 24) + 'px');
     root.classList.toggle('map', st.mode === 'map'); root.classList.toggle('room', st.mode !== 'map');
-    $('#bs-back').textContent = st.mode === 'room' ? '← 배치도' : '← 메인';
     layout();
     // 공간 화면
     var open = BL.roomOpen(b, r.id), tone = b.rooms[r.id].tone;
-    var bg = $('#bs-bg'), want = ART['bg-' + (r.art || r.id)] || ''; if (bg.getAttribute('src') !== want) bg.src = want;
+    var bg = $('#bs-bg'), want = ART['bg-' + (r.art || r.id)] || ''; if (bg.getAttribute('src') !== want) { bg.src = want; $('#bs-bgblur').src = want; }
     bg.className = 'bs-bg tone-' + tone + (open ? '' : ' locked');
     $('#bs-name').innerHTML = '<b>' + esc(r.floorName) + ' · ' + esc(rname(b, r)) + '</b>' + (st.deco ? '<em>꾸미기 중</em>' : '');
     var L = $('#bs-layer'); L.innerHTML = ''; L.classList.toggle('deco', st.deco);
@@ -13706,12 +13714,12 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       '<span class="bs-tag' + (stg === 'idle' || stg === 'rain' || stg === 'done' ? ' go' : '') + '">' + esc(lab) + '</span>';
     return e;
   }
-  // 구역 화면 크기에 맞춰 공간(1000 × 562)을 꽉 채우기: 가로 · 세로 중 큰 배율 · 바닥(아래)을 기준으로 맞춰 위쪽 벽이 조금 잘려요
+  // 구역 화면: 배경 그림(1000 × 562) 전체가 한 화면에 보이게 (잘리지 않게 작은 배율 · 가운데) · 남는 양옆은 흐린 배경
   function layout() {
     var v = $('#bs-view'), W = v.clientWidth, H = v.clientHeight; if (!W || !H) return;
-    S = Math.max(W / C.space.w, H / C.space.h);
+    S = Math.min(W / C.space.w, H / C.space.h);
     var sp = $('#bs-space'); sp.style.width = (C.space.w * S) + 'px'; sp.style.height = (C.space.h * S) + 'px';
-    sp.style.left = ((W - C.space.w * S) / 2) + 'px'; sp.style.top = (H - C.space.h * S) + 'px';
+    sp.style.left = ((W - C.space.w * S) / 2) + 'px'; sp.style.top = ((H - C.space.h * S) / 2) + 'px';
   }
   function lockHtml(sv, b, r) {
     var key = r.lock, e = C.expand[key], need = e.need && !b.open[e.need], lk = BL.lack(sv, e.cost), poor = Object.keys(lk).length > 0;
