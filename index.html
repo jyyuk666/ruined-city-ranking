@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261219-003121';</script>
+<script>window.BUILD_ID='20261219-020732';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3213,6 +3213,13 @@ html, body { background: #000; }
 /* 구역 배경은 테두리까지 꽉 차게 늘려요 (모든 구역 같게) */
 .bs-space .bs-bg { object-fit: fill; } .bs-bgblur { display: none; }
 .bs-water .bs-tag { font-size: 11px; padding: 2px 7px; }
+/* 꾸미기 목록이 아래로 잘리지 않게: 카드 높이 고정 · 이름은 한 줄 (긴 이름은 …) */
+.bs-bar { height: 104px; }
+.bs-bar .bs-pi { width: 150px; height: 96px; gap: 4px; overflow: hidden; }
+.bs-bar .bs-pick { height: 56px; flex: none; grid-template-columns: 44px 1fr; overflow: hidden; }
+.bs-bar .bs-pick img { width: 44px; height: 44px; }
+.bs-bar .bs-pick b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; font-size: 15px; }
+.bs-bar .bs-make { height: 36px; flex: none; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
