@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261218-211442';</script>
+<script>window.BUILD_ID='20261218-212217';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -12582,7 +12582,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
 </script>
   <script>
 // 폐허 보급작전 화면 (메인 [잔해 수색 · 수색 시작] → 수색 연출 → 같은 자리에 잔해 1~3개)
-//  · 잔해마다 이름 · HP · 다 치우면 그 자리에 보급 상자 → 화면을 눌러 열기 → 가방에 한 번만 (RewardLogic key = supply:<잔해 ID>)
+//  · 잔해마다 이름 · HP · 잔해를 눌러 치우기 · 다 치우면 그 자리에 보급 상자 → 상자를 눌러 열기 → 가방에 한 번만 (RewardLogic key = supply:<잔해 ID>)
 //  · 도구는 가방 저장(ShopLogic)의 supplyTools 에 저장 · 상점 > 잡화에서 음식으로 사요
 //  · 끝내지 않은 수색 자리는 저장해 두고 다시 들어오면 이어서 (새로 수색해서 좋은 잔해를 고르는 걸 막아요)
 //  · 배경(무너진 도시 / 후면 카메라) · 방향 센서로 둘러보기 · 손가락 끌기 둘러보기는 없음
@@ -12767,7 +12767,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     else { $('#sp-dname').textContent = ''; $('#sp-hpbar').style.width = '0'; $('#sp-hptxt').textContent = ''; }
     $('#sp-tag').textContent = st.site ? '잔해 ' + st.site.list.filter(function (x) { return x.state !== 'done'; }).length + ' / ' + st.site.list.length : '잔해 수색';
     $('#sp-tools').innerHTML = C.toolOrder.map(function (k) { var t = T.tools[k], ok = t.own && t.dur > 0; return '<button type="button" data-eq="' + k + '" class="sp-ico' + (T.equip === k ? ' on' : '') + (ok ? '' : ' off') + '"' + ' aria-label="' + C.tools[k].name + (ok ? ' 장착' : ' 사러 상점 가기') + '"><i class="ti ti-' + k + '"></i><span><b>' + (ok ? t.own : 0) + '</b><small>' + (ok ? t.dur + '/' + C.tools[k].dur : '사러 가기') + '</small></span></button>'; }).join('') + '<button type="button" class="sp-buy" data-buy="" aria-label="상점 잡화에서 도구 사기">🛒<small>도구 사기</small></button>';
-    var tp = $('#sp-open'), txt = st.view !== 'play' || !d ? '' : d.state === 'box' ? '화면을 눌러 ' + C.boxName[d.box] + ' 열기' : d.state === 'debris' && !st.working ? (st.site.list.length > 1 ? '치울 잔해를 누르거나 화면을 눌러 「' + d.name + '」 치우기' : '도구를 고르고 화면을 눌러 잔해 치우기') : '';
+    var tp = $('#sp-open'), txt = st.view !== 'play' || !d ? '' : d.state === 'box' ? C.boxName[d.box] + '를 눌러 열기' : d.state === 'debris' && !st.working ? (st.site.list.length > 1 ? '치울 잔해를 눌러 시작 (지금: 「' + d.name + '」)' : '도구를 고르고 잔해를 눌러 치우기') : '';
     $('#sp-openbtn').textContent = txt; tp.classList.toggle('hidden', !txt); tp.classList.toggle('box', !!d && d.state === 'box');
     $('#sp-cam').textContent = st.cam ? '📷 카메라 끄기' : '📷 카메라 켜기';
     $('#sp-newwin').classList.toggle('hidden', !st.needWin);
@@ -12803,8 +12803,10 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     var d = st.site.list[i]; if (!d || d.state === 'done') return false;
     stopWork(); var p = st.cur; st.cur = i; drawDeb(p); drawDeb(i); drawHud(); if (d.state === 'debris') { say('「' + d.name + '」 치우는 중'); startWork(); } else openBox(); return true;   // 다른 잔해를 누르면 그걸로 바꿔 바로 시작
   }
+  // 잔해(또는 상자)를 눌러야 시작 · 빈 곳을 누르면 아무 일 없음 (안내만)
   function tap(i) {
     if (!isOpen() || st.view !== 'play' || st.busy) return;
+    if (i == null) { var d0 = cur(); if (d0 && d0.state !== 'done' && !st.working) say(d0.state === 'box' ? '상자를 눌러 열어요' : '잔해를 눌러야 치우기 시작해요'); return; }
     if (pick(i)) return;
     var d = cur(); if (!d) return;
     if (d.state === 'box') { openBox(); return; }
@@ -13042,7 +13044,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   window.SupplyUI = { open: open, close: close, isOpen: isOpen, load: load, loadTools: loadTools, startSearch: startSearch,
     radar: radar,
     debug: { state: function () { return { view: st.view, cur: st.cur, working: st.working, site: st.site && JSON.parse(JSON.stringify(st.site)), T: st.T && JSON.parse(JSON.stringify(st.T)), cam: st.cam, yaw: st.yawS }; },
-      swipe: function (deg) { st.swipe += deg; }, tap: function (i) { tap(i); }, look: look, guarded: function () { return !!st.guard; }, hit: function () { hit(); },
+      swipe: function (deg) { st.swipe += deg; }, tap: function (i) { tap(i == null ? st.cur : i); }, tapEmpty: function () { tap(null); }, look: look, guarded: function () { return !!st.guard; }, hit: function () { hit(); },
       setSite: function (x) { saveSite(x); }, setTools: function (T) { st.T = SL.normTools(T.tools, T.equip); saveTools(st.T); if (isOpen()) drawHud(); } } };
 })();
 
