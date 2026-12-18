@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261219-000114';</script>
+<script>window.BUILD_ID='20261219-003121';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3210,6 +3210,9 @@ html, body { background: #000; }
 @keyframes bsNudge2 { 50% { box-shadow: 0 0 0 5px rgba(255,215,94,.35), 0 6px 18px rgba(0,0,0,.6); } }
 .bs-back { height: 60px; padding: 0 26px; font-size: 26px; border-width: 3px; }
 .bs-msg { left: 50%; }
+/* 구역 배경은 테두리까지 꽉 차게 늘려요 (모든 구역 같게) */
+.bs-space .bs-bg { object-fit: fill; } .bs-bgblur { display: none; }
+.bs-water .bs-tag { font-size: 11px; padding: 2px 7px; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -13259,26 +13262,26 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       'f3-room': [[840, 200, 1000, 562]],
       'b1-water': [[0, 150, 190, 562], [860, 230, 1000, 562]]
     },
-    // 가구 크기(w)는 배경 그림 전체가 보이는 구역 화면에 맞춰 0.85배로 줄였어요
+    // 가구 크기(w)는 공간이 여유 있어 보이게 처음보다 0.68배(0.85 × 0.8)로 줄였어요
     // 가구: layer floor(바닥 · 러그) / wall(벽) / item(일반) · func: rest 휴식 · store 보관 · flip 좌우 돌리기 가능 · w 가로 크기 · ar 세로/가로 · cost
     furniture: [
-      { id: 'bed', name: '침상', layer: 'item', func: 'rest', flip: true, w: 212, ar: 455 / 433, cost: { ore: 2, mushroom: 1 } },
-      { id: 'supply-shelf', name: '보급품 선반', layer: 'item', func: 'store', flip: true, w: 128, ar: 489 / 338, cost: { ore: 2 } },
-      { id: 'storage-trunk', name: '철제 보관함', layer: 'item', func: 'store', flip: true, w: 144, ar: 313 / 430, cost: { ore: 3 } },
-      { id: 'workbench', name: '작업대', layer: 'item', flip: true, w: 187, ar: 351 / 447, cost: { ore: 3, part: 1 } },
-      { id: 'nightstand', name: '협탁', layer: 'item', flip: true, w: 94, ar: 332 / 279, cost: { ore: 1 } },
-      { id: 'desk-lamp', name: '책상 조명', layer: 'item', flip: true, w: 68, ar: 435 / 281, cost: { ore: 1, part: 1 } },
-      { id: 'stool', name: '스툴', layer: 'item', flip: false, w: 68, ar: 372 / 266, cost: { ore: 1 } },
-      { id: 'crate', name: '나무 상자', layer: 'item', flip: true, w: 119, ar: 318 / 393, cost: { potato: 2 } },
-      { id: 'backpack', name: '배낭', layer: 'item', flip: true, w: 76, ar: 473 / 350, cost: { bean: 2 } },
-      { id: 'bucket', name: '양동이', layer: 'item', flip: false, w: 68, ar: 330 / 315, cost: { ore: 1 } },
-      { id: 'rug', name: '러그', layer: 'floor', flip: false, w: 255, ar: 332 / 512, cost: { bean: 3 } },
-      { id: 'wall-cloth', name: '벽면천', layer: 'wall', flip: true, w: 136, ar: 437 / 445, cost: { mushroom: 2 } }
+      { id: 'bed', name: '침상', layer: 'item', func: 'rest', flip: true, w: 170, ar: 455 / 433, cost: { ore: 2, mushroom: 1 } },
+      { id: 'supply-shelf', name: '보급품 선반', layer: 'item', func: 'store', flip: true, w: 102, ar: 489 / 338, cost: { ore: 2 } },
+      { id: 'storage-trunk', name: '철제 보관함', layer: 'item', func: 'store', flip: true, w: 115, ar: 313 / 430, cost: { ore: 3 } },
+      { id: 'workbench', name: '작업대', layer: 'item', flip: true, w: 150, ar: 351 / 447, cost: { ore: 3, part: 1 } },
+      { id: 'nightstand', name: '협탁', layer: 'item', flip: true, w: 75, ar: 332 / 279, cost: { ore: 1 } },
+      { id: 'desk-lamp', name: '책상 조명', layer: 'item', flip: true, w: 54, ar: 435 / 281, cost: { ore: 1, part: 1 } },
+      { id: 'stool', name: '스툴', layer: 'item', flip: false, w: 54, ar: 372 / 266, cost: { ore: 1 } },
+      { id: 'crate', name: '나무 상자', layer: 'item', flip: true, w: 95, ar: 318 / 393, cost: { potato: 2 } },
+      { id: 'backpack', name: '배낭', layer: 'item', flip: true, w: 61, ar: 473 / 350, cost: { bean: 2 } },
+      { id: 'bucket', name: '양동이', layer: 'item', flip: false, w: 54, ar: 330 / 315, cost: { ore: 1 } },
+      { id: 'rug', name: '러그', layer: 'floor', flip: false, w: 204, ar: 332 / 512, cost: { bean: 3 } },
+      { id: 'wall-cloth', name: '벽면천', layer: 'wall', flip: true, w: 109, ar: 437 / 445, cost: { mushroom: 2 } }
     ],
     tones: [['base', '기본'], ['warm', '따뜻한 빛'], ['cool', '차가운 빛'], ['dim', '어두운 빛']],
     // 텃밭: 밭통 칸 10개 (한 층에 5칸 × 2줄 · 발 위치) · 칸 추가 비용 = 몇 번째 칸인지(0부터) × 철광석 1 (첫 칸 무료)
     plotSlots: [[110, 400], [305, 400], [500, 400], [695, 400], [890, 400], [110, 552], [305, 552], [500, 552], [695, 552], [890, 552]],
-    plotW: 160,
+    plotW: 140,
     crops: { potato: { name: '감자', grow: 10 * MIN }, bean: { name: '콩', grow: 15 * MIN }, mushroom: { name: '버섯', grow: 20 * MIN } },
     tiers: [
       { id: 'wood', name: '나무 밭통', yield: 2 },
@@ -13287,7 +13290,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     ],
     // 채광: 굴 자리 3개 (벽) · 굴 종류마다 개방 비용 · 한 번 캐는 시간 · 광석 수 (첫 목재 굴은 무료)
     mineSlots: [[190, 440], [480, 440], [760, 440]],
-    mineW: 220,
+    mineW: 190,
     tunnels: {
       wood: { name: '목재 굴', cost: {}, cycle: 5 * MIN, ore: 2 },
       reinforced: { name: '철판 보강 굴', cost: { ore: 4, part: 1 }, cycle: 8 * MIN, ore: 5 },
@@ -13297,7 +13300,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 설비는 한 층에 10개까지 (5개 × 2줄 · 발 위치) · 설비마다 따로 진행
     water: { cost: { ore: 2 }, collect: 3 * MIN, purify: 5 * MIN, yield: 3 },
     waterSlots: [[262, 392], [397, 392], [532, 392], [667, 392], [802, 392], [262, 552], [397, 552], [532, 552], [667, 552], [802, 552]],
-    waterW: 100,
+    waterW: 86,
     restGap: 30 * MIN   // 침상 휴식 간격 (쉬면 식량 교환 포인트 +1 · 30분에 한 번)
   };
   var ROOM = {}; CONFIG.rooms.forEach(function (r) { ROOM[r.id] = r; });
@@ -13581,7 +13584,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   if (!BL || !SH) return;
   var C = BL.CONFIG, bag = SH.makeStore(localStorage), MIN = 60000;
   var st = { selW: null, mode: 'map', room: C.start, deco: false, sel: null, selPlot: null, selTun: null, drag: null, skew: 0, timer: 0 };
-  var root = null, stage = null, S = 1;   // 공간 1000 단위 → 화면 px 배율 (layout() 이 구역 화면 크기에 맞춰 정해요)
+  var root = null, stage = null, SX = 1, SY = 1, S = 1;   // 공간 1000 단위 → 화면 px 배율 (layout() 이 구역 화면 크기에 맞춰 정해요)
   function now() { return Date.now() + st.skew; }
   function $(q) { return root.querySelector(q); }
   function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
@@ -13678,10 +13681,12 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     return '';
   }
   function px(v) { return (v * S) + 'px'; }
+  // 놓기: 발 위치(x, y)는 늘린 배경 좌표(가로 SX · 세로 SY) · 크기는 찌그러지지 않게 한 배율(S = 둘 중 작은 쪽)
+  function put(e, x, y, w, h) { e.style.left = (x * SX - w * S / 2) + 'px'; e.style.top = (y * SY - h * S) + 'px'; e.style.width = (w * S) + 'px'; e.style.height = (h * S) + 'px'; }
   function furnEl(it) {
     var f = BL.FURN[it.id], w = f.w, h = f.w * f.ar, e = document.createElement('div');
     e.className = 'bs-furn l-' + f.layer + (st.sel === it.uid ? ' sel' : '') + (f.func ? ' fn' : ''); e.dataset.uid = it.uid;
-    e.style.left = px(it.x - w / 2); e.style.top = px(it.y - h); e.style.width = px(w); e.style.height = px(h);
+    put(e, it.x, it.y, w, h);
     e.innerHTML = '<img alt="' + esc(f.name) + '" src="' + (ART['fur-' + it.id] || '') + '"' + (it.flip ? ' class="flip"' : '') + '>';
     if (st.sel === it.uid && st.deco) e.innerHTML += '<div class="bs-tools' + (it.y - h < 60 ? ' below' : '') + '">' + (f.flip ? '<button type="button" data-flip="' + it.uid + '">↔ 돌리기</button>' : '') + '<button type="button" data-store="' + it.uid + '">📦 보관</button></div>';
     return e;
@@ -13689,7 +13694,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function plotEl(p, t) {
     var sl = C.plotSlots[p.slot], w = C.plotW, h = w * 390 / 512, stg = BL.plotStage(p, t), e = document.createElement('div');
     e.className = 'bs-plot' + (st.selPlot === p.id ? ' sel' : '') + ' s-' + stg; e.dataset.plot = p.id;
-    e.style.left = px(sl[0] - w / 2); e.style.top = px(sl[1] - h); e.style.width = px(w); e.style.height = px(h);
+    put(e, sl[0], sl[1], w, h);
     var img = ART['farm-' + p.tier + '-' + (stg === 'empty' ? 'empty' : p.crop + '-' + stg)] || '';
     var lab = stg === 'empty' ? '빈 밭' : stg === 'ready' ? C.crops[p.crop].name + ' 수확!' : C.crops[p.crop].name + ' ' + mmss(BL.plotLeft(p, t));
     e.innerHTML = '<img alt="" src="' + img + '"><span class="bs-tag' + (stg === 'ready' ? ' go' : '') + '">' + esc(lab) + '</span>';
@@ -13698,7 +13703,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function tunEl(tn, t) {
     var sl = C.mineSlots[tn.slot], w = C.mineW, h = w * 694 / 746, stg = BL.tunnelStage(tn, t), e = document.createElement('div');
     e.className = 'bs-tun' + (st.selTun === tn.id ? ' sel' : '') + ' s-' + stg; e.dataset.tun = tn.id;
-    e.style.left = px(sl[0] - w / 2); e.style.top = px(sl[1] - h); e.style.width = px(w); e.style.height = px(h);
+    put(e, sl[0], sl[1], w, h);
     var lab = stg === 'idle' ? '채광 대기' : stg === 'ready' ? '⛏ 광석 회수!' : '채광 중 ' + mmss(BL.tunnelLeft(tn, t));
     e.innerHTML = '<img alt="" src="' + (ART['mine-' + tn.type] || '') + '"><span class="bs-tag' + (stg === 'ready' ? ' go' : '') + '">' + esc(lab) + '</span>';
     return e;
@@ -13706,7 +13711,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function waterEl(w, t) {   // 정수 설비 1개: 물통 + 기존 정화수 그림 (따로 그린 정수기 그림은 없어요) · 한 층에 10개까지
     var sl = C.waterSlots[w.slot], ww = C.waterW, hh = ww * 1.35, stg = BL.waterStage(w, t), e = document.createElement('div');
     e.className = 'bs-water s-' + stg + (st.selW === w.id ? ' sel' : ''); e.dataset.water = w.id;
-    e.style.left = px(sl[0] - ww / 2); e.style.top = px(sl[1] - hh); e.style.width = px(ww); e.style.height = px(hh);
+    put(e, sl[0], sl[1], ww, hh);
     var fill = stg === 'collecting' ? 1 - BL.waterLeft(w, t) / C.water.collect : stg === 'idle' ? 0 : 1;
     var icon = window.SHOP_ART && SHOP_ART['farm-purewater'] || '';
     var lab = { idle: '빗물 모으기', collecting: '빗물 ' + mmss(BL.waterLeft(w, t)), rain: '정수 시작!', purifying: '정수 ' + mmss(BL.waterLeft(w, t)), done: '💧 물 받기!' }[stg];
@@ -13714,12 +13719,11 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       '<span class="bs-tag' + (stg === 'idle' || stg === 'rain' || stg === 'done' ? ' go' : '') + '">' + esc(lab) + '</span>';
     return e;
   }
-  // 구역 화면: 배경 그림(1000 × 562) 전체가 한 화면에 보이게 (잘리지 않게 작은 배율 · 가운데) · 남는 양옆은 흐린 배경
+  // 구역 화면: 배경 그림을 테두리까지 꽉 차게 늘려요 (모든 구역 같게 · 가로 SX · 세로 SY 따로) · 사물은 작은 쪽 배율(S)로 찌그러지지 않게
   function layout() {
     var v = $('#bs-view'), W = v.clientWidth, H = v.clientHeight; if (!W || !H) return;
-    S = Math.min(W / C.space.w, H / C.space.h);
-    var sp = $('#bs-space'); sp.style.width = (C.space.w * S) + 'px'; sp.style.height = (C.space.h * S) + 'px';
-    sp.style.left = ((W - C.space.w * S) / 2) + 'px'; sp.style.top = ((H - C.space.h * S) / 2) + 'px';
+    SX = W / C.space.w; SY = H / C.space.h; S = Math.min(SX, SY);
+    var sp = $('#bs-space'); sp.style.width = W + 'px'; sp.style.height = H + 'px'; sp.style.left = '0px'; sp.style.top = '0px';
   }
   function lockHtml(sv, b, r) {
     var key = r.lock, e = C.expand[key], need = e.need && !b.open[e.need], lk = BL.lack(sv, e.cost), poor = Object.keys(lk).length > 0;
@@ -13866,7 +13870,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function onMove(ev) {
     var d = st.drag; if (!d) return; var p = local(ev), f = BL.FURN[d.id], h = f.w * f.ar;
     d.x = p.x + d.dx; d.y = p.y + d.dy; if (Math.abs(d.x - d.ox) + Math.abs(d.y - d.oy) > 4) d.moved = true;
-    d.el.style.left = px(d.x - f.w / 2); d.el.style.top = px(d.y - h);
+    d.el.style.left = (d.x * SX - f.w * S / 2) + 'px'; d.el.style.top = (d.y * SY - h * S) + 'px';
     var ok = BL.canPlace(base(), st.room, d.id, d.x, d.y, d.uid); d.el.classList.toggle('bad', !ok.ok); d.why = ok.ok ? null : ok.msg;
   }
   function onUp() {
@@ -13938,10 +13942,20 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (portrait && w > h || !portrait && h > w) { var t = w; w = h; h = t; }   // 방향과 크기가 어긋나면 방향을 믿어요
     return [w, h];
   }
+  // 전면 카메라 쪽만 비우기: 아이폰은 가로일 때 왼쪽 · 오른쪽 안전 영역을 똑같이 알려 줘서(카메라 없는 쪽도) 양쪽이 다 비었어요
+  //  → 기기를 돌린 방향으로 카메라 쪽을 알아내 반대쪽은 0 으로 (90 = 왼쪽으로 눕힘 → 카메라 왼쪽 · -90/270 = 카메라 오른쪽)
+  function camSide() {
+    var r = document.documentElement.style, o = typeof window.orientation === 'number' ? window.orientation : (screen.orientation && screen.orientation.angle);
+    if (!IOS) return;   // 안드로이드 · PC 는 기기가 알려 준 값 그대로 (카메라 쪽만 알려 줘요)
+    if (typeof o !== 'number' || o === 0 || o === 180) { r.removeProperty('--sa-l'); r.removeProperty('--sa-r'); return; }
+    var left = o === 90; r.setProperty(left ? '--sa-r' : '--sa-l', '0px'); r.removeProperty(left ? '--sa-l' : '--sa-r');
+  }
   function vpSync(force) {
     var z = vpSize(), w = z[0], h = z[1];
+    camSide();
     if (!force && w === vpW && h === vpH) return false;
     vpW = w; vpH = h; var r = document.documentElement.style; r.setProperty('--vp-w', w + 'px'); r.setProperty('--vp-h', h + 'px');
+    camSide();
     return true;
   }
   function refit() { firing = true; try { window.dispatchEvent(new Event('resize')); } finally { firing = false; } }
