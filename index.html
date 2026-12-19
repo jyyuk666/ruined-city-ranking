@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261219-205617';</script>
+<script>window.BUILD_ID='20261219-210858';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -12875,7 +12875,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     stage.appendChild(root);
     var css = document.createElement('style'); css.textContent = C.toolOrder.map(function (k) { return '.ti-' + k + '{background-image:url(' + ART['tool-' + k] + ')}'; }).join(''); document.head.appendChild(css);   // 도구 아이콘 = 시트 첫 칸
     $('#sp-back').onclick = close;
-    $('#sp-cam').onclick = function () { st.cam ? camOff() : camOn(); };
+    $('#sp-cam').onclick = function () { if (st.cam) { camOff(); camPref(false); } else { camPref(true); camOn(); } };   // 직접 끄면 다음 수색에서도 꺼진 채로
     $('#sp-newwin').onclick = showWin;
     $('#sp-wclose').onclick = function () { $('#sp-win').classList.add('hidden'); };
     $('#sp-wopen').onclick = function () { var w = null; try { w = window.open(location.href, '_blank'); } catch (e) { /* 막힘 */ } if (!w) $('#sp-wnote').textContent = '새 창을 열 수 없게 막혀 있어요 · [🔗 링크 복사] → Safari 주소창에 붙여넣어 주세요'; };
@@ -12903,7 +12903,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     window.addEventListener('deviceorientationabsolute', onOrient);   // 안드로이드 일부 기기는 이쪽만 줘요
     root.addEventListener('contextmenu', function (e) { e.preventDefault(); });   // 안드로이드 길게 누르기 메뉴(그림 저장 등) 막기
     window.addEventListener('popstate', onBack);
-    document.addEventListener('visibilitychange', function () { if (document.hidden && isOpen()) { stopWork('화면을 떠나 작업을 멈췄어요'); camOff(true); } });
+    document.addEventListener('visibilitychange', function () { if (document.hidden && isOpen()) { stopWork('화면을 떠나 작업을 멈췄어요'); camOff(true); } else if (!document.hidden && isOpen() && autoCam()) camOn(); });   // 돌아오면 카메라 다시
     window.addEventListener('bag:change', function () { if (isOpen() && !st.working) { st.T = loadTools(); drawHud(); } });
     return true;
   }
@@ -13114,6 +13114,10 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     $('#sp-home').onclick = close; ag.onclick = function () { askSensor(); var r3 = radar.now(); if (r3.state === 'ready') startSearch(r3.sig); };
   }
   // ---------- 카메라 ----------
+  //  · 처음엔 켜진 채로 수색 · [카메라] 버튼으로 끄면 그 선택을 기억해요 (comboFighter.supply.cam.v1 = 'off')
+  var CAMK = 'comboFighter.supply.cam.v1';
+  function camPref(v) { try { if (v === undefined) return localStorage.getItem(CAMK) !== 'off'; localStorage.setItem(CAMK, v ? 'on' : 'off'); } catch (e) { return true; } }
+  function autoCam() { return camPref() && !st.cam && !st.camBusy && !st.camDenied && (!navigator.webdriver || Q.has('autocam')); }   // 자동 시험(webdriver)은 ?autocam 일 때만
   function camOn() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { st.needWin = inFrame(); say(st.needWin ? '이 화면 안에서는 카메라를 쓸 수 없어요 · [↗ 밖에서 열기]로 열어 보세요' : '이 기기는 카메라를 쓸 수 없어요', 'bad'); drawHud(); return; }
     askSensor();
@@ -13131,7 +13135,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
       st.camBusy = false; var n = e && e.name;
       var why = n === 'NotAllowedError' || n === 'SecurityError' ? (inFrame() ? '이 화면 안에서는 카메라가 막혀 있어요 · [↗ 밖에서 열기]로 열어 보세요' : '카메라 권한이 거부됐어요 · 설정 > Safari > 카메라 를 「허용」으로 바꿔 주세요')
         : n === 'NotFoundError' ? '카메라를 찾지 못했어요' : n === 'NotReadableError' ? '다른 앱이 카메라를 쓰고 있어요' : '카메라를 켜지 못했어요 (' + (n || '알 수 없음') + ')';
-      if (n === 'NotAllowedError' || n === 'SecurityError') st.needWin = inFrame();
+      if (n === 'NotAllowedError' || n === 'SecurityError') { st.needWin = inFrame(); st.camDenied = true; }   // 거부되면 이번엔 다시 자동으로 묻지 않아요
       say(why, 'bad'); drawHud(); if (st.needWin) showWin();
     });
   }
@@ -13177,6 +13181,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     var site = loadSite();
     if (site && !SL.siteDone(site)) enterSite(site, false); else startSearch(sig);   // 끝내지 않은 자리면 이어서
     loop();
+    if (autoCam()) camOn();   // 잔해 수색은 카메라가 켜진 채로 시작해요 (직접 끈 사람은 꺼진 채로)
     return true;
   }
   function close() { unguard(); stopWork(); camOff(true); clearTimeout(st.scanT); cancelAnimationFrame(st.raf); st.raf = 0; st.view = 'closed'; if (root) root.classList.add('hidden'); try { window.dispatchEvent(new Event('bag:change')); } catch (e) { /* 무시 */ } radar.paint(); }
