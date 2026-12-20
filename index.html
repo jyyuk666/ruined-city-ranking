@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261220-211853';</script>
+<script>window.BUILD_ID='20261220-232511';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3289,6 +3289,19 @@ html, body { background: #000; }
 #stage.cf-armed::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 60%, rgba(255,120,20,0) 40%, rgba(255,90,0,.22) 100%); animation: cfEdge 1.2s ease-in-out infinite; }
 @keyframes cfEdge { 50% { opacity: .45; } }
 #cf-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; pointer-events: none; }   /* 글 안내 대신 화면의 깜박이는 불꽃 시작점 (읽어 주기용만 남겨요) */
+
+/* ===== 셸터 꾸미기: 겹쳐 놓기 · 크기 · 360도 회전 ===== */
+#bs-screen .bs-layer.deco { touch-action: none; }   /* 꾸미는 동안 두 손가락 = 크기 · 회전 (화면 확대/스크롤 대신) */
+.bs-furn img { transform-origin: 50% 50%; }
+.bs-tools2 { position: absolute; left: 50%; bottom: -50px; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; white-space: nowrap; z-index: 61;
+  background: rgba(20,14,6,.88); border: 2px solid #ffd75e; border-radius: 12px; padding: 3px 5px; }
+.bs-tools2.up { bottom: auto; top: -50px; }
+.bs-tools.below ~ .bs-tools2.up { top: auto; bottom: -98px; }
+#bs-screen .bs-tools2 button { height: 38px; min-width: 38px; padding: 0 8px; border-radius: 9px; border: 0; background: #3a2a10; color: #ffe7a8; font-size: 19px; font-weight: 900; }
+#bs-screen .bs-tools2 button[data-tf="0"] { font-size: 14px; }
+.bs-tools2 .bs-tf-v { min-width: 44px; text-align: center; color: #fff3cf; font-size: 15px; font-weight: 900; }
+.bs-handle { position: absolute; right: -16px; top: -16px; width: 34px; height: 34px; border-radius: 50%; background: #ffd75e; color: #2a1a00; font-size: 20px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(0,0,0,.6); cursor: nwse-resize; touch-action: none; z-index: 62; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -13780,7 +13793,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     space: { w: 1000, h: 562 },
     floorBand: [360, 548],   // 바닥 가구의 발 y 범위
     wallBand: [150, 330],    // 벽 가구(벽면천)의 아래쪽 y 범위
-    depth: 46,               // 바닥 가구가 바닥에서 차지하는 깊이 (겹침 판정)
+    depth: 46,               // 바닥 가구가 바닥에서 차지하는 깊이 (문 · 계단 통로 판정)
+    furnScale: [0.5, 2.2],   // 꾸미기: 가구 크기 조절 범위 (원래 크기 = 1) · 회전은 0~359도 자유
     // 놓을 수 없는 곳: 문 · 계단 통로 (공간마다 [x1, y1, x2, y2])
     blocked: {
       'b1-shelter': [[800, 230, 1000, 562]],
@@ -13858,7 +13872,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     o.rooms = {}; CONFIG.rooms.forEach(function (r) {
       var x = b.rooms && b.rooms[r.id] || {};
       o.rooms[r.id] = { tone: CONFIG.tones.some(function (t) { return t[0] === x.tone; }) ? x.tone : 'base',
-        items: Array.isArray(x.items) ? x.items.filter(function (it) { return it && FURN[it.id] && isFinite(it.x) && isFinite(it.y); }).map(function (it) { return { uid: String(it.uid), id: it.id, x: +it.x, y: +it.y, flip: !!it.flip }; }) : [] };
+        items: Array.isArray(x.items) ? x.items.filter(function (it) { return it && FURN[it.id] && isFinite(it.x) && isFinite(it.y); }).map(function (it) { return { uid: String(it.uid), id: it.id, x: +it.x, y: +it.y, flip: !!it.flip, s: fscale(it.s), r: frot(it.r) }; }) : [] };
     });
     o.plots = Array.isArray(b.plots) ? b.plots.filter(function (p) { return p && p.id; }).slice(0, CONFIG.plotSlots.length).map(function (p, i) { return { id: String(p.id), slot: i, tier: TIER[p.tier] != null ? p.tier : 'wood', crop: CONFIG.crops[p.crop] ? p.crop : null, at: p.crop && +p.at > 0 ? +p.at : null }; }) : [];
     o.tunnels = Array.isArray(b.tunnels) ? b.tunnels.filter(function (t) { return t && CONFIG.tunnels[t.type]; }).slice(0, CONFIG.mineSlots.length).map(function (t, i) { return { id: String(t.id), type: t.type, slot: i, at: +t.at > 0 ? +t.at : null }; }) : [];
@@ -13916,19 +13930,21 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       b.stock[id] += 1; return { ok: true, spent: clone(f.cost) };
     });
   }
-  function vbox(it) { var f = FURN[it.id], h = f.w * f.ar; return { x1: it.x - f.w / 2, x2: it.x + f.w / 2, y1: it.y - h, y2: it.y }; }   // 그림 전체 상자
-  function box(it) {   // 가구가 화면에서 차지하는 상자 (겹침 판정용 바닥 자리)
-    var f = FURN[it.id], h = f.w * f.ar;
-    if (f.layer === 'wall') return { x1: it.x - f.w / 2, x2: it.x + f.w / 2, y1: it.y - h, y2: it.y, wall: true };
-    return { x1: it.x - f.w / 2, x2: it.x + f.w / 2, y1: it.y - CONFIG.depth, y2: it.y };
+  function fscale(v) { v = +v; return isFinite(v) && v > 0 ? Math.round(Math.max(CONFIG.furnScale[0], Math.min(CONFIG.furnScale[1], v)) * 100) / 100 : 1; }
+  function frot(v) { v = Math.round(+v || 0) % 360; return v < 0 ? v + 360 : v; }
+  function vbox(it) { var f = FURN[it.id], sc = fscale(it.s), h = f.w * f.ar * sc, w = f.w * sc; return { x1: it.x - w / 2, x2: it.x + w / 2, y1: it.y - h, y2: it.y }; }
+  function box(it) {   // 가구가 차지하는 바닥 자리 (크기 조절 반영 · 벽 밖 · 통로 판정용)
+    var f = FURN[it.id], sc = fscale(it.s), w = f.w * sc, h = f.w * f.ar * sc;
+    if (f.layer === 'wall') return { x1: it.x - w / 2, x2: it.x + w / 2, y1: it.y - h, y2: it.y, wall: true };
+    return { x1: it.x - w / 2, x2: it.x + w / 2, y1: it.y - CONFIG.depth, y2: it.y };
   }
   function hit(a, b) { return a.x1 < b.x2 && b.x1 < a.x2 && a.y1 < b.y2 && b.y1 < a.y2; }
-  // 이 자리에 놓을 수 있어요? (공간 안 · 바닥/벽 범위 · 문·계단 통로 아님 · 같은 층(레이어) 가구와 안 겹침)
-  function canPlace(b, roomId, id, x, y, skipUid) {
+  // 이 자리에 놓을 수 있어요? (공간 안 · 바닥/벽 범위 · 문·계단 통로 아님) · 가구끼리는 겹쳐 놓아도 돼요
+  function canPlace(b, roomId, id, x, y, skipUid, sc) {
     var r = ROOM[roomId], f = FURN[id]; if (!r || !f) return fail('id', '놓을 수 없어요');
     if (r.kind !== 'room' && r.kind !== 'water') return fail('kind', '이 공간에는 가구를 놓지 않아요');
     if (!roomOpen(b, roomId)) return fail('lock', '아직 열리지 않은 공간이에요');
-    var me = { id: id, x: x, y: y }, bx = box(me), W = CONFIG.space.w;
+    var me = { id: id, x: x, y: y, s: sc }, bx = box(me), W = CONFIG.space.w;
     if (bx.x1 < 0 || bx.x2 > W) return fail('edge', '벽 밖으로 나갔어요');
     var band = f.layer === 'wall' ? CONFIG.wallBand : CONFIG.floorBand;
     if (y < band[0] || y > band[1]) return fail('band', f.layer === 'wall' ? '벽면천은 벽에만 걸 수 있어요' : '바닥 위에 놓아 주세요');
@@ -13936,27 +13952,30 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       var foot = { x1: bx.x1, x2: bx.x2, y1: y - CONFIG.depth, y2: y };
       var bl = CONFIG.blocked[roomId] || []; for (var i = 0; i < bl.length; i++) { if (hit(foot, { x1: bl[i][0], y1: bl[i][1], x2: bl[i][2], y2: bl[i][3] })) return fail('door', '문 · 계단 통로는 막을 수 없어요'); }
     }
-    var items = b.rooms[roomId].items;
-    for (var j = 0; j < items.length; j++) {
-      var o = items[j]; if (o.uid === skipUid) continue; var of = FURN[o.id];
-      if (of.layer !== f.layer) continue;   // 러그(바닥) · 벽면천(벽) 은 다른 가구와 겹쳐도 돼요
-      if (hit(bx, box(o))) return fail('overlap', of.name + '와(과) 겹쳐요');
-    }
     return { ok: true };
   }
   function place(save, roomId, id, x, y, flip) {
     return tx(save, function (s, b) {
       if (!(b.stock[id] > 0)) return fail('stock', '보관 중인 ' + (FURN[id] ? FURN[id].name : '가구') + '가 없어요 · 먼저 만들어요');
       var c = canPlace(b, roomId, id, x, y); if (!c.ok) return c;
-      var it = { uid: 'u' + b.nextUid++, id: id, x: Math.round(x), y: Math.round(y), flip: !!(flip && FURN[id].flip) };
+      var it = { uid: 'u' + b.nextUid++, id: id, x: Math.round(x), y: Math.round(y), flip: !!(flip && FURN[id].flip), s: 1, r: 0 };
       b.stock[id] -= 1; b.rooms[roomId].items.push(it); return { ok: true, item: it };
     });
   }
   function move(save, roomId, uid, x, y, flip) {
     return tx(save, function (s, b) {
       var it = (b.rooms[roomId] && b.rooms[roomId].items || []).filter(function (o) { return o.uid === uid; })[0]; if (!it) return fail('id', '가구를 찾지 못했어요');
-      var c = canPlace(b, roomId, it.id, x, y, uid); if (!c.ok) return c;
+      var c = canPlace(b, roomId, it.id, x, y, uid, it.s); if (!c.ok) return c;
       it.x = Math.round(x); it.y = Math.round(y); if (flip != null) it.flip = !!(flip && FURN[it.id].flip); return { ok: true, item: it };
+    });
+  }
+  // 크기 · 회전 (+ 자리): 크기는 furnScale 범위로 맞추고, 회전은 0~359도. 벽 밖으로 나가면 안 돼요
+  function transform(save, roomId, uid, sc, rot, x, y) {
+    return tx(save, function (s, b) {
+      var it = (b.rooms[roomId] && b.rooms[roomId].items || []).filter(function (o) { return o.uid === uid; })[0]; if (!it) return fail('id', '가구를 찾지 못했어요');
+      var ns = sc == null ? fscale(it.s) : fscale(sc), nr = rot == null ? frot(it.r) : frot(rot), nx = x == null ? it.x : x, ny = y == null ? it.y : y;
+      var c = canPlace(b, roomId, it.id, nx, ny, uid, ns); if (!c.ok) return c;
+      it.s = ns; it.r = nr; it.x = Math.round(nx); it.y = Math.round(ny); return { ok: true, item: it };
     });
   }
   function store(save, roomId, uid) {
@@ -14195,7 +14214,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function todo(save, now) { var o = floorTodo(save, now), n = 0; Object.keys(o).forEach(function (k) { n += o[k]; }); return n; }
 
   var api = { floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, lackMsg: lackMsg,
-    expand: expand, craft: craft, canPlace: canPlace, place: place, move: move, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
+    expand: expand, craft: craft, canPlace: canPlace, place: place, move: move, transform: transform, fscale: fscale, frot: frot, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
     plotCost: plotCost, addPlot: addPlot, plotStage: plotStage, plotLeft: plotLeft, plant: plant, harvest: harvest, upgradePlot: upgradePlot,
     openTunnel: openTunnel, tunnelCost: tunnelCost, upcoming: upcoming, merge: merge, mergeable: mergeable, mergePick: mergePick, harvestAll: harvestAll, plantAll: plantAll, mineAll: mineAll, waterAll: waterAll, sell: sell, sellValue: sellValue, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
     waterStage: waterStage, waterLeft: waterLeft, installWater: installWater, waterNext: waterNext, todo: todo };
@@ -14252,6 +14271,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     root.addEventListener('click', onClick);
     var lay = $('#bs-layer');
     lay.addEventListener('pointerdown', onDown);
+    lay.addEventListener('wheel', onWheel, { passive: false });
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
@@ -14321,12 +14341,25 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function px(v) { return (v * S) + 'px'; }
   // 놓기: 발 위치(x, y)는 늘린 배경 좌표(가로 SX · 세로 SY) · 크기는 찌그러지지 않게 한 배율(S = 둘 중 작은 쪽)
   function put(e, x, y, w, h) { e.style.left = (x * SX - w * S / 2) + 'px'; e.style.top = (y * SY - h * S) + 'px'; e.style.width = (w * S) + 'px'; e.style.height = (h * S) + 'px'; }
-  function furnEl(it) {
-    var f = BL.FURN[it.id], w = f.w, h = f.w * f.ar, e = document.createElement('div');
-    e.className = 'bs-furn l-' + f.layer + (st.sel === it.uid ? ' sel' : '') + (f.func ? ' fn' : ''); e.dataset.uid = it.uid;
+  // 가구 그리기: 크기(it.s) 는 상자째 · 회전(it.r) 은 그림만 (도구 버튼은 돌지 않게)
+  function furnView(e, it) {
+    var f = BL.FURN[it.id], sc = BL.fscale(it.s), w = f.w * sc, h = f.w * f.ar * sc;
     put(e, it.x, it.y, w, h);
-    e.innerHTML = '<img alt="' + esc(f.name) + '" src="' + (ART['fur-' + it.id] || '') + '"' + (it.flip ? ' class="flip"' : '') + '>';
-    if (st.sel === it.uid && st.deco) e.innerHTML += '<div class="bs-tools' + (it.y - h < 60 ? ' below' : '') + '">' + (f.flip ? '<button type="button" data-flip="' + it.uid + '">↔ 돌리기</button>' : '') + '<button type="button" data-store="' + it.uid + '">📦 보관</button><button type="button" class="sell" data-sell="' + it.id + ':' + it.uid + '">💰 팔기</button></div>';
+    var im = e.querySelector('img'); if (im) im.style.transform = 'rotate(' + BL.frot(it.r) + 'deg)' + (it.flip ? ' scaleX(-1)' : '');
+    return h;
+  }
+  function furnEl(it) {
+    var f = BL.FURN[it.id], e = document.createElement('div');
+    e.className = 'bs-furn l-' + f.layer + (st.sel === it.uid ? ' sel' : '') + (f.func ? ' fn' : ''); e.dataset.uid = it.uid;
+    e.innerHTML = '<img alt="' + esc(f.name) + '" src="' + (ART['fur-' + it.id] || '') + '">';
+    var h = furnView(e, it);
+    if (st.sel === it.uid && st.deco) {
+      e.innerHTML += '<div class="bs-tools' + (it.y - h < 60 ? ' below' : '') + '">' + (f.flip ? '<button type="button" data-flip="' + it.uid + '">↔ 좌우</button>' : '') + '<button type="button" data-store="' + it.uid + '">📦 보관</button><button type="button" class="sell" data-sell="' + it.id + ':' + it.uid + '">💰 팔기</button></div>' +
+        '<div class="bs-tools2' + (it.y - h < 60 ? ' up' : '') + '"><button type="button" data-tf="s-" aria-label="작게">－</button><b class="bs-tf-v">' + Math.round(BL.fscale(it.s) * 100) + '%</b><button type="button" data-tf="s+" aria-label="크게">＋</button>' +
+        '<button type="button" data-tf="r-" aria-label="왼쪽으로 15도">⟲</button><b class="bs-tf-v">' + BL.frot(it.r) + '°</b><button type="button" data-tf="r+" aria-label="오른쪽으로 15도">⟳</button><button type="button" data-tf="0" aria-label="원래 크기 · 방향">원래대로</button></div>' +
+        '<div class="bs-handle" title="끌어서 크기 · 회전" aria-label="끌어서 크기 · 회전">⤡</div>';
+      var im = e.querySelector('img'); im.style.transform = 'rotate(' + BL.frot(it.r) + 'deg)' + (it.flip ? ' scaleX(-1)' : '');
+    }
     return e;
   }
   function plotEl(p, t) {
@@ -14493,6 +14526,11 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       b = base(); var sp = BL.freeSpot(b, st.room, d.place); if (!sp) { say('놓을 빈자리가 없어요', 'bad'); return; }
       act(null, function (s) { return BL.place(s, st.room, d.place, sp.x, sp.y, false); }, function (r) { st.sel = r.item.uid; say(BL.FURN[d.place].name + ' 놓았어요 · 끌어서 옮겨요', 'ok'); }); return;
     }
+    if (d.tf && st.sel) {
+      var ti = findItem(st.sel); if (!ti) return; var ns = BL.fscale(ti.s), nr = BL.frot(ti.r);
+      if (d.tf === 's+') ns += 0.1; else if (d.tf === 's-') ns -= 0.1; else if (d.tf === 'r+') nr += 15; else if (d.tf === 'r-') nr -= 15; else { ns = 1; nr = 0; }
+      act(null, function (s) { return BL.transform(s, st.room, ti.uid, ns, nr); }); return;
+    }
     if (d.flip) { var it = findItem(d.flip); if (it) act(null, function (s) { return BL.move(s, st.room, it.uid, it.x, it.y, !it.flip); }); return; }
     if (d.store) { act(null, function (s) { return BL.store(s, st.room, d.store); }, function () { st.sel = null; say('보관했어요 · 아래 가구 목록에서 다시 놓을 수 있어요'); }); return; }
     if (d.addplot) { act(null, function (s) { return BL.addPlot(s); }, function () { st.selPlot = null; say('밭통을 놓았어요 · 아래 [모두 심기]나 밭통을 눌러 심어요', 'ok'); }); return; }
@@ -14591,25 +14629,81 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var fx = rot ? (ev.clientY - v.top) / v.height : (ev.clientX - v.left) / v.width, fy = rot ? (v.right - ev.clientX) / v.width : (ev.clientY - v.top) / v.height;
     return { x: fx * C.space.w, y: fy * C.space.h };
   }
+  // 꾸미기 손놀림:
+  //  · 가구를 누르고 끌기 → 옮기기 · 가구를 고른 뒤에는 화면 아무 곳이나 누른 채 끌어도 그 가구가 같이 움직여요
+  //  · 두 손가락 벌리기/돌리기 → 크기 · 회전 (화면 아무 곳) · 오른쪽 위 ⤡ 손잡이 끌기 → 크기 · 회전 · PC 마우스 휠 → 크기 (Shift + 휠 → 회전)
+  //  · 가구끼리 겹쳐 놓아도 돼요 (문 · 계단 통로 · 벽 밖만 안 돼요)
+  var ptrs = {};
+  function toPx(p) { return { x: p.x * SX, y: p.y * SY }; }   // 공간 좌표 → 화면 px (각도 · 거리는 찌그러짐 없이)
+  function twoP() { var k = Object.keys(ptrs); return k.length >= 2 ? [ptrs[k[0]], ptrs[k[1]]] : null; }
+  function liveItem(d) { return { id: d.id, x: d.x, y: d.y, s: d.s, r: d.r, flip: d.flip }; }
+  function showLive(d) {
+    var h = furnView(d.el, liveItem(d)), ok = BL.canPlace(base(), st.room, d.id, d.x, d.y, d.uid, d.s);
+    d.el.classList.toggle('bad', !ok.ok); d.why = ok.ok ? null : ok.msg;
+    Array.prototype.forEach.call(d.el.querySelectorAll('.bs-tf-v'), function (v, i) { v.textContent = i ? BL.frot(d.r) + '°' : Math.round(BL.fscale(d.s) * 100) + '%'; });
+    return h;
+  }
+  function startDrag(it, el, p, mode) {
+    st.drag = { uid: it.uid, id: it.id, x: it.x, y: it.y, ox: it.x, oy: it.y, s: BL.fscale(it.s), r: BL.frot(it.r), s0: BL.fscale(it.s), r0: BL.frot(it.r), flip: it.flip, el: el, moved: false, mode: mode, px0: p.x, py0: p.y };
+    st.sel = it.uid; Array.prototype.forEach.call(root.querySelectorAll('.bs-furn.sel'), function (e) { if (e !== el) e.classList.remove('sel'); }); el.classList.add('sel', 'drag');
+  }
+  function pinchStart(d) {   // 두 손가락: 처음 거리 · 각도 기억
+    var t = twoP(); if (!t) return; var a = toPx(t[0]), b = toPx(t[1]);
+    d.mode = 'pinch'; d.pd0 = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)); d.pa0 = Math.atan2(b.y - a.y, b.x - a.x); d.s0 = d.s; d.r0 = d.r;
+  }
   function onDown(ev) {
     if (!st.deco || ev.target.closest('button')) return;
-    var el = ev.target.closest('.bs-furn'); if (!el) { if (st.sel) { st.sel = null; render(); } return; }
-    var it = findItem(el.dataset.uid); if (!it) return;
-    var p = local(ev); st.drag = { uid: it.uid, id: it.id, dx: it.x - p.x, dy: it.y - p.y, x: it.x, y: it.y, ox: it.x, oy: it.y, el: el, moved: false };
-    st.sel = it.uid; Array.prototype.forEach.call(root.querySelectorAll('.bs-furn.sel'), function (e) { e.classList.remove('sel'); }); el.classList.add('sel', 'drag');
-    ev.preventDefault();
+    var p = local(ev); ptrs[ev.pointerId] = p;
+    var d = st.drag;
+    if (d && Object.keys(ptrs).length >= 2) { pinchStart(d); ev.preventDefault(); return; }   // 두 번째 손가락 → 크기 · 회전
+    var el = ev.target.closest('.bs-furn'), handle = ev.target.closest('.bs-handle');
+    if (handle && el) {   // ⤡ 손잡이: 가구 가운데를 기준으로 거리 → 크기 · 각도 → 회전
+      var hi = findItem(el.dataset.uid); if (!hi) return; startDrag(hi, el, p, 'handle');
+      var dd = st.drag, f = BL.FURN[hi.id], q = toPx(p);
+      dd.cx = hi.x * SX; dd.cy = hi.y * SY - f.w * f.ar * dd.s * S / 2;   // 그림 가운데 (화면 px)
+      dd.hd0 = Math.max(10, Math.hypot(q.x - dd.cx, q.y - dd.cy)); dd.ha0 = Math.atan2(q.y - dd.cy, q.x - dd.cx);
+      ev.preventDefault(); return;
+    }
+    var it = el ? findItem(el.dataset.uid) : null;
+    if (!it && st.sel) {   // 빈 곳: 고른 가구를 그대로 끌어요 (안 움직이고 떼면 고르기 해제)
+      it = findItem(st.sel); el = it ? root.querySelector('.bs-furn[data-uid="' + it.uid + '"]') : null;
+      if (!it || !el) { st.sel = null; render(); return; }
+      startDrag(it, el, p, 'move'); st.drag.anywhere = true; ev.preventDefault(); return;
+    }
+    if (!it) return;
+    startDrag(it, el, p, 'move'); ev.preventDefault();
   }
   function onMove(ev) {
-    var d = st.drag; if (!d) return; var p = local(ev), f = BL.FURN[d.id], h = f.w * f.ar;
-    d.x = p.x + d.dx; d.y = p.y + d.dy; if (Math.abs(d.x - d.ox) + Math.abs(d.y - d.oy) > 4) d.moved = true;
-    d.el.style.left = (d.x * SX - f.w * S / 2) + 'px'; d.el.style.top = (d.y * SY - h * S) + 'px';
-    var ok = BL.canPlace(base(), st.room, d.id, d.x, d.y, d.uid); d.el.classList.toggle('bad', !ok.ok); d.why = ok.ok ? null : ok.msg;
+    var d = st.drag; if (!d) return; var p = local(ev);
+    if (ptrs[ev.pointerId]) ptrs[ev.pointerId] = p;
+    if (d.mode === 'pinch') {
+      var t = twoP(); if (!t) return; var a = toPx(t[0]), b = toPx(t[1]);
+      d.s = BL.fscale(d.s0 * Math.hypot(b.x - a.x, b.y - a.y) / d.pd0); d.r = BL.frot(d.r0 + (Math.atan2(b.y - a.y, b.x - a.x) - d.pa0) * 180 / Math.PI);
+      d.moved = true; showLive(d); return;
+    }
+    if (d.mode === 'handle') {
+      var q = toPx(p); d.s = BL.fscale(d.s0 * Math.hypot(q.x - d.cx, q.y - d.cy) / d.hd0); d.r = BL.frot(d.r0 + (Math.atan2(q.y - d.cy, q.x - d.cx) - d.ha0) * 180 / Math.PI);
+      d.moved = true; showLive(d); return;
+    }
+    d.x = d.ox + (p.x - d.px0); d.y = d.oy + (p.y - d.py0); if (Math.abs(d.x - d.ox) + Math.abs(d.y - d.oy) > 4) d.moved = true;
+    showLive(d);
   }
-  function onUp() {
-    var d = st.drag; if (!d) return; st.drag = null;
-    if (!d.moved) { render(); return; }
-    if (d.why) { say(d.why + ' · 원래 자리로 돌아가요', 'bad'); render(); return; }
-    act(null, function (s) { return BL.move(s, st.room, d.uid, d.x, d.y, null); });
+  function onUp(ev) {
+    if (ev && ev.pointerId != null) delete ptrs[ev.pointerId];
+    var d = st.drag; if (!d) return;
+    if (d.mode === 'pinch' && Object.keys(ptrs).length) return;   // 손가락이 하나 남아 있으면 계속
+    st.drag = null; ptrs = {};
+    if (!d.moved) { if (d.anywhere) st.sel = null; render(); return; }
+    if (d.why) { say(d.why + ' · 원래대로 돌아가요', 'bad'); render(); return; }
+    act(null, function (s) { return BL.transform(s, st.room, d.uid, d.s, d.r, d.x, d.y); });
+  }
+  function onWheel(ev) {   // PC: 고른 가구 위 휠 → 크기 · Shift + 휠 → 회전
+    if (!st.deco || !st.sel || st.drag) return; var it = st.wheel && st.wheel.uid === st.sel ? st.wheel : findItem(st.sel); if (!it) return;
+    st.wheel = it; ev.preventDefault(); var up = ev.deltaY < 0, ns = BL.fscale(it.s), nr = BL.frot(it.r);
+    if (ev.shiftKey) nr += up ? -10 : 10; else ns += up ? 0.05 : -0.05;
+    clearTimeout(onWheel._t); var e = root.querySelector('.bs-furn[data-uid="' + it.uid + '"]'); if (!e) return;
+    it.s = BL.fscale(ns); it.r = BL.frot(nr); furnView(e, it);   // 바로 보여 주고, 멈추면 저장
+    onWheel._t = setTimeout(function () { st.wheel = null; act(null, function (s) { return BL.transform(s, st.room, it.uid, it.s, it.r); }); }, 250);
   }
   // ---------- 메인 화면 거점 카드 (할 일 · 상태 칩) ----------
   function mini() {
@@ -14646,7 +14740,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
   if (!hook()) document.addEventListener('DOMContentLoaded', hook);
   window.BaseUI = { open: open, close: close, isOpen: isOpen, render: render,
-    noti: noti, debug: { select: function (u) { st.sel = u; render(); }, skewed: function () { return st.skew; }, skew: function (ms) { st.skew += ms; if (isOpen()) render(); mini(); }, state: function () { return { mode: st.mode, room: st.room, deco: st.deco, sel: st.sel, selPlot: st.selPlot, selTun: st.selTun, base: base() }; }, local: function (x, y) { return local({ clientX: x, clientY: y }); } } };
+    noti: noti, debug: { drag: function () { var d = st.drag; return d ? { mode: d.mode, x: d.x, y: d.y, s: d.s, r: d.r, moved: d.moved, why: d.why || null } : null; }, select: function (u) { st.sel = u; render(); }, skewed: function () { return st.skew; }, skew: function (ms) { st.skew += ms; if (isOpen()) render(); mini(); }, state: function () { return { mode: st.mode, room: st.room, deco: st.deco, sel: st.sel, selPlot: st.selPlot, selTun: st.selTun, base: base() }; }, local: function (x, y) { return local({ clientX: x, clientY: y }); } } };
 })();
 
 </script>
