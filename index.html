@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261220-181838';</script>
+<script>window.BUILD_ID='20261220-182855';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -4705,22 +4705,43 @@ window.COMBO_BGM = {
 
   // 짧은 소리 파일 한 번 틀기 (가위바위보 룰렛 효과음 등 · 효과음 버스를 지나서 소리 끄기를 따라요)
   var clips = {}, clipSrc = {};
+  // 미리 풀어 두기: 처음 틀 때 디코딩을 기다리느라 늦거나 놓치지 않게
+  function preloadClip(key, dataUri) {
+    init(); if (!ctx || !dataUri || clips[key]) return;
+    clips[key] = 'loading';
+    var fail = function () { clips[key] = null; clipBad[key] = true; };
+    try { var p = ctx.decodeAudioData(b64ToBuf(dataUri), function (b) { clips[key] = b; }, fail); if (p && p.catch) p.catch(fail); } catch (e) { fail(); }
+  }
+  // Web Audio 로 못 틀 때(멈춘 상태 · 디코딩 실패) <audio> 로 한 번 더
+  var tagEls = {}, clipBad = {}, clipLog = [];
+  function playTag(key, dataUri, vol) {
+    if (muted || suspendedByApp) return false;
+    try {
+      var a = tagEls[key] || (tagEls[key] = new Audio(dataUri));
+      a.volume = Math.max(0, Math.min(1, vol == null ? 1 : vol)); a.currentTime = 0;
+      var r = a.play(); if (r && r.catch) r.catch(function () {});
+      clipLog.push(key + ':tag'); return true;
+    } catch (e) { return false; }
+  }
   function playClip(key, dataUri, vol) {
-    if (!ctx || !dataUri) return false;
+    if (!dataUri) return false;
+    init();
+    if (ctx && ctx.state !== 'running' && !suspendedByApp) { try { var rp = ctx.resume(); if (rp && rp.catch) rp.catch(function () {}); } catch (e) { /* 무시 */ } }
+    if (!ctx || clipBad[key] || ctx.state !== 'running') return playTag(key, dataUri, vol);   // 소리 엔진이 아직 안 켜졌으면 <audio> 로
     var go = function (buf) {
       try { if (clipSrc[key]) { clipSrc[key].stop(); clipSrc[key].disconnect(); } } catch (e) { /* 무시 */ }
       var s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol == null ? 1 : vol; s.buffer = buf; s.connect(g); g.connect(sfxBus); s.start(); clipSrc[key] = s;
       s.onended = function () { if (clipSrc[key] === s) clipSrc[key] = null; };
     };
-    if (clips[key] && clips[key] !== 'loading') { go(clips[key]); return true; }
-    if (clips[key] === 'loading') return true;
+    if (clips[key] && clips[key] !== 'loading') { go(clips[key]); clipLog.push(key + ':webaudio'); return true; }
+    if (clips[key] === 'loading') return playTag(key, dataUri, vol);   // 아직 푸는 중이면 <audio> 로 바로
     clips[key] = 'loading';
-    try { var p = ctx.decodeAudioData(b64ToBuf(dataUri), function (b) { clips[key] = b; go(b); }, function () { clips[key] = null; }); if (p && p.catch) p.catch(function () { clips[key] = null; }); } catch (e) { clips[key] = null; }
+    try { var p = ctx.decodeAudioData(b64ToBuf(dataUri), function (b) { clips[key] = b; go(b); clipLog.push(key + ':webaudio'); }, function () { clips[key] = null; clipBad[key] = true; playTag(key, dataUri, vol); }); if (p && p.catch) p.catch(function () { clips[key] = null; }); } catch (e) { clips[key] = null; clipBad[key] = true; return playTag(key, dataUri, vol); }
     return true;
   }
-  function stopClip(key) { try { if (clipSrc[key]) { clipSrc[key].stop(); clipSrc[key] = null; } } catch (e) { /* 무시 */ } }
+  function stopClip(key) { try { if (clipSrc[key]) { clipSrc[key].stop(); clipSrc[key] = null; } } catch (e) { /* 무시 */ } try { if (tagEls[key]) tagEls[key].pause(); } catch (e) { /* 무시 */ } }
   window.ComboAudio = {
-    playClip: playClip, stopClip: stopClip, _clipCount: function () { return Object.keys(clipSrc).filter(function (k) { return clipSrc[k]; }).length; },
+    playClip: playClip, stopClip: stopClip, preloadClip: preloadClip, _clipLog: function () { return clipLog.slice(-20); }, _clipCount: function () { return Object.keys(clipSrc).filter(function (k) { return clipSrc[k]; }).length; },
     unlock: unlock,
     music: setMusic,
     battleStart: battleStart,
@@ -9011,7 +9032,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     CONFIG: CONFIG,
     init: function (stage) { if (!st.stage && stage) build(stage); return api; },
     // 콤보 완성: 획 입력 열기 (onFire 는 유효한 획을 놓았을 때 딱 한 번)
-    arm: function (onFire) { if (!st.stage) return false; clearStroke('rearm'); st.armed = true; st.onFire = onFire; st.hint.classList.add('show'); st.stage.classList.add('cf-armed'); return true; },
+    arm: function (onFire) { if (!st.stage) return false; try { if (window.ComboAudio && window.ComboAudio.preloadClip && window.FLAME_SFX) window.ComboAudio.preloadClip('flame-draw', window.FLAME_SFX.draw); } catch (x) { /* 무시 */ } clearStroke('rearm'); st.armed = true; st.onFire = onFire; st.hint.classList.add('show'); st.stage.classList.add('cf-armed'); return true; },
     // 다음 콤보 · 라운드 · 화면 나가기: 지난 제스처와 이펙트를 모두 버려요
     reset: function () { clearStroke('reset'); st.armed = false; st.onFire = null; st.glowPts = null; st.sparks = []; st.bursts = []; if (st.hint) st.hint.classList.remove('show', 'drawing'); if (st.stage) st.stage.classList.remove('cf-armed'); if (st.g) { var z = size(); st.g.clearRect(0, 0, z.w, z.h); } },
     // 실제 명중 순간에만 타격 그림
