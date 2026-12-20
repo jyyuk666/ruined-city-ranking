@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261221-041332';</script>
+<script>window.BUILD_ID='20261221-044736';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3329,10 +3329,10 @@ html, body { background: #000; }
 /* 메인 거점 카드 미니맵: 새 단면 그림(건물 + 계단만)을 그대로 */
 .mm-map-in img { width: 100%; height: 100%; left: 0; top: 0; }
 
-/* ===== 시설: 두 번 톡 = 작업 · 2초 길게 누르기 = 옮기기 ===== */
+/* ===== 시설: 두 번 톡 = 작업 · 1초 길게 누르기 = 옮기기 ===== */
 .bs-plot, .bs-tun, .bs-water { touch-action: manipulation; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 .bs-hold::after { content: ''; position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px; border-radius: 50%; pointer-events: none; z-index: 70;
-  background: conic-gradient(#ffd75e var(--hp, 0deg), rgba(0,0,0,.35) 0); -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px); mask: radial-gradient(circle, transparent 19px, #000 20px); animation: bsHold 2s linear forwards; }
+  background: conic-gradient(#ffd75e var(--hp, 0deg), rgba(0,0,0,.35) 0); -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px); mask: radial-gradient(circle, transparent 19px, #000 20px); animation: bsHold 1s linear forwards; }
 @property --hp { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
 @keyframes bsHold { to { --hp: 360deg; } }
 .bs-lift { z-index: 80 !important; transform: scale(1.08); filter: drop-shadow(0 14px 14px rgba(0,0,0,.6)); opacity: .92; transition: transform .15s; }
@@ -9881,6 +9881,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     if (DEBUG.rounds === 1) { sr.winner = winnerId; sr.results.push(winnerId); sr.wins[winnerId]++; }
     else L.recordRound(sr, winnerId);
     renderLights();
+    if (winnerId === 'me') A.sfx.victory();   // 판마다 이기면 바로 승리 팡파레 (최종 결과 화면에서는 다시 안 내요)
     if (sr.winner) later(showResult, afterCut ? 250 : RESULT_DELAY);
     else {
       later(function () { showBanner('나 ' + sr.wins.me + ' : ' + sr.wins.cpu + ' 상대'); }, afterCut ? 150 : 1400);
@@ -9919,7 +9920,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var win = sr.winner === 'me';
     var multi = DEBUG.rounds > 1;
     var score = sr.wins.me + ' : ' + sr.wins.cpu;
-    if (win) A.sfx.victory(); else A.sfx.lose();   // 이기면 승리 팡파레
+    if (!win) A.sfx.lose();   // 이기면 팡파레는 마지막 판을 이긴 순간에 이미 났어요
     el.result.classList.toggle('panel-right', win);
     el.result.classList.toggle('panel-left', !win);
     el.result.classList.toggle('win', win);
@@ -14185,24 +14186,28 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     });
   }
   // 채광장: 다 캔 굴 모두 회수 + 쉬는 굴 모두 채광 시작
-  function mineAll(save, now) {
+  //  mode: 'collect' = 다 캔 굴만 모두 회수(쉬는 상태로) · 'start' = 쉬는 굴만 모두 채광 시작 · 없으면 둘 다(회수한 굴은 곧바로 다시 시작)
+  function mineAll(save, now, mode) {
     return tx(save, function (s, b) {
       var got = 0, got_n = 0, start = 0;
-      b.tunnels.forEach(function (t) { var g = tunnelStage(t, now); if (g === 'ready') { var y = CONFIG.tunnels[t.type].ore; s.farm.ore = int(s.farm.ore) + y; got += y; got_n++; t.at = now; start++; } else if (g === 'idle') { t.at = now; start++; } });
-      return got_n || start ? { ok: true, collected: got_n, started: start, gained: { farm: got ? { ore: got } : {} } } : fail('none', '지금 할 굴이 없어요');
+      b.tunnels.forEach(function (t) { var g = tunnelStage(t, now);
+        if (g === 'ready' && mode !== 'start') { var y = CONFIG.tunnels[t.type].ore; s.farm.ore = int(s.farm.ore) + y; got += y; got_n++; if (mode === 'collect') t.at = null; else { t.at = now; start++; } }
+        else if (g === 'idle' && mode !== 'collect') { t.at = now; start++; } });
+      return got_n || start ? { ok: true, collected: got_n, started: start, gained: { farm: got ? { ore: got } : {} } } : fail('none', mode === 'collect' ? '회수할 굴이 없어요' : mode === 'start' ? '쉬는 굴이 없어요' : '지금 할 굴이 없어요');
     });
   }
   // 정수 시설: 물 받기 · 정수 시작 · 빗물 모으기를 한 단계씩 모두 (물을 받은 정수기는 곧바로 빗물 모으기)
-  function waterAll(save, now) {
+  //  mode: 'collect' = 다 된 정화수만 모두 받기(쉬는 상태로) · 'start' = 빗물 모으기 · 정수 시작만 · 없으면 모두(받은 정수기는 곧바로 빗물 모으기)
+  function waterAll(save, now, mode) {
     return tx(save, function (s, b) {
       var c = { take: 0, purify: 0, collect: 0 }, pw = 0;
       b.waters.forEach(function (w) {
         var g = waterStage(w, now);
-        if (g === 'done') { var y = CONFIG.waterTiers[WTIER[w.tier]].yield; s.farm.purewater = int(s.farm.purewater) + y; pw += y; c.take++; w.step = 'collect'; w.at = now; }
-        else if (g === 'rain') { w.step = 'purify'; w.at = now; c.purify++; }
-        else if (g === 'idle') { w.step = 'collect'; w.at = now; c.collect++; }
+        if (g === 'done' && mode !== 'start') { var y = CONFIG.waterTiers[WTIER[w.tier]].yield; s.farm.purewater = int(s.farm.purewater) + y; pw += y; c.take++; if (mode === 'collect') { w.step = 'idle'; w.at = null; } else { w.step = 'collect'; w.at = now; } }
+        else if (g === 'rain' && mode !== 'collect') { w.step = 'purify'; w.at = now; c.purify++; }
+        else if (g === 'idle' && mode !== 'collect') { w.step = 'collect'; w.at = now; c.collect++; }
       });
-      return c.take + c.purify + c.collect ? { ok: true, did: c, gained: { farm: pw ? { purewater: pw } : {} } } : fail('none', '지금 할 정수기가 없어요');
+      return c.take + c.purify + c.collect ? { ok: true, did: c, gained: { farm: pw ? { purewater: pw } : {} } } : fail('none', mode === 'collect' ? '받을 정화수가 없어요' : mode === 'start' ? '시작할 정수기가 없어요' : '지금 할 정수기가 없어요');
     });
   }
   // 합칠 때 쓰일 것들 미리 보기 (화면에서 모이는 연출 · 확인 창용): { keep, gone[] } 또는 null
@@ -14562,7 +14567,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function bar(sv, b, r, t, open) {
     var B = $('#bs-bar'), h = '';
     if (!open) { B.innerHTML = '<div class="bs-hint">잠긴 공간이에요 · 가운데 카드에서 필요한 재료를 확인하고 증축해요</div>'; return; }
-    if (r.kind === 'room' || r.kind === 'water') {
+    if (r.kind === 'water') { st.deco = false; h += waterBar(sv, b, t); }   // 정수 시설에는 꾸미기 없음 (설비만)
+    else if (r.kind === 'room') {
       h += '<div class="bs-row"><button type="button" class="bs-btn' + (st.deco ? ' on' : '') + '" id="bs-deco">' + (st.deco ? '✔ 꾸미기 끝' : '🛋 꾸미기') + '</button>';
       if (st.deco) h += '<span class="bs-tones">' + C.tones.map(function (x) { return '<button type="button" data-tone="' + x[0] + '" class="' + (b.rooms[r.id].tone === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</span>';
       else if (r.kind !== 'water') h += '<span class="bs-hint">' + (b.rooms[r.id].items.length ? '침상 = 휴식 · 선반 · 보관함 = 가방을 눌러요 (고물 수리는 상점에서)' : '빈 공간이에요 · [🛋 꾸미기]에서 가구를 만들고 놓아요') + '</span>';   // 정수 시설은 설비 안내만
@@ -14573,7 +14579,6 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
           '<span class="bs-pib"><button type="button" class="bs-make" data-craft="' + f.id + '"' + (lk ? ' disabled' : '') + ' title="' + esc(BL.costText(f.cost)) + '">+ 만들기<small>' + esc(BL.costText(f.cost)) + '</small></button>' +
           (n ? '<button type="button" class="bs-sellb" data-sell="' + f.id + '" title="' + esc(gainText(BL.sellValue(f.id))) + '">팔기<small>' + esc(gainText(BL.sellValue(f.id))) + '</small></button>' : '') + '</span></div>';
       }).join('') + '</div>';
-      if (r.kind === 'water' && !st.deco) h += waterBar(sv, b, t);   // 꾸미는 동안은 가구 목록만 (화면 아래가 넘치지 않게)
     } else if (r.kind === 'garden') h += gardenBar(sv, b, t);
     else if (r.kind === 'mine') h += mineBar(sv, b, t);
     var same = B._room === st.room + st.deco, kl = same ? B.scrollLeft : 0, kt = same ? B.scrollTop : 0; B.innerHTML = h; B.scrollLeft = kl; B.scrollTop = kt; B._room = st.room + st.deco;   // 1초마다 다시 그려도 스크롤 위치 그대로
@@ -14581,12 +14586,12 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   // ---------- 모두 하기 ----------
   function doAll(what) {
     var t = now(), w = what.split(':');
-    var fn = { harvest: function (s) { return BL.harvestAll(s, t); }, plant: function (s) { return BL.plantAll(s, w[1], t); }, mine: function (s) { return BL.mineAll(s, t); }, water: function (s) { return BL.waterAll(s, t); } }[w[0]];
+    var fn = { harvest: function (s) { return BL.harvestAll(s, t); }, plant: function (s) { return BL.plantAll(s, w[1], t); }, mine: function (s) { return BL.mineAll(s, t, w[1]); }, water: function (s) { return BL.waterAll(s, t, w[1]); } }[w[0]];
     if (!fn) return; noti.ask();
     act(null, fn, function (r) {
       st.selPlot = st.selTun = st.selW = null;
       var msg = w[0] === 'harvest' ? r.count + '칸 수확 · ' + gainText(r.gained.farm) : w[0] === 'plant' ? C.crops[w[1]].name + ' ' + r.count + '칸을 심었어요' :
-        w[0] === 'mine' ? (r.collected ? '굴 ' + r.collected + '개 회수 · ' + gainText(r.gained.farm) + ' · ' : '') + '굴 ' + r.started + '개 채광 시작' :
+        w[0] === 'mine' ? [r.collected ? '굴 ' + r.collected + '개 회수 · ' + gainText(r.gained.farm) : '', r.started ? '굴 ' + r.started + '개 채광 시작' : ''].filter(Boolean).join(' · ') :
         [r.did.take ? '정화수 받기 ' + r.did.take + '개(' + gainText(r.gained.farm) + ')' : '', r.did.purify ? '정수 시작 ' + r.did.purify : '', r.did.collect ? '빗물 모으기 ' + r.did.collect : ''].filter(Boolean).join(' · ');
       say(msg, 'ok');
     });
@@ -14642,7 +14647,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (b.plots.length < C.plotSlots.length) { var c = BL.plotCost(b); h += '<button type="button" class="bs-btn" data-addplot="1"' + (Object.keys(BL.lack(sv, c)).length ? ' disabled' : '') + '>➕ 밭통 추가 <small>' + esc(BL.costText(c)) + '</small></button>'; }
     var nReady = b.plots.filter(function (x) { return BL.plotStage(x, t) === 'ready'; }).length, nEmpty = b.plots.filter(function (x) { return !x.crop; }).length;
     if (nReady) h += '<button type="button" class="bs-btn main all" data-all="harvest">🧺 모두 수확 <small>' + nReady + '칸</small></button>';
-    if (!p) h += '<span class="bs-hint">' + (b.plots.length ? '밭통 한 번 톡 = 심기 · 두 번 톡 = 수확 · 2초 꾹 = 옮기기 · 빈 같은 밭통 4개 = 윗 등급' : '빈 텃밭이에요 · 밭통을 놓아 시작해요 (첫 밭통 무료)') + '</span></div>' +
+    if (!p) h += '<span class="bs-hint">' + (b.plots.length ? '밭통 한 번 톡 = 심기 · 두 번 톡 = 수확 · 1초 꾹 = 옮기기 · 빈 같은 밭통 4개 = 윗 등급' : '빈 텃밭이에요 · 밭통을 놓아 시작해요 (첫 밭통 무료)') + '</span></div>' +
       (nEmpty && b.plots.length ? '<div class="bs-row"><span class="bs-sel">빈 밭 ' + nEmpty + '칸 모두 심기</span>' + Object.keys(C.crops).map(function (k) { return '<button type="button" class="bs-btn all" data-all="plant:' + k + '"><img alt="" src="' + (window.SHOP_ART && SHOP_ART['farm-' + k] || '') + '">' + C.crops[k].name + ' <small>' + (C.crops[k].grow / MIN) + '분</small></button>'; }).join('') + '</div>' : '');
     else {
       var stg = BL.plotStage(p, t), ti = C.tiers.map(function (x) { return x.id; }).indexOf(p.tier), T = C.tiers[ti];
@@ -14658,10 +14663,11 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var tn = b.tunnels.filter(function (x) { return x.id === st.selTun; })[0], h = '<div class="bs-row">';
     if (b.tunnels.length < C.mineSlots.length) { var tc = BL.tunnelCost(b); h += '<button type="button" class="bs-btn" data-tunnel="wood"' + (Object.keys(BL.lack(sv, tc)).length ? ' disabled' : '') + '>⛏ 목재 굴 파기 <small>' + esc(BL.costText(tc)) + ' · ' + b.tunnels.length + ' / ' + C.mineSlots.length + '</small></button>'; }
     var mr = b.tunnels.filter(function (x) { return BL.tunnelStage(x, t) === 'ready'; }).length, mi = b.tunnels.filter(function (x) { return BL.tunnelStage(x, t) === 'idle'; }).length;
-    if (mr + mi) h += '<button type="button" class="bs-btn main all" data-all="mine">⛏ 모두 ' + (mr ? '회수 + ' : '') + '채광 시작 <small>' + (mr ? '회수 ' + mr + ' · ' : '') + '시작 ' + (mr + mi) + '</small></button>';
+    if (mr) h += '<button type="button" class="bs-btn main all" data-all="mine:collect">⛏ 모두 회수 <small>다 캔 굴 ' + mr + '</small></button>';   // 회수 · 시작 따로
+    if (mi) h += '<button type="button" class="bs-btn all" data-all="mine:start">⛏ 모두 채광 시작 <small>쉬는 굴 ' + mi + '</small></button>';
     h += '</div><div class="bs-row">';
     var mrT = mergeRow(b, 'tunnel');
-    if (!tn) { if (!mrT) h += '<span class="bs-hint">' + (b.tunnels.length ? '한 번 톡 = 상세 · 두 번 톡 = 채광 시작 / 회수 · 2초 꾹 = 옮기기 · [⬆ 업그레이드] 같은 단계 4개 → 다음 단계' : '빈 채광장이에요 · 첫 목재 굴은 무료로 열 수 있어요') + '</span>'; }
+    if (!tn) { if (!mrT) h += '<span class="bs-hint">' + (b.tunnels.length ? '한 번 톡 = 상세 · 두 번 톡 = 채광 시작 / 회수 · 1초 꾹 = 옮기기 · [⬆ 업그레이드] 같은 단계 4개 → 다음 단계' : '빈 채광장이에요 · 첫 목재 굴은 무료로 열 수 있어요') + '</span>'; }
     else {
       var stg = BL.tunnelStage(tn, t), T = C.tunnels[tn.type], ti = tunTier(tn); h += '<span class="bs-sel">' + ti + '단계 · ' + esc(T.name) + ' · 회당 철광석 ' + T.ore + '</span>';
       if (ti < C.tunnelOrder.length) h += '<button type="button" class="bs-btn up" data-up="tunnel:' + tn.id + '">⬆ 업그레이드 <small>같은 ' + ti + '단계 4개 → ' + (ti + 1) + '단계</small></button>'; else h += '<span class="bs-hint">최고 단계(3단계)예요</span>';
@@ -14675,9 +14681,10 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var w = b.waters.filter(function (x) { return x.id === st.selW; })[0], h = '<div class="bs-row"><span class="bs-sel">' + (w ? watTier(w) + '단계 · ' + esc(C.waterTiers.filter(function (x) { return x.id === w.tier; })[0].name) + ' · 회당 정화수 ' + wy(w) + '개 · ' : '') + '집수 · 정수 ' + b.waters.length + ' / ' + C.waterSlots.length + '</span>';
     if (b.waters.length < C.waterSlots.length) h += '<button type="button" class="bs-btn" data-winst="1"' + (Object.keys(BL.lack(sv, C.water.cost)).length ? ' disabled' : '') + '>🔧 설비 추가 <small>' + esc(BL.costText(C.water.cost)) + '</small></button>';
     var wc = { done: 0, rain: 0, idle: 0 }; b.waters.forEach(function (x) { var g = BL.waterStage(x, t); if (wc[g] != null) wc[g]++; });
-    if (wc.done + wc.rain + wc.idle) h += '<button type="button" class="bs-btn main all" data-all="water">💧 모두 진행 <small>' + [wc.done ? '물 받기 ' + wc.done : '', wc.rain ? '정수 ' + wc.rain : '', wc.idle ? '빗물 ' + wc.idle : ''].filter(Boolean).join(' · ') + '</small></button>';
+    if (wc.done) h += '<button type="button" class="bs-btn main all" data-all="water:collect">💧 모두 물 받기 <small>정화수 ' + wc.done + '곳</small></button>';   // 받기 · 진행 따로
+    if (wc.rain + wc.idle) h += '<button type="button" class="bs-btn all" data-all="water:start">💧 모두 진행 <small>' + [wc.rain ? '정수 ' + wc.rain : '', wc.idle ? '빗물 ' + wc.idle : ''].filter(Boolean).join(' · ') + '</small></button>';
     var mrW = mergeRow(b, 'water');
-    if (!w) { if (!mrW) h += '<span class="bs-hint">' + (b.waters.length ? '한 번 톡 = 상세 · 두 번 톡 = 빗물 모으기 → 정수 → 물 받기 · 2초 꾹 = 옮기기 · [⬆ 업그레이드] 같은 단계 4개 → 다음 단계' : '정수 설비가 없어요 · [🔧 설비 추가]로 놓아요') + '</span>'; }   // 합치기 줄이 있으면 안내는 접어요 (위쪽 줄이 시설을 덜 가리게)
+    if (!w) { if (!mrW) h += '<span class="bs-hint">' + (b.waters.length ? '한 번 톡 = 상세 · 두 번 톡 = 빗물 모으기 → 정수 → 물 받기 · 1초 꾹 = 옮기기 · [⬆ 업그레이드] 같은 단계 4개 → 다음 단계' : '정수 설비가 없어요 · [🔧 설비 추가]로 놓아요') + '</span>'; }   // 합치기 줄이 있으면 안내는 접어요 (위쪽 줄이 시설을 덜 가리게)
     else {
       var stg = BL.waterStage(w, t), wt = watTier(w);
       if (wt < C.waterTiers.length) h += '<button type="button" class="bs-btn up" data-up="water:' + w.id + '">⬆ 업그레이드 <small>같은 ' + wt + '단계 4개 → ' + (wt + 1) + '단계</small></button>'; else h += '<span class="bs-hint">최고 단계(3단계)예요</span>';
@@ -14691,7 +14698,9 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   // ---------- 누르기 ----------
   function onClick(e) {
     if (st.noClick && Date.now() - st.noClick < 400) { st.noClick = 0; return; }   // 길게 눌러 옮긴 뒤 click 은 무시
-    var tg = e.target.closest('button, [data-plot], [data-tun], [data-water], .bs-furn'); if (!tg || !root.contains(tg)) return;
+    var tg = e.target.closest('button, [data-plot], [data-tun], [data-water], .bs-furn');
+    if (!tg && !st.deco && st.mode === 'room' && e.target.closest('#bs-space') && (st.selPlot || st.selTun || st.selW || st.mcand)) { st.selPlot = st.selTun = st.selW = null; st.mcand = null; render(); return; }   // 빈 곳 톡 = 선택 해제
+    if (!tg || !root.contains(tg)) return;
     var d = tg.dataset, b, t = now();
     if (d.room) { st.mcand = null; $('#bs-msg').classList.remove('show'); var fromMap = st.mode === 'map' && tg.classList.contains('bs-hot'); st.mode = 'room'; st.room = d.room; st.sel = st.selPlot = st.selTun = st.selW = null; if (!BL.roomOpen(base(), d.room) || !/room|water/.test(BL.ROOM[d.room].kind)) st.deco = false; render(); if (fromMap) zoomFrom(tg); return; }
     if (tg.id === 'bs-deco') { st.deco = !st.deco; st.sel = null; render(); return; }
@@ -14839,8 +14848,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var t = twoP(); if (!t) return; var a = toPx(t[0]), b = toPx(t[1]);
     d.mode = 'pinch'; d.pd0 = Math.max(10, Math.hypot(b.x - a.x, b.y - a.y)); d.pa0 = Math.atan2(b.y - a.y, b.x - a.x); d.s0 = d.s; d.r0 = d.r;
   }
-  // ---------- 시설 길게 누르기(2초) → 옮기기 (밭통 · 채광 굴 · 정수 설비) ----------
-  var HOLD_MS = 2000, FSEL = '.bs-plot, .bs-tun, .bs-water';
+  // ---------- 시설 길게 누르기(1초) → 옮기기 (고르지 않아도 첫 터치에서 바로) (밭통 · 채광 굴 · 정수 설비) ----------
+  var HOLD_MS = 1000, FSEL = '.bs-plot, .bs-tun, .bs-water';
   function facOf(el) { return el.classList.contains('bs-plot') ? ['plot', el.dataset.plot, C.plotSlots] : el.classList.contains('bs-tun') ? ['tunnel', el.dataset.tun, C.mineSlots] : ['water', el.dataset.water, C.waterSlots]; }
   function facDown(ev) {
     var el = ev.target.closest(FSEL); if (!el || st.deco || st.fmove) return false;
@@ -14854,7 +14863,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       var lay = $('#bs-layer'), w0 = el.offsetWidth, h0 = el.offsetHeight;   // 놓을 수 있는 자리 표시 (점선)
       h.slots.forEach(function (s0, i) { var mk = document.createElement('div'); mk.className = 'bs-slotmark'; mk.dataset.slot = i; mk.style.left = (s0[0] * SX - w0 / 2) + 'px'; mk.style.top = (s0[1] * SY - h0) + 'px'; mk.style.width = w0 + 'px'; mk.style.height = h0 + 'px'; lay.insertBefore(mk, lay.firstChild); });
     }, HOLD_MS) };
-    el.classList.add('bs-hold');   // 누르고 있는 동안 2초 링이 차요
+    el.classList.add('bs-hold');   // 누르고 있는 동안 1초 링이 차요
     return true;
   }
   function nearSlot(slots, p) { var best = -1, bd = 1e9; slots.forEach(function (s0, i) { var d = Math.hypot(s0[0] - p.x, s0[1] - p.y); if (d < bd) { bd = d; best = i; } }); return best; }
@@ -17025,7 +17034,7 @@ window.UW_DIVER = {"meta": {"cw": 258, "ch": 271, "dirs": {"up": {"row": 0, "hea
     el.result.classList.remove('hidden');
     el.retry.disabled = true; el.menu.disabled = true;
     setTimeout(function () { el.retry.disabled = false; el.menu.disabled = false; }, 600);
-    if (A) { A.battleStop(); if (gwin) A.sfx.victory(); else A.sfx.lose(); }   // 이기면 승리 팡파레
+    if (A) { A.battleStop(); if (!gwin) A.sfx.lose(); }   // 이기면 팡파레는 이긴 순간(탈출 · 복귀)에 이미 났어요
     if (fin) saveRecord(win, m.endedAt);
   }
   var REC_KEY = 'underwater.record.v1';
@@ -17174,6 +17183,7 @@ window.UW_DIVER = {"meta": {"cw": 258, "ch": 271, "dirs": {"up": {"row": 0, "hea
       S.overFor = endKey; S.celebStart = S.time;
       S.resultAt = S.time + (cel ? U.CONFIG.celebrateTime : 1.3);   // 게임 시간 기준 (느린 기기에서도 기뻐하는 장면을 다 보여준 뒤 결과)
       banner(m.winner === 'me' ? (cel ? '탈출 성공!' : '복귀 성공!') : (cel ? '상대 탈출...' : '상대 복귀...'), 1400);
+      if (m.winner === 'me' && A && A.sfx.victory) A.sfx.victory();   // 판마다 이기면 바로 승리 팡파레
     }
     if (S.resultAt && S.time >= S.resultAt) { S.resultAt = 0; showResult(); }
     S.camAt = null;
