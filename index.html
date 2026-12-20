@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261220-233228';</script>
+<script>window.BUILD_ID='20261220-233637';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3305,6 +3305,9 @@ html, body { background: #000; }
 /* 가구 위에 올려놓기: 끄는 동안 받쳐 줄 가구를 초록 테두리로 */
 .bs-furn.under { outline: 3px solid #6fe39a !important; outline-offset: 0; border-radius: 6px; }
 .bs-furn.drag.stack { outline-color: #6fe39a !important; }
+/* 배치도: 층 이름표를 가운데 대신 각 층 왼쪽에 한 줄로 (층 그림이 가려지지 않게) */
+#bs-screen .bs-hot .bs-lab { left: 10px; transform: translateY(-50%); }
+#bs-screen .bs-hot .bs-lab .bs-nm { flex: 1; }   /* 폭을 맞춘 이름표: 이름 칸이 늘어나요 */
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -14339,6 +14342,10 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     root.classList.toggle('deco', st.mode !== 'map' && st.deco && BL.roomOpen(b, st.room));   // 꾸미는 중: 아래에 큰 가구 목록 · 평소: 버튼이 배경 위에
     root.classList.toggle('map', st.mode === 'map'); root.classList.toggle('room', st.mode !== 'map');
     layout();
+    // 층 이름표: 모두 배치도 왼쪽 끝에 한 줄로 맞춰요 (건물 밖 하늘 · 땅 위로 나가도 돼요) · 폭도 똑같이
+    var hots = ov.querySelectorAll('.bs-hot'), wmax = 0;
+    Array.prototype.forEach.call(hots, function (e) { var lb = e.querySelector('.bs-lab'); lb.style.minWidth = ''; wmax = Math.max(wmax, lb.offsetWidth); });
+    Array.prototype.forEach.call(hots, function (e) { var lb = e.querySelector('.bs-lab'); lb.style.left = (10 - e.offsetLeft) + 'px'; lb.style.minWidth = wmax + 'px'; });
     // 공간 화면
     var open = BL.roomOpen(b, r.id), tone = b.rooms[r.id].tone;
     var bg = $('#bs-bg'), want = ART['bg-' + (r.art || r.id)] || ''; if (bg.getAttribute('src') !== want) { bg.src = want; $('#bs-bgblur').src = want; }
