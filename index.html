@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261220-182855';</script>
+<script>window.BUILD_ID='20261220-183749';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3288,13 +3288,7 @@ html, body { background: #000; }
 #stage.cf-armed { touch-action: none; cursor: crosshair; -webkit-user-select: none; user-select: none; }
 #stage.cf-armed::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 60%, rgba(255,120,20,0) 40%, rgba(255,90,0,.22) 100%); animation: cfEdge 1.2s ease-in-out infinite; }
 @keyframes cfEdge { 50% { opacity: .45; } }
-#cf-hint { position: absolute; left: 50%; top: calc(var(--hud-b, 70px) + 8%); transform: translate(-50%, 0) scale(.9); z-index: 4; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s;
-  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 22px 12px; border-radius: 16px; background: rgba(20,8,0,.78); border: 2px solid #ffb347; box-shadow: 0 0 24px rgba(255,120,0,.45); text-align: center; white-space: nowrap; }
-#cf-hint b { font: 400 clamp(20px, 3.2vw, 34px) "Black Han Sans", "Noto Sans KR", sans-serif; color: #ffd75e; text-shadow: 0 0 12px #ff7a00; }
-#cf-hint span { font-size: clamp(12px, 1.6vw, 17px); font-weight: 800; color: #fff1d6; }
-#cf-hint.show { opacity: 1; transform: translate(-50%, 0) scale(1); animation: cfPulse 1.1s ease-in-out infinite; }
-#cf-hint.show.drawing { opacity: 0; animation: none; }
-@keyframes cfPulse { 50% { transform: translate(-50%, 0) scale(1.05); } }
+#cf-hint { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; pointer-events: none; }   /* 글 안내 대신 화면의 깜박이는 불꽃 시작점 (읽어 주기용만 남겨요) */
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -8821,7 +8815,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
 <script>
 /*
  * 콤보 격투 · 한 획 불꽃 입력 (window.ComboFlame)
- *  콤보 완성 → arm() 으로 획 입력을 열어요 → 전투 화면 어디서든 누른 채 한 획 → 손가락이 지나간 길에만 불꽃
+ *  콤보 완성 → arm() 으로 획 입력을 열어요 → 화면 아무 곳에 깜박이는 불꽃 시작점 → 거기서 누른 채 한 획 → 손가락이 지나간 길에만 불꽃
  *  → 손을 떼면 유효한 획일 때만 onFire() 를 딱 한 번 불러요 (main.js 가 기존 공격 · 3컷 모션툰을 실행)
  *  · 단순 터치 · 짧은 떨림 · pointercancel · 탭 전환 · 화면 이탈은 발동하지 않고 그린 것만 지워요 (다시 그을 수 있어요)
  *  · 첫 손가락(pointerId)만 따라가요 · 메뉴 · 버튼 터치는 그대로
@@ -8839,6 +8833,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     life: 1100,         // 지나간 획이 가늘어지며 사라지는 시간 (ms)
     glow: 420,          // 손을 뗀 뒤 남는 잔광 (ms)
     width: 0.105,       // 획 굵기 = 전투 영역 짧은 변 × 0.105
+    startR: 0.14,       // 시작점 크기: 짧은 변 × 0.14 (최소 44px) 안에서 눌러야 시작해요
     sfxVol: 0.9,          // 선 긋는 효과음 크기
     storageKey: 'comboFighter.flame.v1'
   };
@@ -8848,13 +8843,25 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   Object.keys(ART).forEach(function (k) { var im = new Image(); im.src = ART[k]; IMG[k] = im; });
   var EMBER_A0 = Math.atan2(0.55, -1);   // 잔불 그림의 머리 방향 (꼬리 오른쪽 위 → 머리 왼쪽 아래)
 
-  var st = { stage: null, cv: null, g: null, hint: null, armed: false, pid: null, pts: [], sparks: [], bursts: [], glowT: 0, glowPts: null, dir: 0, raf: 0, onFire: null, sounded: false, sounds: 0, fired: 0, log: [] };
+  var st = { stage: null, cv: null, g: null, hint: null, armed: false, pid: null, pts: [], sparks: [], bursts: [], glowT: 0, glowPts: null, dir: 0, raf: 0, onFire: null, mark: null, markT: 0, nudgeT: 0, sounded: false, sounds: 0, fired: 0, log: [] };
 
   function now() { return performance.now(); }
   function size() { var s = st.stage; return { w: Math.max(1, s.offsetWidth), h: Math.max(1, s.offsetHeight) }; }
   function minLen() { var z = size(); return Math.max(CONFIG.minLenPx, Math.min(z.w, z.h) * CONFIG.minLenFrac); }
   function thick() { var z = size(); return Math.max(26, Math.min(z.w, z.h) * CONFIG.width); }
 
+  function markR() { var z = size(); return Math.max(44, Math.min(z.w, z.h) * CONFIG.startR); }
+  // 시작점: 전투 화면 안쪽 아무 곳 (위쪽 체력바 · 가장자리는 피하고, 지난 자리와는 떨어지게)
+  function pickMark() {
+    var z = size(), r = markR(), old = st.mark, best = null;
+    for (var i = 0; i < 12; i++) {
+      var x = z.w * (0.14 + Math.random() * 0.72), y = z.h * (0.34 + Math.random() * 0.46);
+      x = Math.max(r * 1.2, Math.min(z.w - r * 1.2, x)); y = Math.max(r * 2, Math.min(z.h - r * 1.2, y));   // 위로 솟는 불꽃이 체력바를 안 가리게
+      var far = !old || Math.sqrt(Math.pow(x - old.x, 2) + Math.pow(y - old.y, 2)) > Math.min(z.w, z.h) * 0.3;
+      best = { x: x, y: y }; if (far) break;
+    }
+    st.mark = best; st.markT = now();
+  }
   // 화면 좌표 → 전투 영역 좌표 (게임 화면을 90도 돌려 보여 줄 때도 맞게)
   function local(e) {
     var r = st.stage.getBoundingClientRect(), z = size();
@@ -8867,7 +8874,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     st.stage = stage;
     var cv = document.createElement('canvas'); cv.id = 'cf-canvas'; cv.setAttribute('aria-hidden', 'true'); stage.appendChild(cv);
     st.cv = cv; st.g = cv.getContext('2d');
-    var h = document.createElement('div'); h.id = 'cf-hint'; h.setAttribute('role', 'status'); h.innerHTML = '<b>🔥 불꽃 한 획!</b><span>화면 아무 곳이나 누른 채 쭈욱 그었다가 떼면 공격</span>'; stage.appendChild(h); st.hint = h;
+    var h = document.createElement('div'); h.id = 'cf-hint'; h.setAttribute('role', 'status'); h.textContent = '불꽃 시작점을 누른 채 쭈욱 그었다가 떼면 공격'; stage.appendChild(h); st.hint = h;   // 글 안내는 화면에 안 보여요(읽어 주기용) · 대신 깜박이는 시작점
     stage.addEventListener('pointerdown', down);
     stage.addEventListener('pointermove', move);
     stage.addEventListener('pointerup', up);
@@ -8888,9 +8895,13 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     if (!st.armed || st.pid !== null) return;                       // 두 번째 손가락은 무시
     if (e.button != null && e.button > 0) return;                    // 마우스는 왼쪽 버튼만
     if (e.target.closest && e.target.closest('button, a, input, select, [role="button"]')) return;   // 메뉴 · 버튼은 그대로
+    var p0 = local(e);
+    if (st.mark && Math.sqrt(Math.pow(p0.x - st.mark.x, 2) + Math.pow(p0.y - st.mark.y, 2)) > markR() * 1.25) {   // 시작점 밖: 무시하고 시작점을 반짝
+      st.nudgeT = now(); st.log.push({ t: Math.round(st.nudgeT), type: 'off-mark' }); loop(); return;
+    }
     st.pid = e.pointerId; st.pts = []; st.sparks = []; st.sounded = false;
     try { st.stage.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
-    add(local(e), now());
+    add(p0, now());
     st.hint.classList.add('drawing');
     e.preventDefault(); loop();
   }
@@ -8934,7 +8945,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var ok = st.armed && valid(), pid = st.pid; st.pid = null; st.hint.classList.remove('drawing');
     if (!ok) { if (st.sounded) sound(false); st.sounded = false; st.log.push({ t: Math.round(now()), type: 'reject', len: Math.round(st.pts.length ? st.pts[st.pts.length - 1].d : 0) }); st.pts = []; return; }   // 짧은 탭 · 떨림: 그린 것만 지우고 다시
     var dir = lastDir(), tip = st.pts[st.pts.length - 1], len = tip.d;
-    st.armed = false; st.hint.classList.remove('show');
+    st.armed = false; st.mark = null; st.hint.classList.remove('show');
     st.glowPts = st.pts.slice(); st.glowT = now(); st.pts = [];
     for (var i = 0; i < 16; i++) spark(tip, dir, true);   // 손끝 불꽃이 획 방향으로 확 뻗어요
     var cb = st.onFire; st.onFire = null; st.fired++;
@@ -9010,6 +9021,35 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     });
     g.restore();
   }
+  // 시작점: 깜박이며 일렁이는 불꽃 + 위로 튀는 불씨 + 도는 고리
+  function drawMark(g, t) {
+    var m = st.mark, R = markR(), u = (t - st.markT) / 1000, tip = IMG['flame-tip'];
+    var pop = Math.min(1, u / 0.25), nud = st.nudgeT ? Math.max(0, 1 - (t - st.nudgeT) / 450) : 0;
+    var fl = 0.5 + 0.5 * Math.sin(u * 23) * Math.sin(u * 9.7 + 1.3);   // 불규칙한 깜박임
+    g.save();   // 밝은 배경에서도 또렷하게: 아래에 어두운 그을음 원
+    var dk = g.createRadialGradient(m.x, m.y, R * 0.2, m.x, m.y, R * 1.55);
+    dk.addColorStop(0, 'rgba(25,6,0,' + 0.55 * pop + ')'); dk.addColorStop(1, 'rgba(25,6,0,0)');
+    g.fillStyle = dk; g.beginPath(); g.arc(m.x, m.y, R * 1.55, 0, 6.2832); g.fill();
+    g.globalCompositeOperation = 'lighter';
+    var gr = g.createRadialGradient(m.x, m.y, 0, m.x, m.y, R * (1.7 + 0.25 * fl + nud * 0.6));   // 바닥 불빛
+    gr.addColorStop(0, 'rgba(255,200,90,' + (0.55 + 0.3 * fl) * pop + ')'); gr.addColorStop(0.45, 'rgba(255,110,10,' + (0.32 + 0.2 * fl) * pop + ')'); gr.addColorStop(1, 'rgba(255,60,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(m.x, m.y, R * 2.1, 0, 6.2832); g.fill();
+    g.lineWidth = Math.max(3, R * 0.07); g.strokeStyle = 'rgba(255,190,70,' + (0.6 + 0.4 * fl) * pop + ')';   // 도는 점선 고리 (여기서 시작)
+    g.setLineDash([R * 0.32, R * 0.2]); g.lineDashOffset = -u * R * 1.6;
+    g.beginPath(); g.arc(m.x, m.y, R * (1 + 0.05 * Math.sin(u * 6)) * (1 + nud * 0.25), 0, 6.2832); g.stroke(); g.setLineDash([]);
+    var q = (u % 1.1) / 1.1; g.lineWidth = Math.max(2, R * 0.05); g.strokeStyle = 'rgba(255,150,40,' + (1 - q) * 0.7 * pop + ')';   // 퍼지는 파동
+    g.beginPath(); g.arc(m.x, m.y, R * (1 + q * 0.9), 0, 6.2832); g.stroke();
+    if (tip && tip.complete) {   // 위로 일렁이는 불꽃 두 겹
+      for (var k = 0; k < 2; k++) {
+        var wob = Math.sin(u * (13 + k * 5) + k * 2) * 0.12 + Math.sin(u * 31 + k) * 0.05;
+        var w = R * (1.9 + 0.35 * Math.sin(u * (17 + k * 7) + k) + 0.2 * fl) * pop * (1 + nud * 0.3), h = R * (k ? 1.0 : 1.3) * (0.9 + 0.2 * Math.sin(u * (21 + k * 4)));   // 길이 w(위로) · 폭 h(옆으로)
+        g.save(); g.globalAlpha = (k ? 0.7 : 1) * (0.8 + 0.2 * fl); g.translate(m.x, m.y + R * 0.45); g.rotate(-Math.PI / 2 + wob);
+        g.drawImage(tip, -w * 0.06, -h / 2, w, h); g.restore();
+      }
+    }
+    g.restore();
+    if (Math.random() < 0.45) spark({ x: m.x + (Math.random() - 0.5) * R * 0.9, y: m.y - R * 0.2 }, Math.PI / 2 + (Math.random() - 0.5) * 0.8);   // 위로 튀는 불씨
+  }
   function frame() {
     st.raf = 0; if (!st.cv) return;
     fit(); var g = st.g, t = now(), z = size(); g.clearRect(0, 0, z.w, z.h);
@@ -9022,8 +9062,9 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
       if (q >= 1) st.glowPts = null;
       else { var L = st.glowPts.map(function (p) { return { x: p.x, y: p.y, d: p.d, t: t - CONFIG.life * 0.25 }; }); drawBody(g, L, t, 1 - q); drawTip(g, st.glowPts[st.glowPts.length - 1], st.dir, 1 - q); }
     }
+    if (st.armed && st.mark && st.pid === null && !st.pts.length) drawMark(g, t);
     drawSparks(g, t); drawBursts(g, t);
-    if (st.pts.length || st.glowPts || st.sparks.length || st.bursts.length || st.pid !== null) loop();
+    if ((st.armed && st.mark) || st.pts.length || st.glowPts || st.sparks.length || st.bursts.length || st.pid !== null) loop();
   }
   function loop() { if (!st.raf) st.raf = requestAnimationFrame(frame); }
 
@@ -9032,16 +9073,16 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     CONFIG: CONFIG,
     init: function (stage) { if (!st.stage && stage) build(stage); return api; },
     // 콤보 완성: 획 입력 열기 (onFire 는 유효한 획을 놓았을 때 딱 한 번)
-    arm: function (onFire) { if (!st.stage) return false; try { if (window.ComboAudio && window.ComboAudio.preloadClip && window.FLAME_SFX) window.ComboAudio.preloadClip('flame-draw', window.FLAME_SFX.draw); } catch (x) { /* 무시 */ } clearStroke('rearm'); st.armed = true; st.onFire = onFire; st.hint.classList.add('show'); st.stage.classList.add('cf-armed'); return true; },
+    arm: function (onFire) { if (!st.stage) return false; try { if (window.ComboAudio && window.ComboAudio.preloadClip && window.FLAME_SFX) window.ComboAudio.preloadClip('flame-draw', window.FLAME_SFX.draw); } catch (x) { /* 무시 */ } clearStroke('rearm'); st.armed = true; st.onFire = onFire; st.nudgeT = 0; pickMark(); st.hint.classList.add('show'); st.stage.classList.add('cf-armed'); loop(); return true; },
     // 다음 콤보 · 라운드 · 화면 나가기: 지난 제스처와 이펙트를 모두 버려요
-    reset: function () { clearStroke('reset'); st.armed = false; st.onFire = null; st.glowPts = null; st.sparks = []; st.bursts = []; if (st.hint) st.hint.classList.remove('show', 'drawing'); if (st.stage) st.stage.classList.remove('cf-armed'); if (st.g) { var z = size(); st.g.clearRect(0, 0, z.w, z.h); } },
+    reset: function () { clearStroke('reset'); st.armed = false; st.mark = null; st.onFire = null; st.glowPts = null; st.sparks = []; st.bursts = []; if (st.hint) st.hint.classList.remove('show', 'drawing'); if (st.stage) st.stage.classList.remove('cf-armed'); if (st.g) { var z = size(); st.g.clearRect(0, 0, z.w, z.h); } },
     // 실제 명중 순간에만 타격 그림
     impact: function (x, y, dir) { if (!st.stage) return; st.bursts.push({ x: x, y: y, dir: dir || 0, t0: now(), life: 520, s: thick() * 3.4 }); loop(); },
-    disarmView: function () { if (st.stage) st.stage.classList.remove('cf-armed'); if (st.hint) st.hint.classList.remove('show'); },
+    disarmView: function () { st.mark = null; if (st.stage) st.stage.classList.remove('cf-armed'); if (st.hint) st.hint.classList.remove('show'); },
     isArmed: function () { return st.armed; },
     isDrawing: function () { return st.pid !== null; },
-    setConfig: function (o) { Object.keys(o || {}).forEach(function (k) { if (k in CONFIG && k !== 'storageKey') CONFIG[k] = o[k]; }); try { var s = {}; ['minLenFrac', 'minLenPx', 'minSpanFrac', 'life', 'glow', 'width'].forEach(function (k) { s[k] = CONFIG[k]; }); localStorage.setItem(CONFIG.storageKey, JSON.stringify(s)); } catch (e) { /* 무시 */ } },
-    debug: { state: function () { return { armed: st.armed, drawing: st.pid !== null, pts: st.pts.length, len: st.pts.length ? Math.round(st.pts[st.pts.length - 1].d) : 0, fired: st.fired, sounds: st.sounds, sparks: st.sparks.length, bursts: st.bursts.length, glow: !!st.glowPts, minLen: Math.round(minLen()), log: st.log.slice(-20) }; }, local: function (x, y) { return local({ clientX: x, clientY: y }); } }
+    setConfig: function (o) { Object.keys(o || {}).forEach(function (k) { if (k in CONFIG && k !== 'storageKey') CONFIG[k] = o[k]; }); try { var s = {}; ['minLenFrac', 'minLenPx', 'minSpanFrac', 'life', 'glow', 'width', 'startR'].forEach(function (k) { s[k] = CONFIG[k]; }); localStorage.setItem(CONFIG.storageKey, JSON.stringify(s)); } catch (e) { /* 무시 */ } },
+    debug: { state: function () { return { armed: st.armed, drawing: st.pid !== null, pts: st.pts.length, len: st.pts.length ? Math.round(st.pts[st.pts.length - 1].d) : 0, fired: st.fired, sounds: st.sounds, sparks: st.sparks.length, bursts: st.bursts.length, glow: !!st.glowPts, minLen: Math.round(minLen()), mark: st.mark ? { x: Math.round(st.mark.x), y: Math.round(st.mark.y), r: Math.round(markR()), fx: +(st.mark.x / size().w).toFixed(3), fy: +(st.mark.y / size().h).toFixed(3) } : null, log: st.log.slice(-20) }; }, local: function (x, y) { return local({ clientX: x, clientY: y }); }, markAt: function (cx, cy) { if (st.armed) { st.mark = local({ clientX: cx, clientY: cy }); return true; } return false; } }
   };
   window.ComboFlame = api;
 })();
@@ -9255,7 +9296,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   function aimAttack(ev) {
     state.screen = 'aim'; state.aimEv = ev; state.flameInfo = null;
     el.slotsBox.classList.remove('ready-blink');
-    el.lastText.textContent = '콤보 완성! 불꽃 한 획을 그어요'; el.lastText.className = 'ok';
+    el.lastText.textContent = '콤보 완성! 불꽃에서 한 획을 그어요'; el.lastText.className = 'ok';
     window.ComboFlame.arm(function (info) {
       if (state.screen !== 'aim' || state.aimEv !== ev) return;     // 다음 콤보 · 라운드로 넘어갔으면 버려요
       state.aimEv = null; state.flameInfo = info;   // 효과음은 선을 그을 때 combo-flame.js 가 「불꽃 베기」로 내요
