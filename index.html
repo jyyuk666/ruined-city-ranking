@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261220-184657';</script>
+<script>window.BUILD_ID='20261220-185206';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -8834,6 +8834,8 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     glow: 420,          // 손을 뗀 뒤 남는 잔광 (ms)
     width: 0.105,       // 획 굵기 = 전투 영역 짧은 변 × 0.105
     startR: 0.14,       // 시작점 크기: 짧은 변 × 0.14 (최소 44px) 안에서 눌러야 시작해요
+    haptic: true,       // 선을 그을 때 진동 (안드로이드 · 앱: 그어 나가는 동안 톡톡 · 아이폰 웹: 누를 때 · 뗄 때만)
+    tickPx: 34,         // 이만큼 그을 때마다 톡
     sfxVol: 0.9,          // 선 긋는 효과음 크기
     storageKey: 'comboFighter.flame.v1'
   };
@@ -8843,7 +8845,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   Object.keys(ART).forEach(function (k) { var im = new Image(); im.src = ART[k]; IMG[k] = im; });
   var EMBER_A0 = Math.atan2(0.55, -1);   // 잔불 그림의 머리 방향 (꼬리 오른쪽 위 → 머리 왼쪽 아래)
 
-  var st = { stage: null, cv: null, g: null, hint: null, armed: false, pid: null, pts: [], sparks: [], bursts: [], glowT: 0, glowPts: null, dir: 0, raf: 0, onFire: null, ign: null, ignites: 0, mark: null, markT: 0, nudgeT: 0, sounded: false, sounds: 0, fired: 0, log: [] };
+  var st = { stage: null, cv: null, g: null, hint: null, armed: false, pid: null, pts: [], sparks: [], bursts: [], glowT: 0, glowPts: null, dir: 0, raf: 0, onFire: null, hap: { tick: 0, ignite: 0, fire: 0, stop: 0, via: '' }, tickD: 0, tickT: 0, ign: null, ignites: 0, mark: null, markT: 0, nudgeT: 0, sounded: false, sounds: 0, fired: 0, log: [] };
 
   function now() { return performance.now(); }
   function size() { var s = st.stage; return { w: Math.max(1, s.offsetWidth), h: Math.max(1, s.offsetHeight) }; }
@@ -8901,7 +8903,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     }
     st.pid = e.pointerId; st.pts = []; st.sparks = []; st.sounded = false;
     try { st.stage.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
-    st.ign = { x: p0.x, y: p0.y, t0: now() }; st.ignites = (st.ignites || 0) + 1;   // 터치하면 불꽃이 일어나요
+    st.ign = { x: p0.x, y: p0.y, t0: now() }; st.ignites = (st.ignites || 0) + 1; st.tickD = 0; st.tickT = now(); haptic('ignite');   // 터치하면 불꽃이 일어나요
     for (var i = 0; i < 12; i++) spark({ x: p0.x + (Math.random() - 0.5) * markR() * 0.6, y: p0.y }, -Math.PI / 2 + (Math.random() - 0.5) * 1.6, true);   // 위로 튀는 불씨
     add(p0, now());
     st.hint.classList.add('drawing');
@@ -8922,6 +8924,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var n = Math.ceil(d / CONFIG.step);                               // 빠른 이동은 짧은 구간으로 나눠 채워요
     for (var i = 1; i <= n; i++) L.push({ x: last.x + dx * i / n, y: last.y + dy * i / n, t: t, d: last.d + d * i / n });
     st.dir = Math.atan2(dy, dx);
+    if (st.pid !== null && L[L.length - 1].d - st.tickD >= CONFIG.tickPx && t - st.tickT >= 45) { st.tickD = L[L.length - 1].d; st.tickT = t; haptic('tick'); }   // 그어 나가는 동안 톡톡
     if (Math.random() < 0.55) spark(p, st.dir);
     // 시작점에서 실제로 뻗어 나가면(짧은 탭 · 제자리 떨림은 빼고) 효과음을 획마다 한 번
     if (!st.sounded && st.pid !== null && Math.sqrt(Math.pow(p.x - L[0].x, 2) + Math.pow(p.y - L[0].y, 2)) >= Math.max(12, minLen() * CONFIG.minSpanFrac)) { st.sounded = true; st.sounds++; sound(true); }
@@ -8929,6 +8932,24 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   function sound(on) {
     var A = window.ComboAudio, S = window.FLAME_SFX;
     try { if (on) { if (A && A.playClip && S && S.draw) A.playClip('flame-draw', S.draw, CONFIG.sfxVol); } else if (A && A.stopClip) A.stopClip('flame-draw'); } catch (x) { /* 소리 없이도 게임은 돼요 */ }
+  }
+  // 진동: 앱(Capacitor Haptics) → 브라우저 진동(안드로이드) → 아이폰 Safari(18+) 스위치 촉감 순서로
+  var iosSw = null;
+  function iosTap() {   // 아이폰 웹은 진동 기능이 없어서, 스위치를 누를 때 나는 시스템 촉감을 빌려요 (터치하는 순간에만 돼요)
+    try {
+      if (!iosSw) { var l = document.createElement('label'), c = document.createElement('input'); c.type = 'checkbox'; c.setAttribute('switch', ''); l.appendChild(c); l.setAttribute('aria-hidden', 'true'); l.style.cssText = 'position:fixed;left:-99px;top:0;width:1px;height:1px;opacity:0;pointer-events:none'; document.body.appendChild(l); iosSw = l; }
+      iosSw.click(); return true;
+    } catch (x) { return false; }
+  }
+  function haptic(kind) {
+    if (!CONFIG.haptic) return;
+    st.hap[kind]++;
+    try {
+      var C = window.Capacitor, H = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Haptics;
+      if (H) { st.hap.via = 'app'; if (kind !== 'stop') H.impact({ style: kind === 'fire' ? 'HEAVY' : kind === 'ignite' ? 'MEDIUM' : 'LIGHT' }); return; }
+      if (navigator.vibrate) { st.hap.via = 'vibrate'; navigator.vibrate(kind === 'stop' ? 0 : kind === 'fire' ? [35, 40, 60] : kind === 'ignite' ? 30 : 9); return; }
+      if ((kind === 'ignite' || kind === 'fire') && /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) { st.hap.via = 'ios-switch'; iosTap(); }
+    } catch (x) { /* 진동 없는 기기는 무시 */ }
   }
   function valid() {
     var L = st.pts; if (L.length < 2) return false;
@@ -8945,11 +8966,12 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     if (e.pointerId !== st.pid) return;
     try { st.stage.releasePointerCapture(e.pointerId); } catch (x) { /* 무시 */ }
     var ok = st.armed && valid(), pid = st.pid; st.pid = null; st.hint.classList.remove('drawing');
-    if (!ok) { if (st.sounded) sound(false); st.sounded = false; st.log.push({ t: Math.round(now()), type: 'reject', len: Math.round(st.pts.length ? st.pts[st.pts.length - 1].d : 0) }); st.pts = []; return; }   // 짧은 탭 · 떨림: 그린 것만 지우고 다시
+    if (!ok) { if (st.sounded) sound(false); if (st.hap.tick || st.hap.ignite) haptic('stop'); st.sounded = false; st.log.push({ t: Math.round(now()), type: 'reject', len: Math.round(st.pts.length ? st.pts[st.pts.length - 1].d : 0) }); st.pts = []; return; }   // 짧은 탭 · 떨림: 그린 것만 지우고 다시
     var dir = lastDir(), tip = st.pts[st.pts.length - 1], len = tip.d;
     st.armed = false; st.mark = null; st.hint.classList.remove('show');
     st.glowPts = st.pts.slice(); st.glowT = now(); st.pts = [];
     for (var i = 0; i < 16; i++) spark(tip, dir, true);   // 손끝 불꽃이 획 방향으로 확 뻗어요
+    haptic('fire');
     var cb = st.onFire; st.onFire = null; st.fired++;
     st.log.push({ t: Math.round(now()), type: 'fire', len: Math.round(len), dir: Math.round(dir * 180 / Math.PI), pid: pid });
     if (cb) cb({ dir: dir, len: len, tip: { x: tip.x, y: tip.y } });   // 기존 공격 · 3컷 모션툰은 main.js 가 한 번만
@@ -8961,7 +8983,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   function clearStroke(why) {
     if (st.pid === null && !st.pts.length) return;
     try { if (st.pid !== null) st.stage.releasePointerCapture(st.pid); } catch (x) { /* 무시 */ }
-    if (st.sounded && st.pid !== null) sound(false); st.sounded = false;
+    if (st.pid !== null) { if (st.sounded) sound(false); haptic('stop'); } st.sounded = false;
     st.pid = null; st.pts = []; if (st.hint) st.hint.classList.remove('drawing');
     st.log.push({ t: Math.round(now()), type: why || 'cancel' });
   }
@@ -9095,8 +9117,8 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     disarmView: function () { st.mark = null; if (st.stage) st.stage.classList.remove('cf-armed'); if (st.hint) st.hint.classList.remove('show'); },
     isArmed: function () { return st.armed; },
     isDrawing: function () { return st.pid !== null; },
-    setConfig: function (o) { Object.keys(o || {}).forEach(function (k) { if (k in CONFIG && k !== 'storageKey') CONFIG[k] = o[k]; }); try { var s = {}; ['minLenFrac', 'minLenPx', 'minSpanFrac', 'life', 'glow', 'width', 'startR'].forEach(function (k) { s[k] = CONFIG[k]; }); localStorage.setItem(CONFIG.storageKey, JSON.stringify(s)); } catch (e) { /* 무시 */ } },
-    debug: { state: function () { return { armed: st.armed, drawing: st.pid !== null, pts: st.pts.length, len: st.pts.length ? Math.round(st.pts[st.pts.length - 1].d) : 0, fired: st.fired, sounds: st.sounds, ignites: st.ignites, igniting: !!st.ign, sparks: st.sparks.length, bursts: st.bursts.length, glow: !!st.glowPts, minLen: Math.round(minLen()), mark: st.mark ? { x: Math.round(st.mark.x), y: Math.round(st.mark.y), r: Math.round(markR()), fx: +(st.mark.x / size().w).toFixed(3), fy: +(st.mark.y / size().h).toFixed(3) } : null, log: st.log.slice(-20) }; }, local: function (x, y) { return local({ clientX: x, clientY: y }); }, markAt: function (cx, cy) { if (st.armed) { st.mark = local({ clientX: cx, clientY: cy }); return true; } return false; } }
+    setConfig: function (o) { Object.keys(o || {}).forEach(function (k) { if (k in CONFIG && k !== 'storageKey') CONFIG[k] = o[k]; }); try { var s = {}; ['minLenFrac', 'minLenPx', 'minSpanFrac', 'life', 'glow', 'width', 'startR', 'haptic'].forEach(function (k) { s[k] = CONFIG[k]; }); localStorage.setItem(CONFIG.storageKey, JSON.stringify(s)); } catch (e) { /* 무시 */ } },
+    debug: { state: function () { return { armed: st.armed, drawing: st.pid !== null, pts: st.pts.length, len: st.pts.length ? Math.round(st.pts[st.pts.length - 1].d) : 0, fired: st.fired, sounds: st.sounds, ignites: st.ignites, igniting: !!st.ign, hap: JSON.parse(JSON.stringify(st.hap)), sparks: st.sparks.length, bursts: st.bursts.length, glow: !!st.glowPts, minLen: Math.round(minLen()), mark: st.mark ? { x: Math.round(st.mark.x), y: Math.round(st.mark.y), r: Math.round(markR()), fx: +(st.mark.x / size().w).toFixed(3), fy: +(st.mark.y / size().h).toFixed(3) } : null, log: st.log.slice(-20) }; }, local: function (x, y) { return local({ clientX: x, clientY: y }); }, markAt: function (cx, cy) { if (st.armed) { st.mark = local({ clientX: cx, clientY: cy }); return true; } return false; } }
   };
   window.ComboFlame = api;
 })();
