@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261221-184635';</script>
+<script>window.BUILD_ID='20261221-193032';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3345,6 +3345,17 @@ html, body { background: #000; }
 /* 거점 위쪽: 식량 교환 포인트 (채집 자동 적립 · 거점 비용) */
 #bs-res .pts i { display: inline-flex; align-items: center; justify-content: center; width: 1.3em; height: 1.3em; border-radius: 50%; background: #ffd75e; color: #3a2400; font-style: normal; font-weight: 900; margin-right: 4px; }
 .bs-cost .pi { font-style: normal; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: #ffcf4a; color: #3a2400; font-size: 13px; font-weight: 900; }
+/* 메인 [할 일] · 거점 할 일 줄 */
+.td-row .td-ic { width: 64px; height: 56px; flex: none; display: grid; place-items: center; font-size: 34px; }
+/* 거점 위쪽 식량 칩 (거점 비용) */
+.bs-res .fd img { width: 30px; height: 30px; }
+/* 잡화 총 비용: 음식마다 아래 (남는 수량) */
+.sh-sum-left b { align-items: flex-start; gap: 10px; }
+.sh-sum-left .sh-cl { display: inline-flex; flex-direction: column; align-items: center; color: inherit; font-size: inherit; font-weight: inherit; line-height: 1.05; }
+.sh-sum-left .sh-cl em { font-style: normal; }
+.sh-sum-left .sh-cl small { font-family: "Noto Sans KR", sans-serif; font-size: 18px; font-weight: 800; color: #e9d6ae; margin-top: 2px; }
+.sh-sum-left .sh-cl.bad small { color: #ff9a7a; }
+.sh-sum-left .sh-cl-dot { font-style: normal; align-self: flex-start; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -12192,6 +12203,11 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
       return { id: k, c: c, t: t, can: can, img: A['icon-' + k] || '' }; }) };
   }
   function costText(cost) { return Object.keys(cost).map(function (k) { return SL.FOOD[k].name + ' ' + cost[k]; }).join(' · '); }
+  // 총 비용 음식마다 「빵 9」 아래에 「(99)」 = 사고 나서 남는 수량
+  function costLeft(cost) {
+    return Object.keys(cost).map(function (k) { var left = (save.food[k] || 0) - cost[k];
+      return '<span class="sh-cl' + (left < 0 ? ' bad' : '') + '" data-left="' + k + '"><em>' + esc(SL.FOOD[k].name + ' ' + cost[k]) + '</em><small>(' + (left < 0 ? '부족 ' + (-left) : left) + ')</small></span>'; }).join('<i class="sh-cl-dot">·</i>');
+  }
   function viewGoods() {
     var G = goodsInfo(); if (!G) return ['<div class="sh-empty">잡화를 불러오지 못했어요</div>', ''];
     var by = {}; G.list.forEach(function (g) { by[g.id] = g; });
@@ -12204,8 +12220,8 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var why = !ks.length ? '' : !n ? '수량을 1개 이상 정해 주세요' : poor ? Object.keys(lack).map(function (k) { return SL.FOOD[k].name + ' ' + lack[k] + '개'; }).join(' · ') + ' 모자라요' : '';
     var R = plate('구매할 도구') + '<div class="sh-rows">' + (ks.length ? ks.map(function (k) { var g = by[k]; return qtyRow(k, g.img, g.c.name, st.sel[k], G.SPL.CONFIG.maxTools - g.t.own, '개당 ' + costText(g.c.food) + ' · 보유 ' + g.t.own + '개 · 지금 음식으로 ' + g.can + '개까지'); }).join('')
         : '<div class="sh-empty">왼쪽에서 도구를 골라 주세요<br><small>여러 개 사 두면 고장 날 때 예비로 바로 바꿔 써요</small></div>') + '</div>' +
-      ledger(foodRows(cost, -1).concat(ks.map(function (k) { var g = by[k]; return { img: g.img, name: g.c.name, have: g.t.own, d: st.sel[k] || 0, unit: '개' }; }))) +
-      '<div class="sh-sum"><span>총 비용</span><b class="' + (poor ? 'bad' : '') + '">' + (n ? esc(costText(cost)) : '-') + '</b></div>' +
+      // 장부 표는 빼고, 총 비용의 음식마다 아래에 (남는 수량) 만 · 모자라면 (부족 n)
+      '<div class="sh-sum sh-sum-left"><span>총 비용</span><b class="' + (poor ? 'bad' : '') + '">' + (n ? costLeft(cost) : '-') + '</b></div>' +
       confirmBtn('음식으로 구매하기', n > 0 && !poor, why, 'shop-go');
     return [L, R];
   }
@@ -12711,7 +12727,10 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     setDot(root.querySelector('.sh-menu [data-menu="repair"]'), t.shop);
     setDot(root.querySelector('[data-rtab="build"]'), t.doneBuild > 0);
     setDot(root.querySelector('[data-rtab="up"]'), t.doneUp > 0);
-    setDot($('mm-todo-btn'), t.total > 0); var tc = $('mm-todo-n'); if (tc) { tc.textContent = t.total; tc.hidden = !t.total; }
+    // 메인 [할 일]: 숫자 = 받을 것 + 거점 할 일 · 빨간 점 = 받을 것(끝난 작업 · 안 연 상자 · 거점 수확 · 회수 · 물 받기)
+    var bt = 0, bget = 0, BLg = window.BaseLogic; try { if (BLg) { var bnow = window.BaseUI && BaseUI.now ? BaseUI.now() : now, tl = BLg.todoList(sv, bnow); bt = BLg.todo(sv, bnow); Object.keys(tl).forEach(function (k) { tl[k].forEach(function (x) { if (x[0] === '수확' || x[0] === '회수' || x[0] === '물 받기') bget += x[1]; }); }); } } catch (e) { bt = 0; }
+    setDot($('mm-todo-btn'), t.total + bget > 0); var tc = $('mm-todo-n'); if (tc) { tc.textContent = t.total + bt; tc.hidden = !(t.total + bt); }
+    t.base = bt; t.baseGet = bget;
     setDot($('mm-bag-btn'), t.boxes > 0); setDot($('mm-gather-chip'), t.boxes > 0);
     Array.prototype.forEach.call(document.querySelectorAll('[data-bgcat="box"]'), function (b) { setDot(b, t.boxes > 0); });
     window.__todo = t;
@@ -12736,7 +12755,8 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
 
 </script>
   <script>
-// 메인 화면 [할 일]: 받을 작업(끝난 조립 · 업그레이드)과 안 연 보상 상자를 한곳에서 · 진행 중인 작업은 남은 시간
+// 메인 화면 [할 일]: 받을 작업(끝난 조립 · 업그레이드) · 거점 할 일(층별 수확 · 채광 · 정수 · 증축 · 합치기) · 안 연 보상 상자를 한곳에서
+//  · 거점 할 일 [가기] → 그 층으로 바로 (BaseUI.open) · 진행 중인 작업은 남은 시간
 //  · [받기] / [모두 받기]는 상점과 같은 받기 처리 (ShopUI.collect) · 상자는 [열기] (RewardBox.show)
 //  · 메인 [제작] → 상점 [고물 조립·업그레이드]
 (function () {
@@ -12762,14 +12782,24 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
       var name = window.RewardLogic ? RewardLogic.boxName(b) : '보상 상자', img = window.RewardBox && RewardBox.boxArt ? RewardBox.boxArt(b, false) : '';
       return '<div class="td-row done box" data-tdbox="' + esc(b.uid) + '"><img class="' + (window.RewardBox && RewardBox.glowClass ? RewardBox.glowClass(b) : '') + '" src="' + img + '" alt=""><span class="td-t"><b>' + esc(name) + '</b><small>' + (b.mode === 'pvp' ? '결투장 보상' : '연습 경기 보상') + ' · 안 연 상자</small></span><button type="button" class="td-get" data-tdopen="' + esc(b.uid) + '">열기</button></div>';
     }
+    // 거점 할 일 (층별) · BaseLogic.todoList 그대로
+    var BL = window.BaseLogic, bnow = window.BaseUI && BaseUI.now ? BaseUI.now() : now, tl = {}, bn = 0;
+    try { if (BL) { tl = BL.todoList(s, bnow); bn = BL.todo(s, bnow); } } catch (e) { tl = {}; }
+    var bIds = BL ? BL.CONFIG.rooms.map(function (r) { return r.id; }).filter(function (id) { return tl[id] && tl[id].length; }) : [];
+    function baseRow(id) {
+      var r = BL.ROOM[id], hot = tl[id].some(function (x) { return x[0] === '수확' || x[0] === '회수' || x[0] === '물 받기'; });
+      return '<div class="td-row base' + (hot ? ' done' : '') + '" data-tdroom="' + id + '"><span class="td-ic" aria-hidden="true">' + ({ garden: '🌱', mine: '⛏', water: '💧', room: '🏠' }[r.kind] || '🏠') + '</span><span class="td-t"><b>' + esc(r.floorName + ' ' + (BL.roomOpen(BL.baseOf(s), id) ? (r.openName || r.name) : r.name)) + '</b><small>' +
+        tl[id].map(function (x) { return esc(x[0]) + ' ' + x[1]; }).join(' · ') + '</small></span><button type="button" class="td-get" data-tdbase="' + id + '">가기</button></div>';
+    }
     var nGet = done.length + boxes.length;
-    pop.innerHTML = '<div class="td-in"><div class="td-head"><h2>할 일</h2><small>' + (nGet ? '받을 것 ' + nGet + '개' : '받을 것이 없어요') + '</small><button type="button" class="px-x in td-x" data-tdclose aria-label="할 일 닫기">✕</button></div>' +
+    pop.innerHTML = '<div class="td-in"><div class="td-head"><h2>할 일</h2><small>' + (nGet ? '받을 것 ' + nGet + '개' : '받을 것이 없어요') + (bn ? ' · 거점 할 일 ' + bn + '개' : '') + '</small><button type="button" class="px-x in td-x" data-tdclose aria-label="할 일 닫기">✕</button></div>' +
       '<div class="td-body">' +
         '<section><h3>받을 작업 <small>' + done.length + '</small>' + (done.length > 1 ? '<button type="button" class="td-all" id="td-get-all">모두 받기</button>' : '') + '</h3>' + (done.length ? done.map(function (w) { return job(w, true); }).join('') : '<div class="td-empty">끝난 조립 · 업그레이드가 없어요</div>') + '</section>' +
+        '<section class="td-base"><h3>거점 할 일 <small>' + bn + '</small><button type="button" class="td-all" id="td-go-base">거점으로 가기</button></h3>' + (bIds.length ? bIds.map(baseRow).join('') : '<div class="td-empty">거점에서 할 일이 없어요</div>') + '</section>' +
         '<section><h3>안 연 보상 상자 <small>' + boxes.length + '</small></h3>' + (boxes.length ? boxes.map(box).join('') : '<div class="td-empty">안 연 상자가 없어요</div>') + '</section>' +
         '<section class="td-going"><h3>진행 중 <small>' + going.length + '</small><button type="button" class="td-all" id="td-go-shop">조립 · 업그레이드 하러 가기</button></h3>' + (going.length ? going.map(function (w) { return job(w, false); }).join('') : '<div class="td-empty">진행 중인 작업이 없어요</div>') + '</section>' +
       '</div></div>';
-    pop.dataset.done = done.length; pop.dataset.boxes = boxes.length;
+    pop.dataset.done = done.length; pop.dataset.boxes = boxes.length; pop.dataset.base = bn;
   }
   function open() { render(); pop.classList.remove('hidden'); var x = pop.querySelector('[data-tdclose]'); if (x) x.focus(); clearInterval(tick); tick = setInterval(liveTick, 1000); }
   function close() { pop.classList.add('hidden'); clearInterval(tick); if (window.TodoDots) TodoDots.refresh(); }
@@ -12792,12 +12822,13 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     }
     if (t.dataset.tdopen && window.RewardBox) { RewardBox.show(t.dataset.tdopen); return; }
     if (t.id === 'td-go-shop' && window.ShopUI) { close(); ShopUI.open('shop', 'repair'); return; }
+    if ((t.dataset.tdbase || t.id === 'td-go-base') && window.BaseUI) { close(); BaseUI.open(t.dataset.tdbase || null); return; }
   });
   pop.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } e.stopPropagation(); });
   window.addEventListener('rewardbox:change', function () { if (!pop.classList.contains('hidden')) render(); });
   var tb = document.getElementById('mm-todo-btn'); if (tb) tb.addEventListener('click', open);
   var cb = document.getElementById('mm-craft-btn'); if (cb) cb.addEventListener('click', function () { if (window.ShopUI) ShopUI.open('shop', 'repair'); });
-  window.TodoUI = { open: open, close: close, render: render, state: function () { return { open: !pop.classList.contains('hidden'), done: +pop.dataset.done || 0, boxes: +pop.dataset.boxes || 0 }; } };
+  window.TodoUI = { open: open, close: close, render: render, state: function () { return { open: !pop.classList.contains('hidden'), done: +pop.dataset.done || 0, boxes: +pop.dataset.boxes || 0, base: +pop.dataset.base || 0 }; } };
 })();
 
 </script>
@@ -13862,7 +13893,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     start: 'b1-shelter',
     // 증축: 비용 키 = 채집 물품 id · part = 부품 아무거나 n개
     expand: {
-      f3: { name: '증축 · 지상 3층 미사용 구역', room: 'f3-room', cost: { ore: 6, part: 2 } }
+      f3: { name: '증축 · 지상 3층 미사용 구역', room: 'f3-room', cost: { tuna: 3, part: 2 } }
     },
     // 공간 좌표: 가로 1000 × 세로 562 (배경 16:9) · 가구 위치 = 바닥 가운데(발) 기준
     space: { w: 1000, h: 562 },
@@ -13882,18 +13913,18 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 가구 크기(w)는 공간이 여유 있어 보이게 처음보다 0.68배(0.85 × 0.8)로 줄였어요
     // 가구: layer floor(바닥 · 러그) / wall(벽) / item(일반) · func: rest 휴식 · store 보관 · flip 좌우 돌리기 가능 · w 가로 크기 · ar 세로/가로 · cost
     furniture: [
-      { id: 'bed', name: '침상', layer: 'item', func: 'rest', flip: true, w: 170, ar: 455 / 433, cost: { ore: 2, mushroom: 1 } },
-      { id: 'supply-shelf', name: '보급품 선반', layer: 'item', func: 'store', flip: true, w: 102, ar: 489 / 338, cost: { ore: 2 } },
-      { id: 'storage-trunk', name: '철제 보관함', layer: 'item', func: 'store', flip: true, w: 115, ar: 313 / 430, cost: { ore: 3 } },
-      { id: 'workbench', name: '작업대', layer: 'item', flip: true, w: 150, ar: 351 / 447, cost: { ore: 3, part: 1 } },
-      { id: 'nightstand', name: '협탁', layer: 'item', flip: true, w: 75, ar: 332 / 279, cost: { ore: 1 } },
-      { id: 'desk-lamp', name: '책상 조명', layer: 'item', flip: true, w: 54, ar: 435 / 281, cost: { ore: 1, part: 1 } },
-      { id: 'stool', name: '스툴', layer: 'item', flip: false, w: 54, ar: 372 / 266, cost: { ore: 1 } },
-      { id: 'crate', name: '나무 상자', layer: 'item', flip: true, w: 95, ar: 318 / 393, cost: { potato: 2 } },
-      { id: 'backpack', name: '배낭', layer: 'item', flip: true, w: 61, ar: 473 / 350, cost: { bean: 2 } },
-      { id: 'bucket', name: '양동이', layer: 'item', flip: false, w: 54, ar: 330 / 315, cost: { ore: 1 } },
-      { id: 'rug', name: '러그', layer: 'floor', flip: false, w: 204, ar: 332 / 512, cost: { bean: 3 } },
-      { id: 'wall-cloth', name: '벽면천', layer: 'wall', flip: true, w: 109, ar: 437 / 445, cost: { mushroom: 2 } }
+      { id: 'bed', name: '침상', layer: 'item', func: 'rest', flip: true, w: 170, ar: 455 / 433, cost: { bread: 3 } },
+      { id: 'supply-shelf', name: '보급품 선반', layer: 'item', func: 'store', flip: true, w: 102, ar: 489 / 338, cost: { tuna: 1 } },
+      { id: 'storage-trunk', name: '철제 보관함', layer: 'item', func: 'store', flip: true, w: 115, ar: 313 / 430, cost: { bread: 3 } },
+      { id: 'workbench', name: '작업대', layer: 'item', flip: true, w: 150, ar: 351 / 447, cost: { bread: 3, part: 1 } },
+      { id: 'nightstand', name: '협탁', layer: 'item', flip: true, w: 75, ar: 332 / 279, cost: { bread: 1 } },
+      { id: 'desk-lamp', name: '책상 조명', layer: 'item', flip: true, w: 54, ar: 435 / 281, cost: { bread: 1, part: 1 } },
+      { id: 'stool', name: '스툴', layer: 'item', flip: false, w: 54, ar: 372 / 266, cost: { bread: 1 } },
+      { id: 'crate', name: '나무 상자', layer: 'item', flip: true, w: 95, ar: 318 / 393, cost: { bread: 1, water: 1 } },
+      { id: 'backpack', name: '배낭', layer: 'item', flip: true, w: 61, ar: 473 / 350, cost: { bread: 1, water: 1 } },
+      { id: 'bucket', name: '양동이', layer: 'item', flip: false, w: 54, ar: 330 / 315, cost: { bread: 1 } },
+      { id: 'rug', name: '러그', layer: 'floor', flip: false, w: 204, ar: 332 / 512, cost: { tuna: 1 } },
+      { id: 'wall-cloth', name: '벽면천', layer: 'wall', flip: true, w: 109, ar: 437 / 445, cost: { bread: 1, water: 1 } }
     ],
     tones: [['base', '기본'], ['warm', '따뜻한 빛'], ['cool', '차가운 빛'], ['dim', '어두운 빛']],
     // 텃밭: 밭통 칸 10개 (한 층에 5칸 × 2줄 · 발 위치) · 칸 추가 비용 = 몇 번째 칸인지(0부터) × 철광석 1 (첫 칸 무료)
@@ -13907,10 +13938,10 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       { id: 'concrete', name: '콘크리트 밭통', yield: 9 },
       { id: 'future', name: '미래형 밭통', yield: 40 }
     ],
-    // 채광: 굴 자리 10개 (5 × 2줄) · 새로 파는 굴은 목재 굴 (첫 굴 무료 · 다음부터 철광석 2) · 쉬는 같은 굴 4개를 합치면 윗 단계 굴
+    // 채광: 굴 자리 10개 (5 × 2줄) · 새로 파는 굴은 목재 굴 (첫 굴 무료 · 다음부터 참치캔 1) · 쉬는 같은 굴 4개를 합치면 윗 단계 굴
     mineSlots: [[180, 405], [360, 405], [540, 405], [720, 405], [900, 405], [180, 557], [360, 557], [540, 557], [720, 557], [900, 557]],   // 왼쪽 ◀ 화살표를 피해 x 90~990 · 5 × 2줄 · 위쪽 버튼 줄 아래
     mineW: 170,              // 굴 입구 그림 폭 (576×512 캔버스 비율)
-    tunnelCost: { ore: 2 },
+    tunnelCost: { tuna: 1 },
     tunnelOrder: ['wood', 'reinforced', 'steel-arch'],
     tunnels: {
       // 단계마다 채광 시간은 같게 (합치면 한 번에도 · 시간당으로도 늘어요: 4×2=8 → 9 · 4×9=36 → 40)
@@ -13921,7 +13952,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 집수 · 정수: 설치 비용 · 빗물 모으기 시간 · 정수 시간 · 회수량(정화수)
     // 설비는 한 층에 10개까지 (5개 × 2줄 · 발 위치) · 설비마다 따로 진행
     // 정수기 등급: 쉬는 같은 등급 4개를 합치면 윗 등급 1개
-    water: { cost: { ore: 2 }, collect: 6 * MIN, purify: 10 * MIN, yield: 3 },
+    water: { cost: { tuna: 1 }, collect: 6 * MIN, purify: 10 * MIN, yield: 3 },
     waterTiers: [
       // 단계마다 빗물 · 정수 시간은 같아요 (합치면 4×3=12 → 13 · 4×13=52 → 55)
       { id: 'basic', name: '빗물통 중력 여과기', yield: 3 },
@@ -13974,14 +14005,16 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   // 거점 비용은 식량 교환 포인트(P)로 내요: 채집 물품으로 적힌 비용 = 개수 × 포인트 값 (철광석 3 · 감자 2 · 콩 2 · 버섯 2 · 정화수 1) · 수리 부품은 그대로 부품
   function rate(k) { var S = typeof window !== 'undefined' && window.ShopLogic, f = S && S.FARM && S.FARM[k]; return f && f.rate ? f.rate : (CONFIG.pointRate[k] || 0); }
   function costPts(cost) { var n = 0; Object.keys(cost || {}).forEach(function (k) { if (k !== 'part') n += int(cost[k]) * rate(k); }); return n; }
+  // 거점 비용 = 식량 아이템(물 · 빵 · 참치캔 · 스팸 · 고기) + 일부는 수리 부품 · 채집 물품은 받는 즉시 식량 교환 포인트로 (toPoints)
   function lack(save, cost) {
-    var o = {}, need = costPts(cost), have = int(save.points) + Object.keys(CONFIG.pointRate).reduce(function (n, k) { return n + Math.max(0, int((save.farm || {})[k])) * rate(k); }, 0); if (need > have) o.points = need - have;
-    if (cost && cost.part && partsTotal(save) < cost.part) o.part = cost.part - partsTotal(save); return o;
+    var o = {}; Object.keys(cost || {}).forEach(function (k) {
+      if (k === 'part') { if (partsTotal(save) < cost.part) o.part = cost.part - partsTotal(save); return; }
+      var h = int(save.food && save.food[k]); if (int(cost[k]) > h) o[k] = int(cost[k]) - h;
+    }); return o;
   }
-  function pay(s, cost) {   // s 를 바로 바꿔요 (모자라면 false) · 아직 포인트로 안 바뀐 채집 물품도 먼저 포인트로
-    toPoints(s);
+  function pay(s, cost) {   // s 를 바로 바꿔요 (모자라면 false)
     if (Object.keys(lack(s, cost)).length) return false;
-    s.points = int(s.points) - costPts(cost);
+    s.food = s.food || {}; Object.keys(cost || {}).forEach(function (k) { if (k !== 'part') s.food[k] = int(s.food[k]) - int(cost[k]); });
     Object.keys(cost || {}).forEach(function (k) {
       if (k !== 'part') return;
       var n = cost[k]; while (n > 0) {   // 가장 많은 부품부터
@@ -13991,14 +14024,16 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     });
     return true;
   }
-  var NAMES = { ore: '철광석', potato: '감자', bean: '콩', mushroom: '버섯', purewater: '정화수', part: '수리 부품', points: '포인트' };
-  function costText(cost) { var p = costPts(cost), o = []; if (p) o.push(p + 'P'); if (cost && cost.part) o.push('수리 부품 ' + cost.part); return o.length ? o.join(' · ') : '무료'; }
-  function lackMsg(save, cost) { var l = lack(save, cost); return Object.keys(l).map(function (k) { return k === 'points' ? '포인트 ' + l[k] + 'P' : NAMES[k] + ' ' + l[k] + '개'; }).join(' · ') + ' 모자라요'; }
+  var NAMES = { ore: '철광석', potato: '감자', bean: '콩', mushroom: '버섯', purewater: '정화수', part: '수리 부품', points: '포인트', water: '물', bread: '빵', tuna: '참치캔', spam: '스팸', meat: '고기' };
+  var COST_ORDER = ['meat', 'spam', 'tuna', 'bread', 'water', 'part'];
+  function costKeys(cost) { return Object.keys(cost || {}).filter(function (k) { return int(cost[k]) > 0; }).sort(function (a, b) { return COST_ORDER.indexOf(a) - COST_ORDER.indexOf(b); }); }
+  function costText(cost) { var ks = costKeys(cost); return ks.length ? ks.map(function (k) { return NAMES[k] + ' ' + cost[k]; }).join(' · ') : '무료'; }
+  function lackMsg(save, cost) { var l = lack(save, cost); return costKeys(l).map(function (k) { return NAMES[k] + ' ' + l[k] + '개'; }).join(' · ') + ' 모자라요'; }
   // 모든 거래는 (가방 저장 → 새 가방 저장) · 자원 차감과 거점 변경이 같은 저장에 들어가요
   function toPoints(s) { var got = 0; Object.keys(CONFIG.pointRate).forEach(function (k) { var n = int(s.farm[k]); if (n > 0) got += n * rate(k); if (s.farm[k] != null) s.farm[k] = 0; }); if (got) s.points = int(s.points) + got; return got; }
   function tx(save, fn) {
     var s = clone(save); s.farm = s.farm || {}; s.parts = s.parts || {}; var b = baseOf(s);
-    toPoints(s);   // 가방에 남아 있던 채집 물품도 먼저 포인트로 (거점 비용을 포인트로 내요)
+    toPoints(s);   // 가방에 남아 있던 채집 물품도 포인트로
     var r = fn(s, b); if (!r || !r.ok) return r || fail('x', '할 수 없어요');
     // 거점에서 얻은 채집 물품(그리고 가방에 남아 있던 채집 물품)은 모두 자동으로 식량 교환 포인트로 (개수 × 포인트 값)
     var got = toPoints(s); if (got) { r.points = got; if (r.gained) r.gained.points = got; }
@@ -14126,7 +14161,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
 
   // ---------- 텃밭 ----------
   function freeSlot(list, n) { var u = {}; list.forEach(function (x) { u[x.slot] = 1; }); for (var k = 0; k < n; k++) if (!u[k]) return k; return -1; }
-  function plotCost(b) { var n = b.plots.length; return n ? { ore: n } : {}; }
+  function plotCost(b) { var n = b.plots.length; return n ? { bread: n } : {}; }   // 두 번째 밭통부터 빵 1 · 2 · 3 …
   function addPlot(save) {
     return tx(save, function (s, b) {
       if (b.plots.length >= CONFIG.plotSlots.length) return fail('max', '밭통 자리가 다 찼어요');
@@ -14310,15 +14345,15 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       x.slot = slot; return { ok: true, item: x, swapped: o ? o.id : null };
     });
   }
-  // ---------- 가구 팔기: 만든 재료의 절반(올림)을 돌려받아요 · 수리 부품은 돌려받지 않아요 ----------
+  // ---------- 가구 팔기: 만든 식량의 절반(올림)을 돌려받아요 · 수리 부품은 돌려받지 않아요 ----------
   function sellValue(id) { var c = FURN[id] && FURN[id].cost || {}, o = {}; Object.keys(c).forEach(function (k) { if (k !== 'part') o[k] = Math.ceil(c[k] / 2); }); return o; }
   function sell(save, id, roomId, uid) {
     return tx(save, function (s, b) {
       if (!FURN[id]) return fail('id', '모르는 가구예요');
       if (uid) { var L = b.rooms[roomId] && b.rooms[roomId].items || [], i = L.map(function (o) { return o.uid; }).indexOf(uid); if (i < 0 || L[i].id !== id) return fail('id', '가구를 찾지 못했어요'); drop(L, L.splice(i, 1)[0]); }
       else { if (!(b.stock[id] > 0)) return fail('stock', '보관 중인 ' + FURN[id].name + '가 없어요'); b.stock[id] -= 1; }
-      var v = sellValue(id); Object.keys(v).forEach(function (k) { s.farm[k] = int(s.farm[k]) + v[k]; });
-      return { ok: true, gained: { farm: v }, name: FURN[id].name };
+      var v = sellValue(id); s.food = s.food || {}; Object.keys(v).forEach(function (k) { s.food[k] = int(s.food[k]) + v[k]; });   // 만든 식량의 절반(올림)을 식량으로
+      return { ok: true, gained: { food: v }, name: FURN[id].name };
     });
   }
 
@@ -14373,7 +14408,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
   function todo(save, now) { var o = floorTodo(save, now), n = 0; Object.keys(o).forEach(function (k) { n += o[k]; }); return n; }
 
-  var api = { floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
+  var api = { floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costKeys: costKeys, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
     expand: expand, craft: craft, canPlace: canPlace, place: place, move: move, transform: transform, fscale: fscale, frot: frot, support: support, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
     plotCost: plotCost, addPlot: addPlot, plotStage: plotStage, plotLeft: plotLeft, plant: plant, harvest: harvest, upgradePlot: upgradePlot,
     openTunnel: openTunnel, tunnelCost: tunnelCost, upcoming: upcoming, merge: merge, moveSlot: moveSlot, mergeable: mergeable, mergePick: mergePick, mergeBusy: mergeBusy, MERGE_KIND: { plot: 'tiers', tunnel: 'tunnels', water: 'waterTiers' }, harvestAll: harvestAll, plantAll: plantAll, mineAll: mineAll, waterAll: waterAll, sell: sell, sellValue: sellValue, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
@@ -14449,9 +14484,11 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 자원
     var f = sv.farm || {};
     var nb = $('#bs-noti'), non = noti.on(); nb.className = 'bs-noti' + (non ? ' on' : ''); nb.textContent = non ? '🔔 다 되면 알림 켬' : '🔕 알림 끔'; nb.setAttribute('aria-pressed', non ? 'true' : 'false');
-    // 채집 물품은 모두 자동으로 식량 교환 포인트(P)가 되고, 거점 비용도 포인트로 내요
-    $('#bs-res').innerHTML = '<span class="pts" id="bs-pts" title="식량 교환 포인트 (채집하면 자동 적립 · 거점 비용)"><i>P</i><b>' + (sv.points || 0) + '</b></span>' +
-      '<span title="수리 부품 (보급작전 상자)">⚙<b>' + BL.partsTotal(sv) + '</b></span>';
+    // 거점 비용은 식량 아이템(+ 일부 수리 부품)으로 내요 · 채집 물품은 자동으로 식량 교환 포인트(P)
+    var FD = ['water', 'bread', 'tuna', 'spam', 'meat'];
+    $('#bs-res').innerHTML = FD.map(function (k) { var im = window.SHOP_ART && SHOP_ART['food-' + k]; return '<span class="fd" data-food="' + k + '" title="' + esc(BL.NAMES[k]) + ' (거점 비용)">' + (im ? '<img alt="' + esc(BL.NAMES[k]) + '" src="' + im + '">' : esc(BL.NAMES[k])) + '<b>' + ((sv.food || {})[k] || 0) + '</b></span>'; }).join('') +
+      '<span title="수리 부품 (보급작전 상자)">⚙<b>' + BL.partsTotal(sv) + '</b></span>' +
+      '<span class="pts" id="bs-pts" title="식량 교환 포인트 (채집하면 자동 적립 · 상점에서 식량 구매)"><i>P</i><b>' + (sv.points || 0) + '</b></span>';
     // 단면 핫스팟 + 목록
     // 단면 그림(1671×1164 원본 기준 %) 에서 층마다 누르는 칸 · 그림은 건물 부분(CROP)만 왼쪽 판에 꽉 채워요
     var HOT = { 'f3-room': [3, 4, 88.4, 20.6], 'f1-garden': [3, 23.2, 88.4, 40], 'b1-water': [3, 43, 88.4, 60.8], 'b1-shelter': [3, 63.4, 88.4, 78.8], 'b2-mine': [3, 81.5, 88.4, 97.5] };   // 새 단면 그림(건물 + 계단만 · 1774×887) 기준 %
@@ -14577,14 +14614,12 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var key = r.lock, e = C.expand[key], need = e.need && !b.open[e.need], lk = BL.lack(sv, e.cost), poor = Object.keys(lk).length > 0;
     return '<div class="bs-lock"><b>🔒 ' + esc(e.name) + '</b><p>열면 <b>' + esc(r.floorName + ' ' + (r.openName || r.name)) + '</b>이 꾸밀 수 있는 빈 공간이 돼요 · 다른 층의 가구 · 보관품은 그대로예요</p>' +
       '<div class="bs-cost">' + costPills(sv, e.cost) + '</div>' +
-      (need ? '<small>먼저 ' + esc(C.expand[e.need].name) + '을 해요</small>' : '<button type="button" class="bs-btn main" data-expand="' + key + '"' + (poor ? ' disabled' : '') + '>증축하기</button>' + (poor ? '<small class="bad">' + esc(BL.lackMsg(sv, e.cost)) + ' · 포인트는 채집하면 쌓여요, 부품은 잔해 수색 보급 상자에서</small>' : '')) + '</div>';
+      (need ? '<small>먼저 ' + esc(C.expand[e.need].name) + '을 해요</small>' : '<button type="button" class="bs-btn main" data-expand="' + key + '"' + (poor ? ' disabled' : '') + '>증축하기</button>' + (poor ? '<small class="bad">' + esc(BL.lackMsg(sv, e.cost)) + ' · 식량은 상점(채집 포인트로 구매) · 경기에서, 부품은 잔해 수색 보급 상자에서</small>' : '')) + '</div>';
   }
-  function costPills(sv, cost) {   // 거점 비용 = 식량 교환 포인트(P) + 수리 부품
-    var ks = Object.keys(cost || {}); if (!ks.length) return '<span class="ok">무료</span>';
-    var lk = BL.lack(sv, cost), pts = BL.costPts(cost), h = '';
-    if (pts) h += '<span class="' + (lk.points ? 'bad' : 'ok') + '"><i class="pi">P</i>' + pts + 'P</span>';
-    if (cost.part) h += '<span class="' + (lk.part ? 'bad' : 'ok') + '">⚙' + esc(BL.NAMES.part) + ' ' + cost.part + '</span>';
-    return h;
+  function costPills(sv, cost) {   // 거점 비용 = 식량 아이템 + 일부 수리 부품
+    var ks = BL.costKeys(cost); if (!ks.length) return '<span class="ok">무료</span>';
+    var lk = BL.lack(sv, cost);
+    return ks.map(function (k) { var im = k !== 'part' && window.SHOP_ART && SHOP_ART['food-' + k]; return '<span class="' + (lk[k] ? 'bad' : 'ok') + '">' + (im ? '<img alt="" src="' + im + '">' : k === 'part' ? '⚙' : '') + esc(BL.NAMES[k]) + ' ' + cost[k] + '</span>'; }).join('');
   }
   // ---------- 아래 작업 줄 ----------
   function bar(sv, b, r, t, open) {
@@ -14600,7 +14635,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
         var n = b.stock[f.id], lk = Object.keys(BL.lack(sv, f.cost)).length;
         return '<div class="bs-pi' + (n ? ' has' : '') + '"><button type="button" class="bs-pick" data-place="' + f.id + '"' + (n ? '' : ' disabled') + '><img alt="" src="' + (ART['fur-' + f.id] || '') + '"><b>' + esc(f.name) + '</b><small>보관 ' + n + '</small></button>' +
           '<span class="bs-pib"><button type="button" class="bs-make" data-craft="' + f.id + '"' + (lk ? ' disabled' : '') + ' title="' + esc(BL.costText(f.cost)) + '">+ 만들기<small>' + esc(BL.costText(f.cost)) + '</small></button>' +
-          (n ? '<button type="button" class="bs-sellb" data-sell="' + f.id + '" title="' + esc(gainText(BL.sellValue(f.id))) + '">팔기<small>' + esc(gainText(BL.sellValue(f.id))) + '</small></button>' : '') + '</span></div>';
+          (n ? '<button type="button" class="bs-sellb" data-sell="' + f.id + '" title="' + esc(foodText(BL.sellValue(f.id))) + '">팔기<small>' + esc(foodText(BL.sellValue(f.id))) + '</small></button>' : '') + '</span></div>';
       }).join('') + '</div>';
     } else if (r.kind === 'garden') h += gardenBar(sv, b, t);
     else if (r.kind === 'mine') h += mineBar(sv, b, t);
@@ -14665,6 +14700,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var p = 0; k.forEach(function (x) { p += g[x] * BL.rate(x); });
     return k.map(function (x) { return BL.NAMES[x] + ' ' + g[x]; }).join(' · ') + ' → +' + p + 'P';
   }
+  function foodText(g) { var k = BL.costKeys(g); return k.length ? k.map(function (x) { return BL.NAMES[x] + ' ' + g[x]; }).join(' · ') : '받는 것 없음'; }   // 가구 팔기 = 식량 돌려받기
   function wy(w) { return C.waterTiers.filter(function (x) { return x.id === w.tier; })[0].yield; }
   // 합치기 줄: 쉬는 같은 등급이 있으면 「⬆ 나무 밭통 4개 합치기 → 콘크리트 밭통 (쉬는 것 n / 4)」 · 4개가 되면 누를 수 있어요
   function mergeRow(b, kind) {
@@ -14754,7 +14790,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (d.merge) { var mk = d.merge.split(':'); askMerge(mk[0], mk[1]); return; }
     if (d.up) { var uk = d.up.split(':'); upgrade(uk[0], uk[1]); return; }
     if (d.all) { doAll(d.all); return; }
-    if (d.sell) { var sp = d.sell.split(':'); act(null, function (s) { return BL.sell(s, sp[0], sp[1] ? st.room : null, sp[1] || null); }, function (r) { if (sp[1]) st.sel = null; say(r.name + '을(를) 팔았어요 · ' + gainText(r.gained.farm), 'ok'); }); return; }
+    if (d.sell) { var sp = d.sell.split(':'); act(null, function (s) { return BL.sell(s, sp[0], sp[1] ? st.room : null, sp[1] || null); }, function (r) { if (sp[1]) st.sel = null; say(r.name + '을(를) 팔았어요 · ' + foodText(r.gained.food) + ' 돌려받기', 'ok'); }); return; }
     if (d.tunnel) { act(null, function (s) { return BL.openTunnel(s, d.tunnel); }, function (r) { st.selTun = r.tunnel.id; say('목재 굴을 팠어요', 'ok'); }); return; }
     if (d.tun) { var dt = dbl(d.tun), tn = base().tunnels.filter(function (x) { return x.id === d.tun; })[0]; st.selTun = d.tun; st.mcand = null; var tg2 = tn && BL.tunnelStage(tn, t);
       if (dt && tg2 === 'ready') { doCollect(tn); return; } if (dt && tg2 === 'idle') { noti.ask(); act(null, function (s) { return BL.startMine(s, tn.id, t); }, function () { say('채광을 시작했어요', 'ok'); }); return; } render(); return; }   // 한 번 = 고르기 · 두 번 = 채광 시작 / 회수
@@ -14994,6 +15030,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function mini() {
     var sv = save(), b = BL.baseOf(sv), t = now(), n = BL.todo(sv, t);
     var c = document.getElementById('mm-todo-count'); if (c) c.textContent = '할 일 ' + n;
+    try { if (window.TodoDots) TodoDots.refresh(); } catch (e) { /* 무시 */ }   // 메인 [할 일] 에도 거점 할 일 포함
     var btn = document.querySelector('.mm-base-btn'); if (btn) { btn.setAttribute('aria-label', '내 거점 입장 (할 일 ' + n + ')'); var bd = btn.querySelector('.mm-btn-count'); if (bd && /^\d+$/.test(bd.textContent.trim())) { bd.textContent = n; bd.style.display = n ? '' : 'none'; } }
     // 층별 해야 할 일 숫자 (미니맵 단면 위 · 층 높이에 맞춰)
     var ft = BL.floorTodo(sv, t), inn = document.querySelector('.mm-map .mm-map-in'), Y = { 'f3-room': 12.3, 'f1-garden': 31.6, 'b1-water': 51.9, 'b1-shelter': 71.1, 'b2-mine': 89.5 }, SHORT = { 'f3-room': '3층', 'f1-garden': '텃밭', 'b1-water': '정수', 'b1-shelter': '셸터', 'b2-mine': '채광' };
@@ -15025,7 +15062,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     return true;
   }
   if (!hook()) document.addEventListener('DOMContentLoaded', hook);
-  window.BaseUI = { open: open, close: close, isOpen: isOpen, render: render,
+  window.BaseUI = { open: open, close: close, isOpen: isOpen, render: render, now: now,
     noti: noti, debug: { drag: function () { var d = st.drag; return d ? { mode: d.mode, x: d.x, y: d.y, s: d.s, r: d.r, moved: d.moved, why: d.why || null } : null; }, select: function (u) { st.sel = u; render(); }, skewed: function () { return st.skew; }, skew: function (ms) { st.skew += ms; if (isOpen()) render(); mini(); }, state: function () { return { mode: st.mode, room: st.room, deco: st.deco, sel: st.sel, selPlot: st.selPlot, selTun: st.selTun, selW: st.selW, mcand: st.mcand, base: base() }; }, local: function (x, y) { return local({ clientX: x, clientY: y }); } } };
 })();
 
