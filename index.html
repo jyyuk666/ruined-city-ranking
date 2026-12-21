@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261221-193032';</script>
+<script>window.BUILD_ID='20261221-195819';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3349,11 +3349,15 @@ html, body { background: #000; }
 .td-row .td-ic { width: 64px; height: 56px; flex: none; display: grid; place-items: center; font-size: 34px; }
 /* 거점 위쪽 식량 칩 (거점 비용) */
 .bs-res .fd img { width: 30px; height: 30px; }
-/* 잡화 총 비용: 음식마다 아래 (남는 수량) */
-.sh-sum-left b { align-items: flex-start; gap: 10px; }
-.sh-sum-left .sh-cl { display: inline-flex; flex-direction: column; align-items: center; color: inherit; font-size: inherit; font-weight: inherit; line-height: 1.05; }
+/* 모든 구매의 총 비용: 「총 비용」 한 줄 + 아래 (남은 수량) · 쓰는 것마다 아래 크게 (남는 수량) */
+.sh-sum-left { align-items: center; }
+.sh-sum-left .sh-sl { display: flex; flex-direction: column; align-items: flex-start; flex: none; white-space: nowrap; line-height: 1.1; }
+.sh-sum-left .sh-sl b { all: unset; font-size: 24px; font-weight: 900; color: #e9d6ae; white-space: nowrap; }
+.sh-sum-left .sh-sl small { display: block; font-size: 17px; font-weight: 800; color: #c9bba2; white-space: nowrap; }
+.sh-sum-left b.sh-clw { align-items: flex-start; gap: 10px; flex-wrap: wrap; justify-content: center; min-width: 0; }
+.sh-sum-left .sh-cl { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.05; }
 .sh-sum-left .sh-cl em { font-style: normal; }
-.sh-sum-left .sh-cl small { font-family: "Noto Sans KR", sans-serif; font-size: 18px; font-weight: 800; color: #e9d6ae; margin-top: 2px; }
+.sh-sum-left .sh-cl small { font-family: "Black Han Sans", "Noto Sans KR", sans-serif; font-size: 32px; font-weight: 400; color: #9dffc4; margin-top: 4px; text-shadow: 0 2px 0 #0008; }
 .sh-sum-left .sh-cl.bad small { color: #ff9a7a; }
 .sh-sum-left .sh-cl-dot { font-style: normal; align-self: flex-start; }
 
@@ -12190,8 +12194,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var why = !n ? '카드를 눌러 살 음식을 담아 주세요' : cost > save.points ? '포인트가 ' + (cost - save.points) + 'P 모자라요 (필요 ' + cost + 'P · 보유 ' + save.points + 'P)' : '';
     var R = plate('구매할 음식') + '<div class="sh-rows">' + (ks.length ? ks.map(function (k) { var f = SL.FOOD[k]; return qtyRow(k, foodImg(k), f.name, st.sel[k], C.maxQty, '개당 ' + f.price + 'P'); }).join('') : '<div class="sh-empty">왼쪽에서 음식을 골라 주세요</div>') + '</div>' +
       (ks.length ? pctBar('보유 포인트<br>비율') : '') +
-      '<div class="sh-sum"><span>총 비용</span><b class="' + (cost > save.points ? 'bad' : '') + '">' + cost + ' P</b></div>' +
-      ledger([{ sym: 'P', name: '식량 교환 포인트', have: save.points, d: -cost, unit: 'P' }].concat(ks.map(function (k) { return { img: foodImg(k), name: SL.FOOD[k].name, have: save.food[k] || 0, d: st.sel[k] || 0, unit: '개' }; }))) +
+      sumLeft([{ k: 'points', name: '', n: cost, have: save.points, unit: 'P' }]) +
       confirmBtn('구매하기', n > 0 && cost <= save.points, why, 'shop-go');
     return [L, R];
   }
@@ -12203,11 +12206,17 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
       return { id: k, c: c, t: t, can: can, img: A['icon-' + k] || '' }; }) };
   }
   function costText(cost) { return Object.keys(cost).map(function (k) { return SL.FOOD[k].name + ' ' + cost[k]; }).join(' · '); }
-  // 총 비용 음식마다 「빵 9」 아래에 「(99)」 = 사고 나서 남는 수량
-  function costLeft(cost) {
-    return Object.keys(cost).map(function (k) { var left = (save.food[k] || 0) - cost[k];
-      return '<span class="sh-cl' + (left < 0 ? ' bad' : '') + '" data-left="' + k + '"><em>' + esc(SL.FOOD[k].name + ' ' + cost[k]) + '</em><small>(' + (left < 0 ? '부족 ' + (-left) : left) + ')</small></span>'; }).join('<i class="sh-cl-dot">·</i>');
+  // 모든 구매의 총 비용 (같은 모양): 왼쪽 「총 비용」(한 줄) 아래 「(남은 수량)」 · 쓰는 것마다 「빵 9」 아래 크게 「(99)」 = 사고 나서 남는 수량
+  //  list: [{ k, name, n, have, img? }] · 쓰는 것만 · 모자라면 (부족 n) 빨간색
+  function sumLeft(list, extraCls) {
+    list = (list || []).filter(function (x) { return x && x.n > 0; });
+    var bad = list.some(function (x) { return x.have - x.n < 0; });
+    return '<div class="sh-sum sh-sum-left' + (extraCls ? ' ' + extraCls : '') + '"><span class="sh-sl"><b>총 비용</b><small>(남은 수량)</small></span><b class="sh-clw' + (bad ? ' bad' : '') + '">' +
+      (list.length ? list.map(function (x) { var left = x.have - x.n;
+        return '<span class="sh-cl' + (left < 0 ? ' bad' : '') + '" data-left="' + esc(x.k) + '"><em>' + esc(x.name + (x.name ? ' ' : '') + x.n + (x.unit || '')) + '</em><small>(' + (left < 0 ? '부족 ' + (-left) : left + (x.unit || '')) + ')</small></span>'; }).join('<i class="sh-cl-dot">·</i>') : '-') + '</b></div>';
   }
+  function foodList(cost) { return Object.keys(cost || {}).sort(function (a, b) { return SL.FOOD[b].price - SL.FOOD[a].price; }).map(function (k) { return { k: k, name: SL.FOOD[k].name, n: cost[k], have: save.food[k] || 0 }; }); }
+  function costLeft(cost) { return sumLeft(foodList(cost)); }
   function viewGoods() {
     var G = goodsInfo(); if (!G) return ['<div class="sh-empty">잡화를 불러오지 못했어요</div>', ''];
     var by = {}; G.list.forEach(function (g) { by[g.id] = g; });
@@ -12221,7 +12230,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var R = plate('구매할 도구') + '<div class="sh-rows">' + (ks.length ? ks.map(function (k) { var g = by[k]; return qtyRow(k, g.img, g.c.name, st.sel[k], G.SPL.CONFIG.maxTools - g.t.own, '개당 ' + costText(g.c.food) + ' · 보유 ' + g.t.own + '개 · 지금 음식으로 ' + g.can + '개까지'); }).join('')
         : '<div class="sh-empty">왼쪽에서 도구를 골라 주세요<br><small>여러 개 사 두면 고장 날 때 예비로 바로 바꿔 써요</small></div>') + '</div>' +
       // 장부 표는 빼고, 총 비용의 음식마다 아래에 (남는 수량) 만 · 모자라면 (부족 n)
-      '<div class="sh-sum sh-sum-left"><span>총 비용</span><b class="' + (poor ? 'bad' : '') + '">' + (n ? costLeft(cost) : '-') + '</b></div>' +
+      sumLeft(n ? foodList(cost) : []) +
       confirmBtn('음식으로 구매하기', n > 0 && !poor, why, 'shop-go');
     return [L, R];
   }
@@ -12262,7 +12271,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var ks = Object.keys(st.sel), got = SL.previewRP(st.sel), n = sum(st.sel), r0 = SL.rankOf(save.rp), r1 = SL.rankOf(save.rp + got);
     var R = plate('교환할 음식') + '<div class="sh-rows">' + (ks.length ? ks.map(function (k) { var f = SL.FOOD[k]; return qtyRow(k, foodImg(k), f.name, st.sel[k], save.food[k], '보유 ' + save.food[k] + ' · 개당 ' + f.rp + 'RP'); }).join('') : '<div class="sh-empty">왼쪽 카드를 눌러 교환할 음식을 담아 주세요</div>') + '</div>' +
       pctBar() + '<div class="sh-sum"><span>획득 예정</span><b id="shop-preview">+' + got + ' RP</b></div>' +
-      ledger(ks.map(function (k) { return { img: foodImg(k), name: SL.FOOD[k].name, have: save.food[k] || 0, d: -(st.sel[k] || 0), unit: '개' }; }).concat([{ sym: 'RP', name: '랭킹 포인트', have: save.rp, d: got, unit: '' }])) +
+      sumLeft(foodList(st.sel)) +
       '<div class="sh-after">순위 ' + r0 + '위 → ' + r1 + '위</div>' +
       confirmBtn('랭킹 포인트로 교환', n > 0, !ks.length ? '' : !n ? '수량을 1개 이상 정해 주세요' : '', 'shop-go');
     return [L, R];
@@ -12307,8 +12316,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
       '<div class="sh-eq">' + eq.join('<em>+</em>') + '</div>' +
       '<div class="sh-eq2"><em>=</em><div class="sh-res"><img src="' + fixedArt(j.id, 'C') + '" alt=""><div><b>' + esc(SL.junkName(j.id, 'C')) + '</b><small>부품 4가지를 모으면 셸터에서 조립 · 값어치 ' + (j.value || 0) + '</small></div></div></div>' +
       '<div class="sh-have sh-have-s">가진 부품 ' + pr.have + '/4 · 구매 선택 ' + here + '/4' + (other ? ' (다른 물건 부품 ' + other + '개)' : '') + ' <button type="button" class="sh-set" id="shop-part-set">빠진 부품 모두 담기</button></div>' +
-      '<div class="sh-sum sh-fsum"><span>총 식량</span><b class="sh-fcs' + (short ? ' bad' : '') + '">' + (picked.length ? esc(Object.keys(cost).map(function (k) { return SL.FOOD[k].name + ' ' + cost[k]; }).join(' · ')) : '-') + '</b></div>' +
-      (picked.length ? ledger(foodRows(cost, -1), 'shop-part-cost') : '') +
+      sumLeft(picked.length ? foodList(cost) : [], 'sh-fsum') +
       confirmBtn(picked.length ? '부품 ' + total + '개 식량으로 구매' : '부품 구매하기', picked.length > 0 && !short, !picked.length ? '왼쪽에서 살 부품의 담기를 눌러 주세요' : short ? Object.keys(lack).map(function (k) { return SL.FOOD[k].name + ' ' + lack[k] + '개'; }).join(', ') + ' 모자라요' : '', 'shop-go');
     return [L, R];
   }
