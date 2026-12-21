@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261221-044736';</script>
+<script>window.BUILD_ID='20261221-120917';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3339,6 +3339,9 @@ html, body { background: #000; }
 #bs-screen.fmove .bs-plot:not(.bs-lift), #bs-screen.fmove .bs-tun:not(.bs-lift), #bs-screen.fmove .bs-water:not(.bs-lift) { opacity: .7; }
 .bs-slotmark { position: absolute; border: 2px dashed rgba(255,255,255,.35); border-radius: 12px; pointer-events: none; }
 .bs-slotmark.on { border-color: #6fe39a; background: rgba(111,227,154,.15); }
+/* 아래 버튼 줄은 손가락으로 직접 옆으로 밀어요 (base.js barDrag) — 브라우저 스크롤과 다투지 않게 */
+#bs-screen #bs-bar { touch-action: none; }
+#bs-bar img { -webkit-user-drag: none; user-select: none; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -8973,7 +8976,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     width: 0.105,       // 획 굵기 = 전투 영역 짧은 변 × 0.105
     startR: 0.14,       // 시작점 크기: 짧은 변 × 0.14 (최소 44px) 안에서 눌러야 시작해요
     haptic: true,       // 선을 그을 때 진동 (안드로이드 · 앱: 그어 나가는 동안 톡톡 · 아이폰 웹: 누를 때 · 뗄 때만)
-    tickPx: 34,         // 이만큼 그을 때마다 톡
+    tickPx: 40,         // 이만큼 그을 때마다 톡
     sfxVol: 0.9,          // 선 긋는 효과음 크기
     storageKey: 'comboFighter.flame.v1'
   };
@@ -9083,9 +9086,12 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     if (!CONFIG.haptic) return;
     st.hap[kind]++;
     try {
-      var C = window.Capacitor, H = C && C.isNativePlatform && C.isNativePlatform() && C.Plugins && C.Plugins.Haptics;
-      if (H) { st.hap.via = 'app'; if (kind !== 'stop') H.impact({ style: kind === 'fire' ? 'HEAVY' : kind === 'ignite' ? 'MEDIUM' : 'LIGHT' }); return; }
-      if (navigator.vibrate) { st.hap.via = 'vibrate'; navigator.vibrate(kind === 'stop' ? 0 : kind === 'fire' ? [35, 40, 60] : kind === 'ignite' ? 30 : 9); return; }
+      // 안드로이드(브라우저 · 앱 모두)는 기기 진동을 먼저 — 앱에 진동 플러그인이 아직 없으면 플러그인 부르기는 소리 없이 실패해요
+      //  톡톡은 16ms (9ms 는 안드로이드 진동기가 못 느끼는 길이였어요)
+      var C = window.Capacitor, native = C && C.isNativePlatform && C.isNativePlatform(), H = native && C.Plugins && C.Plugins.Haptics;
+      var andr = /Android/i.test(navigator.userAgent), pat = kind === 'stop' ? 0 : kind === 'fire' ? [45, 40, 80] : kind === 'ignite' ? 40 : 16;
+      if (navigator.vibrate && (andr || !H)) { st.hap.via = 'vibrate'; var okv = navigator.vibrate(pat); if (okv || andr) return; }
+      if (H && kind !== 'stop') { st.hap.via = 'app'; try { var pr = H.impact({ style: kind === 'fire' ? 'HEAVY' : kind === 'ignite' ? 'MEDIUM' : 'LIGHT' }); if (pr && pr.catch) pr.catch(function () { if (navigator.vibrate) navigator.vibrate(pat); }); } catch (x2) { if (navigator.vibrate) navigator.vibrate(pat); } return; }
       if ((kind === 'ignite' || kind === 'fire') && /iP(hone|ad|od)|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document) { st.hap.via = 'ios-switch'; iosTap(); }
     } catch (x) { /* 진동 없는 기기는 무시 */ }
   }
@@ -14412,6 +14418,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var lay = $('#bs-layer');
     lay.addEventListener('pointerdown', onDown);
     lay.addEventListener('wheel', onWheel, { passive: false });
+    barDrag($('#bs-bar'));
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointermove', facMove, { passive: false });
     window.addEventListener('pointerup', facUp); window.addEventListener('pointercancel', facUp);
@@ -14581,7 +14588,9 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       }).join('') + '</div>';
     } else if (r.kind === 'garden') h += gardenBar(sv, b, t);
     else if (r.kind === 'mine') h += mineBar(sv, b, t);
-    var same = B._room === st.room + st.deco, kl = same ? B.scrollLeft : 0, kt = same ? B.scrollTop : 0; B.innerHTML = h; B.scrollLeft = kl; B.scrollTop = kt; B._room = st.room + st.deco;   // 1초마다 다시 그려도 스크롤 위치 그대로
+    var same = B._room === st.room + st.deco;
+    if (same && B._h === h) return;   // 내용이 같으면 그대로 둬요 — 1초마다 갈아 끼우면 안드로이드에서 옆으로 밀던 손가락(스크롤)이 끊겨요
+    var kl = same ? B.scrollLeft : 0, kt = same ? B.scrollTop : 0; B.innerHTML = h; B._h = h; B.scrollLeft = kl; B.scrollTop = kt; B._room = st.room + st.deco;   // 다시 그려도 스크롤 위치 그대로
   }
   // ---------- 모두 하기 ----------
   function doAll(what) {
@@ -14814,6 +14823,27 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   })();
   function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (e) { /* 무시 */ } }
   // ---------- 끌어서 옮기기 (꾸미기 모드 · 터치 · 마우스 · 돌린 휴대폰 화면도) ----------
+  // 아래 버튼 줄(꾸미기 가구 목록 등) 옆으로 밀기: 브라우저 스크롤 대신 손가락 · 마우스로 직접 (안드로이드에서 옆으로 안 넘어가던 문제)
+  //  세로로 돌린 화면에서도 같은 방향 · 6px 넘게 밀면 그 손가락의 톡(버튼 누르기)은 무시 · PC 휠도 옆으로
+  function barDrag(B) {
+    var d = null;
+    B.addEventListener('pointerdown', function (e) {
+      if (B.scrollWidth <= B.clientWidth + 2 || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      var sr = stage.getBoundingClientRect(); d = { id: e.pointerId, x: e.clientX, y: e.clientY, sl: B.scrollLeft, rot: sr.height > sr.width, moved: false };
+    });
+    window.addEventListener('pointermove', function (e) {
+      if (!d || e.pointerId !== d.id) return;
+      var r = B.getBoundingClientRect(), long = d.rot ? r.height : r.width, k = B.clientWidth / Math.max(1, long);
+      var dx = d.rot ? (e.clientY - d.y) : (e.clientX - d.x);
+      if (!d.moved && Math.abs(dx) > 6) { d.moved = true; try { B.setPointerCapture(e.pointerId); } catch (x) { /* 무시 */ } }
+      if (d.moved) { B.scrollLeft = d.sl - dx * k; e.preventDefault(); }
+    }, { passive: false });
+    var end = function (e) { if (!d || (e && e.pointerId !== d.id)) return; if (d.moved) B._dragAt = Date.now(); d = null; };
+    window.addEventListener('pointerup', end); window.addEventListener('pointercancel', end);
+    B.addEventListener('click', function (e) { if (B._dragAt && Date.now() - B._dragAt < 350) { e.stopPropagation(); e.preventDefault(); B._dragAt = 0; } }, true);   // 민 뒤 따라오는 톡은 무시
+    B.addEventListener('dragstart', function (e) { e.preventDefault(); });   // 그림을 끌어 옮기는 브라우저 기본 동작이 밀기를 끊지 않게
+    B.addEventListener('wheel', function (e) { if (B.scrollWidth > B.clientWidth + 2 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) { B.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
+  }
   function local(ev) {   // 화면 좌표 → 공간 좌표(1000 × 562)
     var v = $('#bs-space').getBoundingClientRect(), sr = stage.getBoundingClientRect(), rot = sr.height > sr.width;
     var fx = rot ? (ev.clientY - v.top) / v.height : (ev.clientX - v.left) / v.width, fy = rot ? (v.right - ev.clientX) / v.width : (ev.clientY - v.top) / v.height;
