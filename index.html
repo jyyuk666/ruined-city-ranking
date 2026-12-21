@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261221-200410';</script>
+<script>window.BUILD_ID='20261221-231734';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3360,6 +3360,31 @@ html, body { background: #000; }
 .sh-sum-left .sh-cl small { font-family: "Black Han Sans", "Noto Sans KR", sans-serif; font-size: 22px; font-weight: 400; color: #9dffc4; margin-top: 2px; text-shadow: 0 2px 0 #0008; }
 .sh-sum-left .sh-cl.bad small { color: #ff9a7a; }
 .sh-sum-left .sh-cl-dot { font-style: normal; align-self: flex-start; }
+/* 부품 구매: 큰 세로 카드 (그림 · 이름 · 개당 식량 크게 · [담기] 버튼) */
+#mm-shop .sh-plist { gap: 12px; }
+#mm-shop .sh-pgrp { grid-template-columns: 110px repeat(4, 1fr); gap: 10px; }
+#mm-shop .sh-pgl b { font-size: 22px; } #mm-shop .sh-pgl small { font-size: 14px; font-weight: 800; }
+#mm-shop .sh-pc { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 8px 10px; text-align: center; }
+#mm-shop .sh-pc .sh-ptop { align-self: stretch; display: flex; justify-content: space-between; align-items: center; gap: 4px; min-height: 22px; }
+#mm-shop .sh-pc .sh-pown { position: static; font-size: 14px; padding: 1px 9px; }
+#mm-shop .sh-pc .sh-pown.zero { background: #8a7a60; color: #f3e6c8; }
+#mm-shop .sh-pc .sh-prar { font-size: 14px; font-weight: 900; color: #6d4a22; white-space: nowrap; }
+#mm-shop .sh-pc.r3 .sh-prar { color: #2a5fb0; } #mm-shop .sh-pc.r4 .sh-prar { color: #8a2ab0; }
+#mm-shop .sh-pc img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 3px 3px #0004); }
+#mm-shop .sh-pc b { font-size: 20px; line-height: 1.15; -webkit-line-clamp: 1; white-space: nowrap; max-width: 100%; text-overflow: ellipsis; display: block; }
+#mm-shop .sh-pc .sh-pp { padding: 2px 8px; display: flex; align-items: center; justify-content: center; gap: 6px; background: #f3e2bc; border-radius: 10px; }
+#mm-shop .sh-pc .sh-pp > small { font-size: 13px; font-weight: 800; color: #6d4a22; }
+#mm-shop .sh-pc .sh-pp em { display: inline-flex; gap: 8px; font-size: 22px; font-weight: 900; color: #a0400a; }
+#mm-shop .sh-pc .sh-pp .sh-fc { display: inline-flex; align-items: center; gap: 1px; }
+#mm-shop .sh-pc .sh-pp .sh-fc img { width: 30px; height: 30px; filter: none; }
+#mm-shop .sh-pc .sh-padd { position: static; align-self: stretch; margin-top: 2px; font-size: 18px; padding: 4px 0; border-radius: 10px; text-align: center; }
+#mm-shop .sh-pc .sh-padd.in { background: #2f7a3a; }
+#mm-shop .sh-pq .sh-q { width: 40px; height: 36px; font-size: 22px; }
+#mm-shop .sh-pq .sh-qin { width: 56px; height: 36px; font-size: 20px; }
+#mm-shop .sh-pc .sh-pp { flex-direction: column; gap: 0; padding: 2px 6px 4px; align-self: stretch; }
+#mm-shop .sh-pc .sh-pp em { flex-wrap: nowrap; gap: 6px; font-size: 21px; white-space: nowrap; }
+#mm-shop .sh-pc .sh-pp .sh-fc img { width: 26px; height: 26px; }
+#mm-shop .sh-pc .sh-padd { margin-top: auto; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -12298,8 +12323,10 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
           var p = SL.PART[pid], on = !!st.partSel[pid], own = (save.parts && save.parts[pid]) || 0;
           var q = st.partSel[pid] || 0;
           return '<div class="sh-pcw' + (on ? ' on' : '') + '"><button type="button" class="sh-pc r' + p.rarity + (on ? ' on' : '') + '" data-part="' + esc(pid) + '" aria-pressed="' + on + '" aria-label="' + esc(shortName(j.name) + '용 ' + p.name + ', ' + p.rarityName + ', 개당 ' + foodText(p.cost) + (own ? ', 보유 ' + own + '개' : '') + (on ? ', ' + q + '개 담김 · 누르면 빼기' : ', 누르면 담기')) + '">' +
-            '<img src="' + partArt(pid) + '" alt=""><b>' + esc(p.name) + '</b><span class="sh-pt"><i>' + esc(shortName(j.name)) + '용</i><small>' + esc(p.rarityName) + '</small></span><span class="sh-pp"><em>' + foodCost(p.cost) + '</em></span>' +
-            (own ? '<span class="sh-pown">보유 ' + own + '</span>' : '') + (on ? '' : '<span class="sh-padd">담기</span>') + '</button>' +
+            // 세로 카드: 위 (보유 · 희귀도) → 큰 그림 → 이름 → 개당 식량(그림 + 수) → [담기]
+            '<span class="sh-ptop"><span class="sh-pown' + (own ? '' : ' zero') + '">보유 ' + own + '</span><small class="sh-prar">' + esc(p.rarityName) + '</small></span>' +
+            '<img src="' + partArt(pid) + '" alt=""><b>' + esc(p.name) + '</b><span class="sh-pp"><small>개당</small><em>' + foodCost(p.cost) + '</em></span>' +
+            (on ? '<span class="sh-padd in">담음 ✓</span>' : '<span class="sh-padd">담기</span>') + '</button>' +
             (on ? partQty(pid, p.name, q) : '') + '</div>';
         }).join('') + '</div>';
     }).join('') + '</div>';
