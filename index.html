@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261223-184858';</script>
+<script>window.BUILD_ID='20261223-195442';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3519,6 +3519,21 @@ html, body { background: #000; }
 @media (max-height: 520px) { .bs-lk-row i { width: 24px; height: 24px; } .bs-lk-row i img { width: 27px; height: 27px; } .bs-locks b { font-size: 14px; } .bs-locks em { font-size: 13px; } }
 #bs-screen .bs-over .bs-lk-row i img { position: static; display: block; width: 34px; height: 34px; left: auto; top: auto; object-fit: contain; }
 @media (max-height: 520px) { #bs-screen .bs-over .bs-lk-row i img { width: 27px; height: 27px; } }
+/* 배치도 자물쇠 현황 더 크게 */
+#bs-screen .bs-locks { gap: 10px; padding: 5px 12px; border-width: 3px; border-radius: 14px; }
+#bs-screen .bs-lk-row { gap: 4px; }
+#bs-screen .bs-lk-row i { width: 46px; height: 46px; border-radius: 9px; }
+#bs-screen .bs-over .bs-lk-row i img { width: 52px; height: 52px; }
+#bs-screen .bs-locks b { font-size: 22px; } #bs-screen .bs-locks em { font-size: 18px; }
+@media (max-height: 520px) {
+  #bs-screen .bs-locks { gap: 6px; padding: 3px 8px; }
+  #bs-screen .bs-lk-row { gap: 3px; }
+  #bs-screen .bs-lk-row i { width: 36px; height: 36px; }
+  #bs-screen .bs-over .bs-lk-row i img { width: 41px; height: 41px; }
+  #bs-screen .bs-locks b { font-size: 17px; } #bs-screen .bs-locks em { font-size: 14px; }
+}
+#bs-screen .bs-lk-row i { width: 54px; height: 54px; } #bs-screen .bs-over .bs-lk-row i img { width: 62px; height: 62px; } #bs-screen .bs-locks b { font-size: 26px; }
+@media (max-height: 520px) { #bs-screen .bs-lk-row i { width: 44px; height: 44px; } #bs-screen .bs-over .bs-lk-row i img { width: 50px; height: 50px; } #bs-screen .bs-locks b { font-size: 20px; } #bs-screen .bs-locks { padding: 2px 8px; } }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
