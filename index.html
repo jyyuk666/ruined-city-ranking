@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261223-200141';</script>
+<script>window.BUILD_ID='20261223-221153';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3543,6 +3543,16 @@ html, body { background: #000; }
 @media (max-height: 520px) { .rd-lockbtn { top: 100px; left: 14px; bottom: auto; height: 38px; font-size: 15px; padding: 0 12px; } }
 @media (max-height: 520px) { .rd-lockbtn { top: 82px; height: 34px; font-size: 14px; } }
 @media (max-height: 520px) { .rd-lockbtn { top: 146px; height: 40px; font-size: 16px; left: 26px; } }
+/* 열쇠를 1개씩: 진행 막대 · 넣을 열쇠 줄 */
+.rd-prog { position: relative; z-index: 4; display: flex; align-items: center; gap: 12px; background: rgba(0,0,0,.6); padding: 6px 14px; border-radius: 12px; }
+.rd-pbar { width: 180px; height: 16px; border-radius: 999px; background: #3a2a18; border: 2px solid #7a5530; overflow: hidden; } .rd-pbar i { display: block; height: 100%; background: linear-gradient(90deg, #3ec08e, #9dffc4); transition: width .35s; }
+#rd-ptxt { font-size: 18px; font-weight: 900; color: #9dffc4; white-space: nowrap; }
+.rd-pkeys { display: flex; gap: 2px; } .rd-pk { width: 34px; height: 34px; opacity: .9; } .rd-pk.cur { filter: drop-shadow(0 0 6px #ffd75e); transform: scale(1.15); } .rd-pk.ok { opacity: .25; } .rd-pk.bad { opacity: .25; filter: grayscale(1); }
+.rd-keyimg.done, .rd-keyimg.gone { opacity: 0; transition: opacity .35s .15s; } .rd-keyimg.broke { transition: none; }
+.rd-stop { position: relative; z-index: 4; height: 38px; font-size: 15px; }
+.rd-anim { flex-direction: column-reverse; }
+@media (max-height: 520px) { .rd-prog { padding: 3px 10px; gap: 8px; } .rd-pbar { width: 120px; height: 12px; } #rd-ptxt { font-size: 14px; } .rd-pk { width: 24px; height: 24px; } .rd-stop { height: 30px; font-size: 13px; } .rd-anim { gap: 6px; } }
+.rd-anim { flex-direction: column; } .rd-anim .rd-anote { order: 1; } .rd-anim .rd-prog { order: 2; } .rd-anim .rd-stage { order: 3; margin-top: 0; } .rd-anim .rd-stop { order: 4; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -15419,13 +15429,14 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   'use strict';
   var MIN = 60000;
   var CONFIG = {
-    attackerDaily: 3,            // 공격자: 하루 잠입 세션 시작 횟수 (조정 가능)
+    attackerDaily: 10,           // 공격자: 하루 잠입 세션 시작 횟수 (조정 가능)
     defenderDaily: 1,            // 방어자: 하루 실제 도난 최대 횟수 (전체 층 · 전체 공격자 합산 · 고정)
     slotsPerFloor: 6,            // 층마다 자물쇠를 다는 지정 칸
     maxLocked: 4,                // 층마다 지금 잠긴 칸 최대
     protectMs: 10 * MIN,         // 생산 완료 뒤 보호 시간 (이 시간이 지나야 미수거분을 훔칠 수 있어요)
     sessionMs: 10 * MIN,         // 잠입 세션 만료 (만료되면 남은 열쇠 예약을 풀어요)
-    animMs: 800,                 // 개방 연출 최소 시간 (0.7 ~ 1초) · 서버 결과는 이 시간이 지난 뒤 확정
+    animMs: 800,                 // 열쇠 1개 연출 최소 시간 (0.7 ~ 1초) · 서버 결과는 이 시간이 지난 뒤 확정
+    //  자물쇠 하나 = 열쇠를 1개씩 차례로 넣어요 · 열쇠마다 따로 파손 추첨 · 안 부러진 열쇠의 강도가 요구 강도에 닿으면 열림
     stealRatio: [0.2, 0.3, 0.4, 0.5, 0.5],   // 방어자 랭킹 등급(브론즈 · 실버 · 골드 · 다이아 · 전설)별 채집품 도난 비율
     stealRatioMax: 0.5,          // 언제나 최대 50%
     maxProduce: 1,               // 한 번 확정에 채집 생산 건 1건
@@ -15490,7 +15501,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     function ratioOf(save) { var g = CONFIG.stealRatio; return Math.min(CONFIG.stealRatioMax, g[Math.min(g.length - 1, grade(save))]); }
     function dayCount(st, kind, uid, t) { return int(st.daily[kstDay(t) + ':' + kind + ':' + uid]); }
     function dayAdd(st, kind, uid, t) { var k = kstDay(t) + ':' + kind + ':' + uid; st.daily[k] = int(st.daily[k]) + 1; }
-    function reserved(st, uid, keyId) { var n = 0; Object.keys(st.sessions).forEach(function (k) { var x = st.sessions[k]; if (x.atk === uid && x.attempt && x.attempt.key === keyId) n += x.attempt.n; }); return n; }
+    function reserved(st, uid, keyId) { var n = 0; Object.keys(st.sessions).forEach(function (k) { var x = st.sessions[k]; if (x.atk === uid && x.attempt && x.attempt.cur && x.attempt.key === keyId) n += 1; }); return n; }   // 지금 넣고 있는 열쇠 1개
     function floors(save) { var b = BL.baseOf(save); return BL.roomsOf(b).filter(function (r) { return r.kind !== 'site' && BL.roomOpen(b, r.id, now()); }); }
     // 한 요청 = 한 거래: 바뀐 저장과 상태를 끝에 한꺼번에 써요 (중간에 실패하면 아무것도 안 바뀌어요) · idem 키가 같으면 처음 결과를 그대로
     function run(idemKey, fn) {
@@ -15548,7 +15559,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       });
       var me = viewer ? io.get(viewer) : null;
       return { ok: true, def: def, name: io.name(def), grade: grade(sv), ratio: ratioOf(sv), robbedToday: dayCount(st, 'def', def, t) >= CONFIG.defenderDaily, floors: fl,
-        sessions: live.map(function (x) { return { sid: x.sid, atk: x.atk, name: io.name(x.atk), room: x.room || null, attempt: x.attempt ? { room: x.attempt.room, slot: x.attempt.slot, key: x.attempt.key, n: x.attempt.n } : null }; }),
+        sessions: live.map(function (x) { return { sid: x.sid, atk: x.atk, name: io.name(x.atk), room: x.room || null, attempt: x.attempt ? { room: x.attempt.room, slot: x.attempt.slot, key: x.attempt.key, n: x.attempt.n, k: x.attempt.k, prog: x.attempt.prog, lockNeed: LOCK[x.attempt.lock].need, active: !!x.attempt.cur } : null }; }),
         mine: me ? { keys: inv(clone(me)).keys, locks: inv(clone(me)).locks, left: Math.max(0, CONFIG.attackerDaily - dayCount(st, 'atk', viewer, t)) } : null };
     }
     // 훔칠 수 있는 것 (그 층): 생산 건 (완료 + 10분 · 미수거 × 비율 내림 > 0) · 배치된 이동형 가구
@@ -15561,7 +15572,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       ((b.rooms[room] || {}).items || []).forEach(function (it) { var f = BL.FURN[it.id]; if (f && f.steal) o.push({ type: 'furn', uid: it.uid, id: it.id, name: f.name, amount: 1, can: true }); });
       return o;
     }
-    // 개방 시작: 열쇠 예약 · 한 번에 한 칸만
+    // 개방 시작: 한 칸 · 열쇠 한 종류 · 첫 열쇠 1개를 넣어요 (예약) · 필요 개수만큼 갖고 있어야 시작
+    //  attempt = { aid, room, slot, ver, lock, key, need(필요 개수) · prog(지금까지 들어간 강도) · used(쓴 열쇠) · broke(부러진 수) · k(몇 번째 열쇠) · cur(지금 넣는 열쇠 { ready }) }
     function startOpen(sid, room, slot, keyId, idem) {
       return run(idem && 'open:' + sid + ':' + idem, function (tx) {
         var st = tx.st, x = sessOf(st, sid); if (!x) return fail('session', '잠입 시간이 끝났어요 · 다시 들어와요');
@@ -15572,26 +15584,49 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
         var n = need(s0.lock, keyId), me = tx.get(x.atk), have = inv(me).keys[keyId] - reserved(st, x.atk, keyId);
         if (have < n) return fail('keys', KEY[keyId].name + ' ' + n + '개가 필요해요 (지금 ' + Math.max(0, have) + '개)', { need: n });
         var t = now(); x.room = room; st.seq++;
-        x.attempt = { aid: 'a' + st.seq, room: room, slot: slot, ver: s0.ver, lock: s0.lock, key: keyId, n: n, start: t, ready: t + CONFIG.animMs };
-        tx.events.push({ type: 'attempt', def: x.def, room: room, slot: slot, sid: sid, key: keyId, n: n });
-        return { ok: true, aid: x.attempt.aid, need: n, breakRate: KEY[keyId].breakRate, ready: x.attempt.ready };
+        x.attempt = { aid: 'a' + st.seq, room: room, slot: slot, ver: s0.ver, lock: s0.lock, key: keyId, n: n, prog: 0, used: 0, broke: 0, k: 1, cur: { ready: t + CONFIG.animMs } };
+        tx.events.push({ type: 'attempt', def: x.def, room: room, slot: slot, sid: sid, key: keyId, n: n, k: 1 });
+        return { ok: true, aid: x.attempt.aid, need: n, k: 1, str: KEY[keyId].str, lockNeed: LOCK[s0.lock].need, breakRate: KEY[keyId].breakRate, ready: x.attempt.cur.ready };
       });
     }
-    // 개방 결과 확정: 칸 버전이 그대로면 추첨 (파손 → 잠긴 채 · 열쇠 소모 / 성공 → 열림 · 열쇠 소모) · 방어자가 먼저 바꿨으면 취소 (예약 돌려줘요)
-    function resolve(sid, aid) {
-      return run('resolve:' + sid + ':' + aid, function (tx) {
+    // 다음 열쇠 넣기 (앞 열쇠 결과가 나온 뒤) · 열쇠가 없으면 시도 끝 (들어간 강도는 사라져요)
+    function nextKey(sid, aid) {
+      return run(null, function (tx) {
+        var st = tx.st, x = sessOf(st, sid); if (!x || !x.attempt || x.attempt.aid !== aid) return { ok: true, result: 'cancel', msg: '시도가 끝났어요' };
+        var a = x.attempt; if (a.cur) return { ok: true, result: 'busy', k: a.k, ready: a.cur.ready };
+        var me = tx.get(x.atk); if (inv(me).keys[a.key] - reserved(st, x.atk, a.key) < 1) { x.attempt = null; tx.events.push({ type: 'giveup', def: x.def, room: a.room, slot: a.slot, sid: sid }); return { ok: true, result: 'nokeys', msg: KEY[a.key].name + '가 다 떨어졌어요 · 자물쇠는 그대로 잠겨 있어요' }; }
+        a.k++; a.cur = { ready: now() + CONFIG.animMs };
+        tx.events.push({ type: 'attempt', def: x.def, room: a.room, slot: a.slot, sid: sid, key: a.key, n: a.n, k: a.k });
+        return { ok: true, result: 'next', k: a.k, ready: a.cur.ready };
+      });
+    }
+    // 그만 열기 (지금 넣는 열쇠가 없을 때만 · 들어간 강도는 사라져요)
+    function stopOpen(sid, aid) {
+      return run(null, function (tx) { var x = tx.st.sessions[sid]; if (x && x.attempt && x.attempt.aid === aid && !x.attempt.cur) { var a = x.attempt; x.attempt = null; tx.events.push({ type: 'giveup', def: x.def, room: a.room, slot: a.slot, sid: sid }); } return { ok: true }; });
+    }
+    // 지금 넣은 열쇠 1개의 결과: 칸 버전이 그대로면 그 열쇠만 추첨 (부러짐 → 그 열쇠 소모 · 강도 안 더함 / 성공 → 소모 · 강도 더함 → 요구 강도에 닿으면 열림)
+    //  방어자가 먼저 바꿨으면 그 열쇠는 돌려받고 시도 취소 (앞에서 쓴 열쇠는 이미 쓴 거예요)
+    function resolve(sid, aid, k) {
+      var pre = S().sessions[sid], kk = k || (pre && pre.attempt && pre.attempt.aid === aid ? pre.attempt.k : 0);
+      return run('resolve:' + sid + ':' + aid + ':' + kk, function (tx) {
         var st = tx.st, x = st.sessions[sid];
         var past = (st.done || {})[aid]; if (past) return clone(past);
-        if (!x || !x.attempt || x.attempt.aid !== aid) return { ok: true, result: 'cancel', msg: '방어자가 자물쇠를 바꿔서 시도가 취소됐어요 · 열쇠는 돌려받았어요' };
-        var a = x.attempt, t = now(); if (t < a.ready) return { ok: true, result: 'wait', wait: a.ready - t };
+        if (!x || !x.attempt || x.attempt.aid !== aid) return { ok: true, result: 'cancel', msg: '방어자가 자물쇠를 바꿔서 시도가 취소됐어요 · 넣던 열쇠는 돌려받았어요' };
+        var a = x.attempt, t = now(); if (!a.cur) return { ok: true, result: 'idle', k: a.k, prog: a.prog };
+        if (t < a.cur.ready) return { ok: true, result: 'wait', wait: a.cur.ready - t };
         var dv = tx.get(x.def), L = slotsOf(dv, a.room), s0 = L[a.slot];
-        if (!s0 || s0.ver !== a.ver || s0.lock !== a.lock || s0.open) { x.attempt = null; return { ok: true, result: 'cancel', msg: '자물쇠가 바뀌어서 시도가 취소됐어요 · 열쇠는 돌려받았어요' }; }
-        var me = tx.get(x.atk); inv(me).keys[a.key] -= a.n; tx.touch(x.atk);   // 예약분 소모
-        var broke = rand() < KEY[a.key].breakRate, res;
-        if (broke) res = { ok: true, result: 'broken', key: a.key, lock: a.lock, n: a.n, room: a.room, slot: a.slot, msg: KEY[a.key].name + ' ' + a.n + '개가 부러졌어요 · 자물쇠는 그대로 잠겨 있어요' };
-        else { s0.open = true; s0.ver++; tx.touch(x.def); res = { ok: true, result: 'opened', key: a.key, lock: a.lock, n: a.n, room: a.room, slot: a.slot, ver: s0.ver, msg: LOCK[a.lock].name + '를 열었어요' }; }
-        x.attempt = null; x.exp = Math.max(x.exp, t + 2 * MIN);
-        tx.events.push({ type: res.result, def: x.def, room: a.room, slot: a.slot, sid: sid, ver: s0.ver });
+        if (!s0 || s0.ver !== a.ver || s0.lock !== a.lock || s0.open) { x.attempt = null; return { ok: true, result: 'cancel', msg: '자물쇠가 바뀌어서 시도가 취소됐어요 · 넣던 열쇠는 돌려받았어요' }; }
+        var me = tx.get(x.atk); inv(me).keys[a.key] -= 1; tx.touch(x.atk); a.used++; a.cur = null;   // 이 열쇠 1개 소모
+        var K = KEY[a.key], L0 = LOCK[a.lock], broke = rand() < K.breakRate, res, base = { ok: true, key: a.key, lock: a.lock, room: a.room, slot: a.slot, k: a.k, used: a.used };
+        if (broke) { a.broke++; base.result = 'broken'; base.prog = a.prog; base.lockNeed = L0.need; base.left = Math.ceil((L0.need - a.prog) / K.str); base.msg = a.k + '번째 ' + K.name + '가 부러졌어요 · 자물쇠는 그대로 (' + a.prog + ' / ' + L0.need + ')'; res = base; }
+        else {
+          a.prog += K.str; base.prog = Math.min(a.prog, L0.need); base.lockNeed = L0.need;
+          if (a.prog >= L0.need) { s0.open = true; s0.ver++; tx.touch(x.def); x.attempt = null; base.result = 'opened'; base.ver = s0.ver; base.broke = a.broke; base.msg = L0.name + '를 열었어요 · ' + K.name + ' ' + a.used + '개 사용' + (a.broke ? ' (부러짐 ' + a.broke + ')' : ''); }
+          else { base.result = 'turn'; base.left = Math.ceil((L0.need - a.prog) / K.str); base.msg = a.k + '번째 열쇠가 돌아갔어요 · ' + a.prog + ' / ' + L0.need + ' · ' + base.left + '개 더'; }
+          res = base;
+        }
+        x.exp = Math.max(x.exp, t + 2 * MIN);
+        tx.events.push({ type: res.result, def: x.def, room: a.room, slot: a.slot, sid: sid, ver: s0.ver, k: a.k, prog: res.prog });
         return res;
       });
     }
@@ -15604,8 +15639,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
         if (r.locks[lockId] < 1) return fail('stock', LOCK[lockId].name + '가 없어요 · 상점 잡화에서 사요');
         var wasClosed = s0.lock && !s0.open; if (!wasClosed && closedCount(L) >= CONFIG.maxLocked) return fail('max', '한 층에 잠긴 칸은 ' + CONFIG.maxLocked + '개까지예요');
         r.locks[lockId] -= 1; s0.lock = lockId; s0.open = false; s0.ver++; tx.touch(def);
-        var canceled = [];   // 이 칸을 여는 중이던 시도는 취소 (예약 열쇠는 그대로 돌아가요 · 예약은 소모 전이라 따로 돌려줄 것 없음)
-        Object.keys(st.sessions).forEach(function (k) { var x = st.sessions[k]; if (x.def === def && x.attempt && x.attempt.room === room && x.attempt.slot === slot) { canceled.push({ sid: x.sid, aid: x.attempt.aid, key: x.attempt.key, n: x.attempt.n }); st.done = st.done || {}; st.done[x.attempt.aid] = { ok: true, result: 'cancel', msg: '방어자가 자물쇠를 새로 달아서 시도가 취소됐어요 · 열쇠는 돌려받았어요', lock: lockId, room: room, slot: slot }; x.attempt = null; } });
+        var canceled = [];   // 이 칸을 여는 중이던 시도는 취소 (지금 넣던 열쇠는 소모 전이라 그대로 · 앞에서 쓴 열쇠는 이미 쓴 것)
+        Object.keys(st.sessions).forEach(function (k) { var x = st.sessions[k]; if (x.def === def && x.attempt && x.attempt.room === room && x.attempt.slot === slot) { canceled.push({ sid: x.sid, aid: x.attempt.aid, key: x.attempt.key, n: x.attempt.cur ? 1 : 0, used: x.attempt.used, prog: x.attempt.prog }); st.done = st.done || {}; st.done[x.attempt.aid] = { ok: true, result: 'cancel', msg: '방어자가 자물쇠를 새로 달아서 시도가 취소됐어요 · 넣던 열쇠는 돌려받았어요', lock: lockId, room: room, slot: slot, used: x.attempt.used }; x.attempt = null; } });
         if (st.done) { var dk = Object.keys(st.done); if (dk.length > 200) dk.slice(0, dk.length - 200).forEach(function (k) { delete st.done[k]; }); }
         tx.events.push({ type: 'install', def: def, room: room, slot: slot, lock: lockId, ver: s0.ver, canceled: canceled.map(function (c) { return c.sid; }) });
         return { ok: true, slot: clone(s0), canceled: canceled, replaced: wasClosed };
@@ -15616,7 +15651,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     function confirm(sid, room, pick, idem) {
       return run(idem && 'confirm:' + sid + ':' + idem, function (tx) {
         var st = tx.st, x = sessOf(st, sid); if (!x) return fail('session', '잠입 시간이 끝났어요');
-        if (x.attempt) return fail('busy', '자물쇠를 여는 중에는 확정할 수 없어요');
+        if (x.attempt && x.attempt.cur) return fail('busy', '자물쇠를 여는 중에는 확정할 수 없어요'); x.attempt = null;
         var t = now(), dv = tx.get(x.def), me = tx.get(x.atk), L = slotsOf(dv, room);
         if (!floors(dv).some(function (r) { return r.id === room; })) return fail('room', '없는 층이에요');
         if (closedCount(L)) return fail('locked', '이 층에 잠긴 자물쇠가 ' + closedCount(L) + '개 남았어요 · 모두 열어야 훔칠 수 있어요');
@@ -15643,7 +15678,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
         return { ok: true, got: got, name: io.name(x.def) };
       });
     }
-    return { CONFIG: CONFIG, on: on, listTargets: listTargets, enter: enter, leave: leave, snapshot: snapshot, startOpen: startOpen, resolve: resolve, install: install, confirm: confirm,
+    return { CONFIG: CONFIG, on: on, listTargets: listTargets, enter: enter, leave: leave, snapshot: snapshot, startOpen: startOpen, nextKey: nextKey, stopOpen: stopOpen, resolve: resolve, install: install, confirm: confirm,
       state: function () { return S(); }, day: function () { return kstDay(now()); } };
   }
   var api = { CONFIG: CONFIG, KEY: KEY, LOCK: LOCK, kstDay: kstDay, need: need, inv: inv, slotsOf: slotsOf, closedCount: closedCount, itemOf: itemOf, buyCost: buyCost, buy: buy, createServer: createServer };
@@ -15755,7 +15790,13 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
       var keys = RL.inv(clone(io.get(bot.atk))).keys, key = bot.keyPref && keys[bot.keyPref] >= RL.need(sl.lock, bot.keyPref) ? bot.keyPref : TIERS.slice().reverse().filter(function (k) { return keys[k] >= RL.need(sl.lock, k); })[0];
       if (!key) { stopBot('nokeys'); return; }
       var a = srv.startOpen(bot.sid, bot.room, sl.i, key); if (!a.ok) { stopBot('fail', a); return; }
-      bot.aid = a.aid; bot.timer = setTimeout(function () { if (!bot) return; var rr = srv.resolve(bot.sid, a.aid); bot.log.push(rr.result); bot.aid = null; bot.timer = setTimeout(tick, 500); }, Math.max(C.animMs + 100, bot.step));
+      bot.aid = a.aid;
+      var step = function () {   // 열쇠를 1개씩: 결과 → 다음 열쇠 (돌아감 · 부러짐) / 열림 · 취소 · 열쇠 없음이면 다음 칸
+        if (!bot) return; var rr = srv.resolve(bot.sid, a.aid); bot.log.push(rr.result);
+        if (rr.result === 'turn' || rr.result === 'broken') { var nx = srv.nextKey(bot.sid, a.aid); if (nx.result === 'next') { bot.timer = setTimeout(step, Math.max(C.animMs + 100, bot.step)); return; } bot.log.push(nx.result); }
+        bot.aid = null; bot.timer = setTimeout(tick, 500);
+      };
+      bot.timer = setTimeout(step, Math.max(C.animMs + 100, bot.step));
     };
     bot.timer = setTimeout(tick, 400);
     return { ok: true, atk: atk, name: io.name(atk), sid: e.sid };
@@ -15855,36 +15896,64 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
         say('훔쳤어요! ' + g.join(' · ') + ' → 가방 · 셸터 보관함', 'ok'); st.sid = null; st.def = null; st.pick = {}; loadList(); }); return; }
     if (tg.id === 'rd-leave') { Net.call('leave', [st.sid]).then(function () { st.sid = null; st.def = null; loadList(); say('빈손으로 나왔어요'); }); return; }
   }
-  // ---------- 열기 연출: 큰 자물쇠 + 열쇠 레이어 → 구멍에 맞추고 짧게 돌림 · 접촉 → 서버 결과로 열림 / 부러짐 / 취소 ----------
+  // ---------- 열기 연출: 큰 자물쇠 + 열쇠를 1개씩 차례로 → 열쇠 끝을 구멍에 맞추고 짧게 돌림 · 접촉 → 서버가 그 열쇠 결과 (돌아감 / 부러짐) → 강도가 차면 열림 ----------
+  //  방어자가 자물쇠를 바꾸면 그 자리에서 취소 (넣던 열쇠는 돌려받아요)
   function doOpen() {
     var fl = st.snap.floors.filter(function (f) { return f.room === st.room; })[0], sl = fl.slots[st.slot], key = st.key, lock = sl.lock; if (st.busy) return; st.busy = true;
     Net.call('startOpen', [st.sid, st.room, st.slot, key, 'o' + Date.now()]).then(function (a) {
       st.busy = false; if (!a.ok) { say(a.msg, 'bad'); refreshSnap(); return; }
       var A = $('#rd-anim'), box = window.innerHeight <= 520 ? 220 : 300, sc = box / 512, ho = HOLE[lock], tp = TIP[key];
-      var kx = (ho[0] - tp[0]) * sc, ky = (ho[1] - tp[1]) * sc;
-      A.innerHTML = '<div class="rd-stage"><img class="rd-lock" alt="" src="' + ART['lock-closed-' + lock] + '"><img class="rd-keyimg" alt="" src="' + keyImg(key) + '" style="transform-origin:' + (tp[0] * sc) + 'px ' + (tp[1] * sc) + 'px;transform:translate(' + (kx - 90) + 'px,' + (ky + 90) + 'px)">' +
-        '<img class="rd-fx contact" alt="" src="' + ART['fx-contact'] + '" style="left:' + (ho[0] * sc - 60 * box / 300) + "px;top:" + (ho[1] * sc - 60 * box / 300) + 'px"><img class="rd-fx big" alt="" src=""></div>' +
-        '<div class="rd-anote" id="rd-anote">' + esc(RL.KEY[key].name) + ' ' + a.need + '개로 여는 중… <small>파손 ' + Math.round(a.breakRate * 100) + '%</small></div>';
-      A.classList.remove('hidden'); st.anim = { aid: a.aid, t0: Date.now(), cancelLock: null };
-      var K = A.querySelector('.rd-keyimg'), FX = A.querySelector('.contact');
-      requestAnimationFrame(function () { K.style.transition = 'transform .42s cubic-bezier(.3,.1,.2,1)'; K.style.transform = 'translate(' + kx + 'px,' + ky + 'px)'; });
-      setTimeout(function () { K.style.transition = 'transform .26s ease-in-out'; K.style.transform = 'translate(' + kx + 'px,' + ky + 'px) rotate(-28deg)'; FX.classList.add('show'); }, 460);
-      var poll = function () {
-        Net.call('resolve', [st.sid, a.aid]).then(function (r) {
-          if (r.result === 'wait') { A.querySelector('#rd-anote').innerHTML = '돌리는 중… <small>서버 결과 기다리는 중</small>'; setTimeout(poll, Math.min(300, r.wait + 30)); return; }
-          finish(r, lock, key, A, K, FX);
-        });
-      };
-      setTimeout(poll, C.animMs);
+      var kx = (ho[0] - tp[0]) * sc, ky = (ho[1] - tp[1]) * sc, fxs = 60 * box / 300;
+      A.innerHTML = '<div class="rd-stage"><img class="rd-lock" alt="" src="' + ART['lock-closed-' + lock] + '"><img class="rd-fx contact" alt="" src="' + ART['fx-contact'] + '" style="left:' + (ho[0] * sc - fxs) + 'px;top:' + (ho[1] * sc - fxs) + 'px"><img class="rd-fx big" alt="" src=""></div>' +
+        '<div class="rd-prog"><div class="rd-pbar"><i id="rd-pfill" style="width:0%"></i></div><span id="rd-ptxt">강도 0 / ' + a.lockNeed + '</span><span class="rd-pkeys" id="rd-pkeys">' + Array(a.need + 1).join('<img class="rd-pk" alt="" src="' + keyImg(key) + '">') + '</span></div>' +
+        '<div class="rd-anote" id="rd-anote"></div><button type="button" class="rd-btn rd-stop" id="rd-stop">그만 열기</button>';
+      A.classList.remove('hidden'); st.anim = { aid: a.aid, cancelLock: null, stop: false, lock: lock, key: key, need: a.lockNeed, str: a.str };
+      A.querySelector('#rd-stop').onclick = function () { st.anim.stop = true; this.disabled = true; this.textContent = '이 열쇠까지만'; };
+      oneKey(A, 1, kx, ky, tp, sc, a);
     });
   }
-  function finish(r, lock, key, A, K, FX) {
-    var L = A.querySelector('.rd-lock'), BIG = A.querySelector('.rd-fx.big'), N = A.querySelector('#rd-anote'); FX.classList.remove('show');
-    if (r.result === 'opened') { L.src = ART['lock-open-' + lock]; BIG.src = ART['fx-unlock']; BIG.className = 'rd-fx big show'; K.classList.add('fade'); N.innerHTML = '<b class="ok">열렸어요!</b> ' + esc(RL.KEY[key].name) + ' ' + r.n + '개 사용'; buzz([30, 40, 60]); }
-    else if (r.result === 'broken') { K.src = ART['key-broken-' + key]; BIG.src = ART['fx-snap']; BIG.className = 'rd-fx big show snap'; N.innerHTML = '<b class="bad">열쇠가 부러졌어요</b> · ' + esc(RL.KEY[key].name) + ' ' + r.n + '개 소모 · 자물쇠는 그대로'; buzz([80]); }
-    else { var nl = (st.anim && st.anim.cancelLock) || r.lock || lock; L.src = ART['lock-closed-' + nl]; L.classList.add('swap'); K.classList.add('fade'); N.innerHTML = '<b class="bad">방어자가 새 자물쇠를 달았어요</b> · ' + esc(RL.LOCK[nl] ? RL.LOCK[nl].name : '') + ' · 시도 취소 · 열쇠는 돌려받았어요'; }
+  function oneKey(A, k, kx, ky, tp, sc, a) {
+    var M = st.anim, stage = A.querySelector('.rd-stage'), FX = A.querySelector('.rd-fx.contact'), N = A.querySelector('#rd-anote'), key = M.key;
+    var K = document.createElement('img'); K.className = 'rd-keyimg'; K.alt = ''; K.src = keyImg(key); K.style.transformOrigin = (tp[0] * sc) + 'px ' + (tp[1] * sc) + 'px'; K.style.transform = 'translate(' + (kx - 90) + 'px,' + (ky + 90) + 'px)'; K.dataset.k = k;
+    stage.appendChild(K); A.dataset.k = k;
+    N.innerHTML = k + '번째 ' + esc(RL.KEY[key].name) + ' 넣는 중… <small>파손 ' + Math.round(RL.KEY[key].breakRate * 100) + '% · 열쇠마다 따로</small>';
+    var pk = A.querySelector('.rd-pk:not(.ok):not(.bad)'); if (pk) pk.classList.add('cur');   // 다음에 넣을 열쇠
+    requestAnimationFrame(function () { requestAnimationFrame(function () { K.style.transition = 'transform .4s cubic-bezier(.3,.1,.2,1)'; K.style.transform = 'translate(' + kx + 'px,' + ky + 'px)'; }); });
+    setTimeout(function () { K.style.transition = 'transform .26s ease-in-out'; K.style.transform = 'translate(' + kx + 'px,' + ky + 'px) rotate(-28deg)'; FX.classList.add('show'); }, 440);
+    var poll = function () {
+      Net.call('resolve', [st.sid, M.aid, k]).then(function (r) {
+        if (r.result === 'wait') { N.innerHTML = k + '번째 열쇠 돌리는 중… <small>서버 결과 기다리는 중</small>'; setTimeout(poll, Math.min(300, r.wait + 30)); return; }
+        FX.classList.remove('show'); A.dataset.last = r.result;
+        if (r.result === 'turn' || r.result === 'broken' || r.result === 'opened') { var kc = root.querySelector('.rd-kc[data-kc="' + key + '"] b'); if (kc) kc.textContent = Math.max(0, (+kc.textContent || 0) - 1); }   // 위쪽 보유 열쇠도 1개씩 줄어요
+        var pf = A.querySelector('#rd-pfill'), pt = A.querySelector('#rd-ptxt'), used = A.querySelector('.rd-pk.cur');
+        if (r.prog != null) { pf.style.width = Math.min(100, r.prog / M.need * 100) + '%'; pt.textContent = '강도 ' + Math.min(r.prog, M.need) + ' / ' + M.need; }
+        if (r.result === 'turn') { K.classList.add('done'); if (used) { used.classList.remove('cur'); used.classList.add('ok'); } N.innerHTML = '<b class="ok">' + k + '번째 열쇠가 돌아갔어요</b> · ' + r.left + '개 더'; buzz([25]); next(r); return; }
+        if (r.result === 'broken') { K.src = ART['key-broken-' + key]; K.classList.add('broke'); var BIG = A.querySelector('.rd-fx.big'); BIG.src = ART['fx-snap']; BIG.className = 'rd-fx big show snap'; if (used) { used.classList.remove('cur'); used.classList.add('bad'); }
+          N.innerHTML = '<b class="bad">' + k + '번째 열쇠가 부러졌어요</b> · 강도는 그대로 · ' + r.left + '개 더 필요'; buzz([80]); next(r); return; }
+        finish(r, A, K);
+      });
+    };
+    var next = function (r) {
+      setTimeout(function () {
+        if (!st.anim) return; var BIG = A.querySelector('.rd-fx.big'); BIG.className = 'rd-fx big'; K.classList.add('gone');
+        if (M.stop) { Net.call('stopOpen', [st.sid, M.aid]).then(function () { finish({ result: 'stopped', msg: '여기서 그만뒀어요 · 들어간 강도는 사라져요' }, A, K); }); return; }
+        Net.call('nextKey', [st.sid, M.aid]).then(function (n) {
+          if (n.result === 'next') { if (A.querySelectorAll('.rd-pk:not(.ok):not(.bad)').length === 0) A.querySelector('#rd-pkeys').insertAdjacentHTML('beforeend', '<img class="rd-pk" alt="" src="' + keyImg(M.key) + '">'); oneKey(A, n.k, kx, ky, tp, sc, a); return; }
+          finish(n.result === 'nokeys' ? { result: 'nokeys', msg: n.msg } : n, A, K);
+        });
+      }, r.result === 'broken' ? 900 : 550);
+    };
+    setTimeout(poll, C.animMs);
+  }
+  function finish(r, A, K) {
+    var M = st.anim || {}, lock = M.lock, key = M.key, L = A.querySelector('.rd-lock'), BIG = A.querySelector('.rd-fx.big'), N = A.querySelector('#rd-anote'), FX = A.querySelector('.rd-fx.contact'); if (FX) FX.classList.remove('show');
+    var sb = A.querySelector('#rd-stop'); if (sb) sb.style.visibility = 'hidden';
+    var cur = A.querySelector('.rd-pk.cur'); if (cur) { cur.classList.remove('cur'); if (r.result === 'opened') cur.classList.add('ok'); }
+    if (r.result === 'opened') { var pf = A.querySelector('#rd-pfill'), pt = A.querySelector('#rd-ptxt'); if (pf) pf.style.width = '100%'; if (pt && M.need) pt.textContent = '강도 ' + M.need + ' / ' + M.need; L.src = ART['lock-open-' + lock]; BIG.src = ART['fx-unlock']; BIG.className = 'rd-fx big show'; if (K) K.classList.add('fade'); N.innerHTML = '<b class="ok">열렸어요!</b> ' + esc(RL.KEY[key].name) + ' ' + r.used + '개 사용' + (r.broke ? ' (부러짐 ' + r.broke + ')' : ''); buzz([30, 40, 60]); }
+    else if (r.result === 'nokeys' || r.result === 'stopped') { if (K) K.classList.add('fade'); N.innerHTML = '<b class="bad">' + esc(r.msg) + '</b>'; }
+    else { var nl = M.cancelLock || r.lock || lock; L.src = ART['lock-closed-' + nl]; L.classList.add('swap'); if (K) K.classList.add('fade'); N.innerHTML = '<b class="bad">방어자가 새 자물쇠를 달았어요</b> · ' + esc(RL.LOCK[nl] ? RL.LOCK[nl].name : '') + ' · 시도 취소 · 넣던 열쇠는 돌려받았어요'; r.result = 'cancel'; }
     A.dataset.result = r.result;
-    setTimeout(function () { A.classList.add('hidden'); A.innerHTML = ''; delete A.dataset.result; st.anim = null; st.slot = r.result === 'broken' ? st.slot : null; refreshSnap(); }, 1500);
+    setTimeout(function () { A.classList.add('hidden'); A.innerHTML = ''; delete A.dataset.result; delete A.dataset.k; delete A.dataset.last; st.anim = null; st.slot = r.result === 'opened' || r.result === 'cancel' ? null : st.slot; refreshSnap(); }, 1500);
   }
   function buzz(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) { /* 무시 */ } }
 
