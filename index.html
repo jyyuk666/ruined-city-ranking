@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261223-222531';</script>
+<script>window.BUILD_ID='20261223-232349';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3553,6 +3553,28 @@ html, body { background: #000; }
 .rd-anim { flex-direction: column-reverse; }
 @media (max-height: 520px) { .rd-prog { padding: 3px 10px; gap: 8px; } .rd-pbar { width: 120px; height: 12px; } #rd-ptxt { font-size: 14px; } .rd-pk { width: 24px; height: 24px; } .rd-stop { height: 30px; font-size: 13px; } .rd-anim { gap: 6px; } }
 .rd-anim { flex-direction: column; } .rd-anim .rd-anote { order: 1; } .rd-anim .rd-prog { order: 2; } .rd-anim .rd-stage { order: 3; margin-top: 0; } .rd-anim .rd-stop { order: 4; }
+/* 부품 구매 오른쪽: 물건마다 조립 카드를 아래로 쌓기 (넘겨 보기) */
+.sh-asm { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 10px; padding-right: 4px; }
+.sh-asm-card { flex: none; display: flex; flex-direction: column; gap: 6px; padding: 8px 6px 6px; border-radius: 14px; border: 2px solid rgba(255,215,94,.25); background: rgba(0,0,0,.18); }
+.sh-asm-card.cur { border-color: rgba(255,215,94,.7); }
+.sh-asm-card .sh-plate.gold { align-self: center; }
+.sh-asm-n { flex: none; text-align: center; font-size: 14px; font-weight: 800; color: #ffd75e; margin: 2px 0; }
+/* 앞에 담은 물건 카드는 작게 (이름 · 부품 4칸 · 담은 수) · 지금 보는 물건만 크게 */
+.sh-asm.multi .sh-asm-card { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 8px; }
+.sh-asm.multi .sh-asm-card .sh-plate.gold { align-self: auto; font-size: 15px; padding: 3px 10px; margin: 0; min-height: 0; }
+.sh-asm.multi .sh-asm-card .sh-eq2 { display: none; }
+.sh-asm.multi .sh-asm-card .sh-eq { gap: 2px; } .sh-asm.multi .sh-asm-card .sh-eq em { font-size: 14px; }
+.sh-asm.multi .sh-asm-card .sh-eqp { width: 58px; min-height: 0; padding: 2px; } .sh-asm.multi .sh-asm-card .sh-eqp img { width: 34px; height: 34px; } .sh-asm.multi .sh-asm-card .sh-eqp b { font-size: 10px; } .sh-asm.multi .sh-asm-card .sh-eqp small { font-size: 10px; }
+.sh-asm.multi .sh-asm-card .sh-have { flex-basis: 100%; font-size: 12px !important; margin: 0; }
+
+.sh-asm.multi .sh-asm-card.cur { border-color: #ffd75e; background: rgba(255,215,94,.08); }
+.sh-asm.multi { gap: 6px; }
+.sh-asm.multi .sh-asm-card { flex-wrap: nowrap; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; gap: 2px 8px; padding: 4px 8px; }
+.sh-asm.multi .sh-asm-card .sh-plate.gold { grid-row: 1; grid-column: 1; font-size: 14px; padding: 3px 8px; white-space: nowrap; }
+.sh-asm.multi .sh-asm-card .sh-eq { grid-row: 1 / 3; grid-column: 2; justify-content: flex-end; }
+.sh-asm.multi .sh-asm-card .sh-have { grid-row: 2; grid-column: 1; flex-basis: auto; font-size: 11px !important; flex-direction: column; align-items: flex-start; gap: 2px; }
+.sh-asm.multi .sh-asm-card .sh-eqp { width: 52px; } .sh-asm.multi .sh-asm-card .sh-eqp b { display: none; } .sh-asm.multi .sh-asm-card .sh-eqp img { width: 36px; height: 34px; }
+.sh-asm.multi .sh-asm-card .sh-set { font-size: 11px; padding: 2px 8px; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -12375,6 +12397,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var keepR = []; if (same) right.querySelectorAll('.sh-rows, .sh-ledger, .sh-plist, .sh-scroll').forEach(function (e, i) { keepR.push([e.className, i, e.scrollTop, e.scrollLeft]); });
     var keepRight = same ? right.scrollTop : 0;
     left.innerHTML = L; right.innerHTML = R; left.scrollTop = keepScroll; right.scrollTop = keepRight; st.drawn = key;
+    if (st.menu === 'junk' && st.asmGrew) { st.asmGrew = false; keepR = keepR.filter(function (k) { return k[0].indexOf('sh-asm') < 0; }); requestAnimationFrame(function () { var A = right.querySelector('#shop-asm'), last = A && A.lastElementChild; if (A && last) A.scrollTop = A.scrollHeight; }); }   // 새 물건 조립 카드가 생기면 맨 아래(새 카드)까지 · 앞에 담은 카드는 그 위로
     if (keepR.length) { var nowR = right.querySelectorAll('.sh-rows, .sh-ledger, .sh-plist, .sh-scroll'); keepR.forEach(function (k) { var e = nowR[k[1]]; if (e && e.className === k[0]) { e.scrollTop = k[2]; e.scrollLeft = k[3]; } }); }
     root.dataset.mode = st.mode; root.dataset.view = st.mode === 'rank' ? 'rank' : st.menu;
     if (window.TodoDots) TodoDots.refresh();
@@ -12520,21 +12543,28 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
             (on ? partQty(pid, p.name, q) : '') + '</div>';
         }).join('') + '</div>';
     }).join('') + '</div>';
-    var j = SL.JUNK[st.junk] || C.junk[0], ids = SL.PARTS_OF[j.id], pr = SL.partsReady(save, j.id);
-    var picked = Object.keys(st.partSel).filter(function (k) { return st.partSel[k] > 0; }), cost = SL.partsCost(st.partSel), lack = SL.foodShort(save, cost), short = Object.keys(lack).length > 0;
-    var here = ids.filter(function (pid) { return st.partSel[pid]; }).length, other = picked.length - here, total = 0;
+    // 오른쪽: 부품을 담은 물건마다 조립 카드를 담은 순서대로 아래로 쌓아요 (다른 물건을 더 담아도 앞에 담은 게 그대로 보여요)
+    var picked = Object.keys(st.partSel).filter(function (k) { return st.partSel[k] > 0; }), cost = SL.partsCost(st.partSel), lack = SL.foodShort(save, cost), short = Object.keys(lack).length > 0, total = 0;
     picked.forEach(function (k) { total += st.partSel[k]; });
-    var costHtml = Object.keys(cost).length ? Object.keys(cost).map(function (k) { return '<span class="sh-fc' + (lack[k] ? ' bad' : '') + '"><img src="' + foodImg(k) + '" alt="">' + esc(SL.FOOD[k].name) + ' ' + cost[k] + '<small>/' + (save.food[k] || 0) + '</small></span>'; }).join('') : '<span class="sh-fc">0</span>';
-    var eq = ids.map(function (pid) {
-      var p = SL.PART[pid], on = !!st.partSel[pid], own = (save.parts && save.parts[pid]) || 0;
-      return '<button type="button" class="sh-eqp' + (on ? ' on' : '') + (own && !on ? ' own' : '') + '" data-part="' + esc(pid) + '" aria-pressed="' + on + '"><img src="' + partArt(pid) + '" alt=""><b>' + esc(p.name) + '</b><small>' + (on ? '× ' + st.partSel[pid] + '개' : own ? '보유 ' + own : '미선택') + '</small></button>';
-    });
-    var R = '<div class="sh-plate gold">' + esc(j.name) + ' 조립 부품</div>' +
-      '<div class="sh-eq">' + eq.join('<em>+</em>') + '</div>' +
-      '<div class="sh-eq2"><em>=</em><div class="sh-res"><img src="' + fixedArt(j.id, 'C') + '" alt=""><div><b>' + esc(SL.junkName(j.id, 'C')) + '</b><small>부품 4가지를 모으면 셸터에서 조립 · 값어치 ' + (j.value || 0) + '</small></div></div></div>' +
-      '<div class="sh-have sh-have-s">가진 부품 ' + pr.have + '/4 · 구매 선택 ' + here + '/4' + (other ? ' (다른 물건 부품 ' + other + '개)' : '') + ' <button type="button" class="sh-set" id="shop-part-set">빠진 부품 모두 담기</button></div>' +
+    var has = {}; picked.forEach(function (k) { var jid = SL.PART[k] && SL.PART[k].junk; if (!jid) C.junk.forEach(function (x) { if (SL.PARTS_OF[x.id].indexOf(k) >= 0) jid = x.id; }); if (jid) has[jid] = 1; });
+    st.junkOrder = (st.junkOrder || []).filter(function (id) { return has[id]; }); C.junk.forEach(function (x) { if (has[x.id] && st.junkOrder.indexOf(x.id) < 0) st.junkOrder.push(x.id); });
+    var cur = (SL.JUNK[st.junk] || C.junk[0]).id, groups = st.junkOrder.slice(); if (groups.indexOf(cur) < 0) groups.push(cur);   // 지금 보는 물건(아직 안 담음)은 맨 아래
+    var card = function (jid) {
+      var j = SL.JUNK[jid], ids = SL.PARTS_OF[jid], pr = SL.partsReady(save, jid), here = ids.filter(function (pid) { return st.partSel[pid]; }).length;
+      var eq = ids.map(function (pid) {
+        var p = SL.PART[pid], on = !!st.partSel[pid], own = (save.parts && save.parts[pid]) || 0;
+        return '<button type="button" class="sh-eqp' + (on ? ' on' : '') + (own && !on ? ' own' : '') + '" data-part="' + esc(pid) + '" aria-pressed="' + on + '"><img src="' + partArt(pid) + '" alt=""><b>' + esc(p.name) + '</b><small>' + (on ? '× ' + st.partSel[pid] + '개' : own ? '보유 ' + own : '미선택') + '</small></button>';
+      });
+      return '<div class="sh-asm-card' + (jid === cur ? ' cur' : '') + '" data-asm="' + esc(jid) + '"><div class="sh-plate gold">' + esc(j.name) + ' 조립 부품</div>' +
+        '<div class="sh-eq">' + eq.join('<em>+</em>') + '</div>' +
+        '<div class="sh-eq2"><em>=</em><div class="sh-res"><img src="' + fixedArt(jid, 'C') + '" alt=""><div><b>' + esc(SL.junkName(jid, 'C')) + '</b><small>부품 4가지를 모으면 셸터에서 조립 · 값어치 ' + (j.value || 0) + '</small></div></div></div>' +
+        '<div class="sh-have sh-have-s">가진 부품 ' + pr.have + '/4 · 구매 선택 ' + here + '/4' + (jid === cur ? ' <button type="button" class="sh-set" id="shop-part-set">빠진 부품 모두 담기</button>' : ' <button type="button" class="sh-set" data-setjunk="' + esc(jid) + '">빠진 부품 모두 담기</button>') + '</div></div>';
+    };
+    var R = '<div class="sh-asm sh-scroll' + (groups.length > 1 ? ' multi' : '') + '" id="shop-asm">' + groups.map(card).join('') + '</div>' +
+      (st.junkOrder.length > 1 ? '<div class="sh-asm-n">조립할 물건 ' + st.junkOrder.length + '개 · 위아래로 넘겨 봐요</div>' : '') +
       sumLeft(picked.length ? foodList(cost) : [], 'sh-fsum') +
       confirmBtn(picked.length ? '부품 ' + total + '개 식량으로 구매' : '부품 구매하기', picked.length > 0 && !short, !picked.length ? '왼쪽에서 살 부품의 담기를 눌러 주세요' : short ? Object.keys(lack).map(function (k) { return SL.FOOD[k].name + ' ' + lack[k] + '개'; }).join(', ') + ' 모자라요' : '', 'shop-go');
+    st.asmGrew = groups.length > (st.asmN || 0) && (st.asmN || 0) > 0; st.asmN = groups.length;
     return [L, R];
   }
   // 고물 수리: 같은 고물 · 같은 등급 4개 → 다음 등급 1개 (값어치에 따라 시간이 걸려요) · 고장 난 고물은 부품 4가지로 조립(보통) · 완성 고물은 음식으로 판매
@@ -12850,6 +12880,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     if (t.id === 'shop-bag') return toggleBag();
     if (t.id === 'shop-go') return onGo();
     if (t.dataset.part && st.mode === 'shop' && st.menu === 'junk' && !st.busy) { var pid0 = t.dataset.part, p0 = SL.PART[pid0]; if (!p0) return; if (st.partSel[pid0]) delete st.partSel[pid0]; else st.partSel[pid0] = 1; st.junk = p0.junk; var keep = left.scrollTop; render(); left.scrollTop = keep; return; }
+    if (t.dataset && t.dataset.setjunk) { var sj = t.dataset.setjunk; SL.PARTS_OF[sj].forEach(function (pid) { if (!((save.parts && save.parts[pid]) > 0)) st.partSel[pid] = 1; }); if (!SL.PARTS_OF[sj].some(function (pid) { return st.partSel[pid]; })) say('이미 4가지 부품이 다 있어요', 'ok'); var keep3 = left.scrollTop; render(); left.scrollTop = keep3; return; }
     if (t.id === 'shop-part-set') { SL.PARTS_OF[st.junk].forEach(function (pid) { if (!((save.parts && save.parts[pid]) > 0)) st.partSel[pid] = 1; }); if (!SL.PARTS_OF[st.junk].some(function (pid) { return st.partSel[pid]; })) say('이미 4가지 부품이 다 있어요', 'ok'); var keep2 = left.scrollTop; render(); left.scrollTop = keep2; return; }
     if (st.busy) return;
     if (t.dataset.fix) return onFix(t.dataset.fix, t.closest('.sh-card'));
