@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261223-170303';</script>
+<script>window.BUILD_ID='20261223-175650';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -14005,10 +14005,11 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     crops: { potato: { name: '감자', grow: 20 * MIN }, bean: { name: '콩', grow: 30 * MIN }, mushroom: { name: '버섯', grow: 40 * MIN } },   // 자라는 시간 (처음의 2배)
     // 등급: 같은 등급 빈 밭통 4개를 합치면 윗 등급 1개 (수확량이 4개 합보다 많아요)
     merge: 4,
+    //  밭통마다 심을 수 있는 작물이 달라요: 나무 = 감자 · 콘크리트 = 감자 · 콩 · 미래형 = 감자 · 콩 · 버섯
     tiers: [
-      { id: 'wood', name: '나무 밭통', yield: 2 },
-      { id: 'concrete', name: '콘크리트 밭통', yield: 9 },
-      { id: 'future', name: '미래형 밭통', yield: 40 }
+      { id: 'wood', name: '나무 밭통', yield: 2, crops: ['potato'] },
+      { id: 'concrete', name: '콘크리트 밭통', yield: 9, crops: ['potato', 'bean'] },
+      { id: 'future', name: '미래형 밭통', yield: 40, crops: ['potato', 'bean', 'mushroom'] }
     ],
     // 채광: 굴 자리 10개 (5 × 2줄) · 새로 파는 굴은 목재 굴 (첫 굴 무료 · 다음부터 참치캔 1) · 쉬는 같은 굴 4개를 합치면 윗 단계 굴
     mineSlots: [[180, 405], [360, 405], [540, 405], [720, 405], [900, 405], [180, 557], [360, 557], [540, 557], [720, 557], [900, 557]],   // 왼쪽 ◀ 화살표를 피해 x 90~990 · 5 × 2줄 · 위쪽 버튼 줄 아래
@@ -14298,10 +14299,16 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
   function plotLeft(p, now) { return p && p.crop && p.at ? Math.max(0, CONFIG.crops[p.crop].grow - (now - p.at)) : 0; }
   function findPlot(b, id) { return b.plots.filter(function (p) { return p.id === id; })[0]; }
+  function cropsOf(p) { return CONFIG.tiers[TIER[p.tier]].crops.slice(); }
+  function canGrow(p, crop) { return cropsOf(p).indexOf(crop) >= 0; }
+  function growText(p) { return cropsOf(p).map(function (k) { return CONFIG.crops[k].name; }).join(' · '); }
+  // 이 작물을 심을 수 있는 가장 낮은 밭통
+  function tierFor(crop) { for (var i = 0; i < CONFIG.tiers.length; i++) if (CONFIG.tiers[i].crops.indexOf(crop) >= 0) return CONFIG.tiers[i]; return null; }
   function plant(save, id, crop, now) {
     return tx(save, function (s, b) {
       var p = findPlot(b, id); if (!p) return fail('id', '밭통을 찾지 못했어요'); if (!CONFIG.crops[crop]) return fail('crop', '모르는 작물이에요');
       if (p.crop) return fail('busy', '이미 ' + CONFIG.crops[p.crop].name + '이(가) 자라고 있어요');
+      if (!canGrow(p, crop)) return fail('tier', CONFIG.tiers[TIER[p.tier]].name + '에는 ' + CONFIG.crops[crop].name + '을(를) 못 심어요 · ' + growText(p) + '만 심어요');
       p.crop = crop; p.at = now; return { ok: true, plot: p };
     });
   }
@@ -14359,8 +14366,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function plantAll(save, crop, now) {
     return tx(save, function (s, b) {
       if (!CONFIG.crops[crop]) return fail('crop', '모르는 작물이에요');
-      var n = 0; b.plots.forEach(function (p) { if (!p.crop) { p.crop = crop; p.at = now; n++; } });
-      return n ? { ok: true, count: n } : fail('none', '빈 밭통이 없어요');
+      var n = 0, empty = 0; b.plots.forEach(function (p) { if (!p.crop) { empty++; if (canGrow(p, crop)) { p.crop = crop; p.at = now; n++; } } });   // 그 작물을 심을 수 있는 빈 밭통만
+      return n ? { ok: true, count: n } : fail(empty ? 'tier' : 'none', empty ? CONFIG.crops[crop].name + '은(는) ' + tierFor(crop).name + ' 이상에만 심어요' : '빈 밭통이 없어요');
     });
   }
   // 채광장: 다 캔 굴 모두 회수 + 쉬는 굴 모두 채광 시작
@@ -14527,7 +14534,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
   function todo(save, now) { var o = floorTodo(save, now), n = 0; Object.keys(o).forEach(function (k) { n += o[k]; }); return n; }
 
-  var api = { roomsOf: roomsOf, capOf: capOf, perFloor: perFloor, floorOff: floorOff, roomOfSlot: roomOfSlot, inRoom: inRoom, extLimit: extLimit, extBusy: extBusy, extNextCost: extNextCost, extNextTime: extNextTime, gradeLevel: gradeLevel, build: build, finishBuild: finishBuild, floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costKeys: costKeys, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
+  var api = { cropsOf: cropsOf, canGrow: canGrow, tierFor: tierFor, roomsOf: roomsOf, capOf: capOf, perFloor: perFloor, floorOff: floorOff, roomOfSlot: roomOfSlot, inRoom: inRoom, extLimit: extLimit, extBusy: extBusy, extNextCost: extNextCost, extNextTime: extNextTime, gradeLevel: gradeLevel, build: build, finishBuild: finishBuild, floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costKeys: costKeys, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
     craft: craft, canPlace: canPlace, place: place, move: move, transform: transform, fscale: fscale, frot: frot, support: support, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
     plotCost: plotCost, addPlot: addPlot, plotStage: plotStage, plotLeft: plotLeft, plant: plant, harvest: harvest, upgradePlot: upgradePlot,
     openTunnel: openTunnel, tunnelCost: tunnelCost, upcoming: upcoming, merge: merge, moveSlot: moveSlot, mergeable: mergeable, mergePick: mergePick, mergeBusy: mergeBusy, MERGE_KIND: { plot: 'tiers', tunnel: 'tunnels', water: 'waterTiers' }, harvestAll: harvestAll, plantAll: plantAll, mineAll: mineAll, waterAll: waterAll, sell: sell, sellValue: sellValue, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
@@ -14856,11 +14863,12 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var nReady = b.plots.filter(function (x) { return BL.plotStage(x, t) === 'ready'; }).length, nEmpty = b.plots.filter(function (x) { return !x.crop; }).length;
     if (nReady) h += '<button type="button" class="bs-btn main all" data-all="harvest">🧺 모두 수확 <small>' + nReady + '칸</small></button>';
     if (!p) h += '<span class="bs-hint">' + (b.plots.length ? '밭통 한 번 톡 = 심기 · 두 번 톡 = 수확 · 1초 꾹 = 옮기기 · 빈 같은 밭통 4개 = 윗 등급' : '빈 텃밭이에요 · 밭통을 놓아 시작해요 (첫 밭통 무료)') + '</span></div>' +
-      (nEmpty && b.plots.length ? '<div class="bs-row"><span class="bs-sel">빈 밭 ' + nEmpty + '칸 모두 심기</span>' + Object.keys(C.crops).map(function (k) { return '<button type="button" class="bs-btn all" data-all="plant:' + k + '"><img alt="" src="' + (window.SHOP_ART && SHOP_ART['farm-' + k] || '') + '">' + C.crops[k].name + ' <small>' + (C.crops[k].grow / MIN) + '분</small></button>'; }).join('') + '</div>' : '');
+      (nEmpty && b.plots.length ? '<div class="bs-row"><span class="bs-sel">빈 밭 ' + nEmpty + '칸 모두 심기</span>' + Object.keys(C.crops).map(function (k) { var n = b.plots.filter(function (x) { return !x.crop && BL.canGrow(x, k); }).length;   // 그 작물을 심을 수 있는 빈 밭통 수 (밭통마다 심는 작물이 달라요)
+        return '<button type="button" class="bs-btn all" data-all="plant:' + k + '"' + (n ? '' : ' disabled title="' + esc(BL.tierFor(k).name) + ' 이상에만 심어요"') + '><img alt="" src="' + (window.SHOP_ART && SHOP_ART['farm-' + k] || '') + '">' + C.crops[k].name + ' <small>' + (n ? n + '칸 · ' + (C.crops[k].grow / MIN) + '분' : esc(BL.tierFor(k).name.replace(' 밭통', '')) + ' 밭통부터') + '</small></button>'; }).join('') + '</div>' : '');
     else {
       var stg = BL.plotStage(p, t), ti = C.tiers.map(function (x) { return x.id; }).indexOf(p.tier), T = C.tiers[ti];
-      h += '<span class="bs-sel">' + esc(T.name) + ' · 수확 ' + T.yield + '개</span>';
-      if (stg === 'empty') h += Object.keys(C.crops).map(function (k) { return '<button type="button" class="bs-btn main" data-plant="' + k + '"><img alt="" src="' + (window.SHOP_ART && SHOP_ART['farm-' + k] || '') + '">' + C.crops[k].name + ' 심기 <small>' + (C.crops[k].grow / MIN) + '분</small></button>'; }).join('');
+      h += '<span class="bs-sel">' + esc(T.name) + ' · 수확 ' + T.yield + '개 · 심는 작물: ' + esc(BL.cropsOf(p).map(function (k) { return C.crops[k].name; }).join(' · ')) + '</span>';
+      if (stg === 'empty') h += BL.cropsOf(p).map(function (k) { return '<button type="button" class="bs-btn main" data-plant="' + k + '"><img alt="" src="' + (window.SHOP_ART && SHOP_ART['farm-' + k] || '') + '">' + C.crops[k].name + ' 심기 <small>' + (C.crops[k].grow / MIN) + '분</small></button>'; }).join('');
       else if (stg === 'ready') h += '<button type="button" class="bs-btn main" data-harvest="' + p.id + '">🧺 ' + esc(C.crops[p.crop].name) + ' ' + T.yield + '개 수확</button>';
       else h += '<span class="bs-hint">' + esc(C.crops[p.crop].name) + ' ' + (stg === 'early' ? '새싹' : '자라는 중') + ' · ' + mmss(BL.plotLeft(p, t)) + ' 남음</span>';
       h += '</div>';
