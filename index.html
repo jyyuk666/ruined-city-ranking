@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261224-054632';</script>
+<script>window.BUILD_ID='20261224-084450';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3669,6 +3669,12 @@ button.mm-todo-count:hover { filter: brightness(1.15); }
 .mm-hero.has-avatar { background: linear-gradient(rgba(20,14,8,0) 72%, rgba(20,14,8,.7) 100%), var(--av-bg, none) 50% 100% / cover no-repeat, #2c2016; }
 .av-stagebox { background: linear-gradient(rgba(20,14,8,.1), rgba(20,14,8,0) 40%, rgba(20,14,8,.35) 100%), var(--av-bg, none) 50% 100% / cover no-repeat, #2a1f15; }
 .mm-avatar::before { display: none; }
+/* 메인 배치: 가운데 카드 묶음(거점 · 수색 · 상점 · 랭킹 포인트)을 경기 모드 쪽(오른쪽)에 붙이고, 남는 자리는 캐릭터 카드가 넓게 써요
+   (PC 1280 에서는 예전과 같은 자리 · 가로가 넓은 휴대폰에서 캐릭터 카드가 넓어져요) */
+#main-screen .mm-shopcard, #main-screen .mm-rankcard { left: auto; right: 436px; }
+#main-screen .mm-base, #main-screen .mm-scan { left: auto; right: 602px; }
+#main-screen .mm-hero { right: 888px; width: auto; }
+#main-screen .mm-hero.has-avatar .mm-avatar { top: 0; bottom: 64px; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -12808,6 +12814,16 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function beep() { if (window.GameAudio && GameAudio.sfx && GameAudio.sfx.beep) GameAudio.sfx.beep(); }
   function pct(v) { return Math.round(v * 100) + '%'; }
+  // 메인 캐릭터 카드: 카드 크기에 맞춰 캐릭터가 카드 높이의 약 82% 가 되게 (발은 아래 돌 난간 위)
+  function heroPaint(box, cvs) {
+    var bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
+    var k = Math.min(2, (window.devicePixelRatio || 1)) * 1.2, asp = bw / bh;
+    cvs.width = Math.round(bw * k); cvs.height = Math.round(bh * k);
+    var g = AA.geom(prof.look), foot = AA.SIZE[1] - 20, top = g ? g.top : 130, ch = (foot - top) / 0.82, cw = ch * asp;
+    var need = 430 * prof.look.w; if (cw < need) { cw = need; ch = cw / asp; }
+    paint(cvs, prof.look, 'front', { crop: [320 - cw / 2, foot + ch * 0.03 - ch, cw, ch] });
+  }
+  window.addEventListener('resize', function () { var b = document.querySelector('#main-screen .mm-avatar'), c = b && b.querySelector('canvas'); if (c && AA.isReady()) heroPaint(b, c); });
   // ---------- 화면 곳곳에 내 이름 · 캐릭터 ----------
   function apply() {
     var nm = prof.name;
@@ -12818,7 +12834,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       var box = hero.querySelector('.mm-avatar');
       if (!box) { box = document.createElement('div'); box.className = 'mm-avatar'; hero.insertBefore(box, hero.firstChild); hero.classList.add('has-avatar'); }
       var cvs = box.querySelector('canvas'); if (!cvs) { box.innerHTML = '<canvas width="480" height="600" aria-label="내 캐릭터"></canvas>'; cvs = box.querySelector('canvas'); }
-      whenReady(function () { paint(cvs, prof.look, 'front', { crop: [60, 60, 520, 740] }); });
+      whenReady(function () { heroPaint(box, cvs); });
     }
     whenReady(function () {
       var mini = document.querySelector('#main-screen .mm-player img[data-art="hero"]');
