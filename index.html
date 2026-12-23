@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261223-232349';</script>
+<script>window.BUILD_ID='20261224-002624';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3575,6 +3575,16 @@ html, body { background: #000; }
 .sh-asm.multi .sh-asm-card .sh-have { grid-row: 2; grid-column: 1; flex-basis: auto; font-size: 11px !important; flex-direction: column; align-items: flex-start; gap: 2px; }
 .sh-asm.multi .sh-asm-card .sh-eqp { width: 52px; } .sh-asm.multi .sh-asm-card .sh-eqp b { display: none; } .sh-asm.multi .sh-asm-card .sh-eqp img { width: 36px; height: 34px; }
 .sh-asm.multi .sh-asm-card .sh-set { font-size: 11px; padding: 2px 8px; }
+/* 메인 [내 거점] 카드: [내 거점 입장] [거점 잠입] 나란히 · 「할 일 n」은 누르는 버튼 */
+.mm-base-row2 { display: flex; gap: 8px; }
+.mm-base-row2 .mm-base-btn { flex: 1.3 1 0; min-width: 0; }
+.mm-raid-btn { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 6px; height: 48px; border: 0; border-radius: 12px; background: #e0664a; color: #2a0e0a !important; font-weight: 900; font-size: 17px; white-space: nowrap; cursor: pointer; font-family: inherit; }
+.mm-raid-btn:hover { background: #f27a5c; }
+button.mm-todo-count { cursor: pointer; font-family: inherit; }
+button.mm-todo-count:hover { filter: brightness(1.15); }
+/* 상점 위 메뉴 6개 */
+.sh-menu button { font-size: 21px; gap: 8px; } .sh-menu button svg { width: 26px; height: 26px; }
+.sh-rtabs-one .sh-rtab { cursor: default; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -3898,11 +3908,8 @@ html, body { background: #000; }
         <nav class="mm-menu" aria-label="메뉴">
           <button type="button" data-soon="내 상태"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-4 4-6 8-6s8 2 8 6"/></svg>내 상태</button>
           <button type="button" data-soon="가방"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8h12l1 13H5zM9 8V6a3 3 0 016 0v2"/></svg>가방</button>
-          <button type="button" id="mm-todo-btn" aria-label="할 일 (받을 작업 · 안 연 상자)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>할 일 <b class="mm-todo-n" id="mm-todo-n" hidden>0</b></button>
           <button type="button" id="mm-craft-btn" aria-label="제작: 고물 조립 · 업그레이드"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l4 4M4 20l9-9M15 3l6 6-3 3-6-6z"/></svg>제작</button>
           <button type="button" data-soon="교환"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h14l-3-3M20 16H6l3 3"/></svg>교환</button>
-          <button type="button" data-soon="거점"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"/></svg>거점</button>
-          <button type="button" id="mm-raid-btn" aria-label="거점 잠입 (다른 생존자 거점의 자물쇠를 열고 훔치기)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0110 0v3M5 11h14v10H5zM12 15v2"/></svg>거점 잠입</button>
           <button type="button" id="mm-friends-btn" aria-label="친구 목록"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11a4 4 0 100-8 4 4 0 000 8zM2 21a7 7 0 0114 0M17 11a3 3 0 100-6M18 14a5 5 0 014 5"/></svg>친구</button>
           <button type="button" id="mm-chat-btn" aria-label="채팅 (폐허 광장 · 친구 채팅)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 10h8M8 13h5"/></svg>채팅</button>
           <button type="button" id="mm-rank-menu" aria-label="랭킹 보기 (내 순위와 다른 생존자 순위)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0zM7 6H4a3 3 0 003 4M17 6h3a3 3 0 01-3 4"/></svg>랭킹</button>
@@ -3922,13 +3929,16 @@ html, body { background: #000; }
         <section class="mm-base" aria-label="내 거점">
           <div class="mm-base-head">
             <div><h2>내 거점</h2><small>구월철도역 · 5개 층</small></div>
-            <span class="mm-todo-count" id="mm-todo-count">할 일 3</span>
+            <button type="button" class="mm-todo-count" id="mm-todo-count" aria-label="할 일 보기 (받을 작업 · 거점 할 일 · 안 연 상자)">할 일 3</button>
           </div>
           <div class="mm-map"><div class="mm-map-in">
             <img data-art="base" alt="구월철도역 거점 단면">
 
           </div></div>
-          <button type="button" class="mm-base-btn" data-soon="내 거점" aria-label="내 거점 입장 (할 일 3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0e2a26" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"/></svg>내 거점 입장<span class="mm-btn-count">3</span></button>
+          <div class="mm-base-row mm-base-row2">
+            <button type="button" class="mm-base-btn" data-soon="내 거점" aria-label="내 거점 입장 (할 일 3)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0e2a26" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9H3zM9 20v-6h6v6"/></svg>내 거점 입장<span class="mm-btn-count">3</span></button>
+            <button type="button" id="mm-raid-btn" class="mm-raid-btn" aria-label="거점 잠입 (다른 생존자 거점의 자물쇠를 열고 훔치기)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2a0e0a" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M7 11V8a5 5 0 0110 0v3M5 11h14v10H5zM12 15v2"/></svg>거점 잠입</button>
+          </div>
         </section>
 
         <!-- 잔해 수색 배너 (거점 아래 · 레이더) : 나중에 그림을 받으면 .mm-scan-radar 안을 <img data-art="scan"> 하나로 바꾸면 돼요 -->
@@ -4048,7 +4058,8 @@ html, body { background: #000; }
             <!-- 식량구매 포인트 구매 메뉴는 없앴어요: 거점 채집 물품은 자동으로 포인트가 돼요 (base-logic tx) -->
             <button type="button" role="tab" data-menu="food"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11h18a9 9 0 01-18 0zM8 7c0-2 2-2 2-4M13 7c0-2 2-2 2-4"/></svg>식량 구매</button>
             <button type="button" role="tab" data-menu="junk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>부품 구매</button>
-            <button type="button" role="tab" data-menu="repair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>고물 조립·업그레이드</button>
+            <button type="button" role="tab" data-menu="build"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.7 6.3a4 4 0 00-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 005.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg>고물 조립</button>
+            <button type="button" role="tab" data-menu="repair"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6M5 21h14"/></svg>고물 업그레이드</button>
             <button type="button" role="tab" data-menu="goods"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4l6 6-3 3-6-6zM11 7L3 15l2 2 1-1 2 2 7-7"/></svg>잡화</button>
             <button type="button" role="tab" data-menu="sell"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-2 13H5zM8 7V5a4 4 0 018 0v2M12 11v6M9 14h6"/></svg>보유 품목 판매</button>
           </nav>
@@ -12380,7 +12391,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     $('shop-rp').textContent = save.rp;
     $('shop-rank').textContent = SL.rankOf(save.rp) + '위';
     $('shop-bag-n').textContent = bagCount(save);
-    Array.prototype.forEach.call(root.querySelectorAll('.sh-menu [data-menu]'), function (b) { var on = b.dataset.menu === st.menu; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    Array.prototype.forEach.call(root.querySelectorAll('.sh-menu [data-menu]'), function (b) { var on = st.menu === 'repair' ? (b.dataset.menu === 'build') === (st.rtab === 'build') && (b.dataset.menu === 'build' || b.dataset.menu === 'repair') : b.dataset.menu === st.menu; /* 고물 조립 · 고물 업그레이드는 따로 탭 */ b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   }
   function render() {
     renderStats();
@@ -12587,9 +12598,8 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   // 왼쪽 목록 바꾸기: [업그레이드 가능 고물] [조립 가능 고물] + 검색 (+ 업그레이드는 나열 방식)
   function repairHead() {
     var up = st.rtab !== 'build';
-    return '<div class="sh-rtop"><div class="sh-rtabs" role="tablist">' +
-      '<button type="button" role="tab" class="sh-rtab' + (!up ? ' on' : '') + '" data-rtab="build" aria-selected="' + !up + '">조립 가능 고물</button>' +
-      '<button type="button" role="tab" class="sh-rtab' + (up ? ' on' : '') + '" data-rtab="up" aria-selected="' + up + '">업그레이드 가능 고물</button></div>' +
+    // 조립 · 업그레이드는 위쪽 메뉴 탭으로 나눴어요 (안쪽 탭은 이름표만)
+    return '<div class="sh-rtop"><div class="sh-rtabs sh-rtabs-one"><span class="sh-rtab on">' + (up ? '업그레이드 가능 고물' : '조립 가능 고물') + '</span></div>' +
       '<input type="search" class="sh-rsearch" id="shop-rsearch" placeholder="' + (up ? '고물 이름 · 등급 검색' : '고물 이름 검색') + '" aria-label="고물 이름' + (up ? '이나 등급' : '') + '으로 검색" value="' + esc(st.rq || '') + '" autocomplete="off">' +
       (up ? '<select class="sh-rsort" id="shop-rsort" aria-label="나열 방식">' + RS.map(function (f) { return '<option value="' + f[0] + '"' + (st.rsort === f[0] ? ' selected' : '') + '>' + f[1] + '</option>'; }).join('') + '</select>' : '') + '</div>';
   }
@@ -12634,7 +12644,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     st.rcart.forEach(function (x) { x.q = Math.max(1, Math.min(canTimes(gmap[x.key]), x.q || 1)); });
     var inCart = {}; st.rcart.forEach(function (x) { inCart[x.key] = 1; });
     var bench = SL.benchSlots(save), tier = SL.tierOfRP(save.rp).tier, free = Math.max(0, bench - work.length);
-    var jobs = work.length ? work.map(function (w) { return jobHtml(w, now); }).join('') : '<div class="sh-empty">업그레이드 중인 고물이 없어요 · 오른쪽 업그레이드 목록에서 시작해요</div>';
+    var jobs = work.length ? work.map(function (w) { return jobHtml(w, now); }).join('') : '<div class="sh-empty">작업대에서 조립 · 업그레이드 중인 고물이 없어요 · 오른쪽 목록에서 시작해요</div>';
     // 조립 목록: 부품이 모자라게 된 줄은 빼고 · 수량은 조립 가능 수 안으로
     st.bcart = (st.bcart || []).filter(function (x) { return SL.buildable(save, x.id) > 0; });
     st.bcart.forEach(function (x) { x.q = Math.max(1, Math.min(SL.buildable(save, x.id), x.q || 1)); });
@@ -12870,7 +12880,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   function ownOf(id) { if (st.mode === 'shop' && st.menu === 'sell') return SL.bagStock(save)[id] || 0; return farmMode() ? save.farm[id] : save.food[id]; }
   // 부품 수량 바꾸기 (0이면 빼요) · 왼쪽 목록 스크롤 위치는 그대로
   function setPartQty(pid, q) { if (!SL.PART[pid]) return; q = Math.max(0, Math.min(PART_MAX, Math.floor(+q) || 0)); if (q) st.partSel[pid] = q; else delete st.partSel[pid]; var keep = left.scrollTop; render(); left.scrollTop = keep; }
-  function setMenu(m) { if (st.busy) return; st.menu = m; st.scat = 'all'; st.sel = {}; st.pct = null; st.repairSel = []; st.junkQty = 1; st.partSel = {}; closeBag(); render(); }   // 탭을 바꾸면 고른 것은 비워요 (섞이지 않게)
+  function setMenu(m) { if (st.busy) return; if (m === 'build') { m = 'repair'; st.rtab = 'build'; } else if (m === 'repair') st.rtab = 'up'; st.rq = ''; st.menu = m; st.scat = 'all'; st.sel = {}; st.pct = null; st.repairSel = []; st.junkQty = 1; st.partSel = {}; closeBag(); render(); }   // 탭을 바꾸면 고른 것은 비워요 (섞이지 않게)
   root.addEventListener('click', function (e) {
     var t = e.target.closest ? e.target.closest('button, [data-fix]') : null;
     if (!t || !root.contains(t)) { if (!e.target.closest || !e.target.closest('#shop-bagpop')) closeBag(); return; }
@@ -12961,7 +12971,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   function open(mode, menu, pick) {
     mode = mode === 'rank' ? 'rank' : 'shop';
     save = store.load(); st.mode = mode; st.menu = 'food'; st.ptab = 'farm'; st.sel = {}; st.pct = null; st.repairSel = []; st.junkQty = 1; st.busy = false; st.rcart = []; st.bcart = []; st.rtab = 'build'; st.rscroll = {}; st.rq = ''; st.rsort = st.rsort || 'base';
-    if (mode === 'shop' && menu && /^(food|points|junk|repair|sell|goods)$/.test(menu)) st.menu = menu;
+    if (mode === 'shop' && menu && /^(food|points|junk|repair|build|upgrade|sell|goods)$/.test(menu)) { st.menu = menu === 'build' || menu === 'upgrade' ? 'repair' : menu; if (menu === 'upgrade') st.rtab = 'up'; }   // repair = 조립부터 (예전처럼) · upgrade = 업그레이드
     if (st.menu === 'goods' && pick && window.SupplyLogic && window.SupplyLogic.CONFIG.tools[pick]) { st.sel = {}; st.sel[pick] = 1; }   // 수색 화면 도구 칸에서 → 그 도구를 골라서 열어요
     if (st.menu === 'sell' && pick && SL.bagStock(save)[pick]) st.sel[pick] = SL.bagStock(save)[pick];   // 가방에서 [상점에서 팔기] → 그 품목을 모두 담아서 열어요
     render(); closeBag(); msgEl.classList.remove('show');
@@ -12989,12 +12999,13 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var sv = root.classList.contains('hidden') ? store.load() : save, now = Date.now(), t = SL.todo(sv, now), work = sv.work || [];
 
     setDot($('mm-shop-btn'), t.shop);
-    setDot(root.querySelector('.sh-menu [data-menu="repair"]'), t.shop);
+    setDot(root.querySelector('.sh-menu [data-menu="repair"]'), t.doneUp > 0); setDot(root.querySelector('.sh-menu [data-menu="build"]'), t.doneBuild > 0 || (t.shop && !t.doneUp));
     setDot(root.querySelector('[data-rtab="build"]'), t.doneBuild > 0);
     setDot(root.querySelector('[data-rtab="up"]'), t.doneUp > 0);
     // 메인 [할 일]: 숫자 = 받을 것 + 거점 할 일 · 빨간 점 = 받을 것(끝난 작업 · 안 연 상자 · 거점 수확 · 회수 · 물 받기)
     var bt = 0, bget = 0, BLg = window.BaseLogic; try { if (BLg) { var bnow = window.BaseUI && BaseUI.now ? BaseUI.now() : now, tl = BLg.todoList(sv, bnow); bt = BLg.todo(sv, bnow); Object.keys(tl).forEach(function (k) { tl[k].forEach(function (x) { if (x[0] === '수확' || x[0] === '회수' || x[0] === '물 받기') bget += x[1]; }); }); } } catch (e) { bt = 0; }
     setDot($('mm-todo-btn'), t.total + bget > 0); var tc = $('mm-todo-n'); if (tc) { tc.textContent = t.total + bt; tc.hidden = !(t.total + bt); }
+    var tcc = $('mm-todo-count'); if (tcc) { tcc.textContent = '할 일 ' + (t.total + bt); setDot(tcc, t.total + bget > 0); }   // 메인 [내 거점] 카드의 「할 일」 = 받을 것 + 거점 할 일
     t.base = bt; t.baseGet = bget;
     setDot($('mm-bag-btn'), t.boxes > 0); setDot($('mm-gather-chip'), t.boxes > 0);
     Array.prototype.forEach.call(document.querySelectorAll('[data-bgcat="box"]'), function (b) { setDot(b, t.boxes > 0); });
@@ -13092,6 +13103,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   pop.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); close(); } e.stopPropagation(); });
   window.addEventListener('rewardbox:change', function () { if (!pop.classList.contains('hidden')) render(); });
   var tb = document.getElementById('mm-todo-btn'); if (tb) tb.addEventListener('click', open);
+  var tc = document.getElementById('mm-todo-count'); if (tc) tc.addEventListener('click', function (e) { e.stopPropagation(); open(); });   // 메인 [내 거점] 카드의 「할 일 n」 → 할 일 창 (옆 메뉴 [할 일]은 없앴어요)
   var cb = document.getElementById('mm-craft-btn'); if (cb) cb.addEventListener('click', function () { if (window.ShopUI) ShopUI.open('shop', 'repair'); });
   window.TodoUI = { open: open, close: close, render: render, state: function () { return { open: !pop.classList.contains('hidden'), done: +pop.dataset.done || 0, boxes: +pop.dataset.boxes || 0, base: +pop.dataset.base || 0 }; } };
 })();
@@ -13236,9 +13248,9 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
       { title: '폐허 도시에 온 걸 환영해요!', text: '처음 할 일을 게임 순서대로 하나씩 알려 드릴게요.<br>빛나는 곳을 보면서 따라와 주세요. 언제든 [그만하기]로 멈출 수 있어요.' },
       { hole: '#mm-food-chip, #mm-gather-chip', title: '내 포인트', text: '<b>식량 교환 포인트</b>로 상점에서 식량을 사고, <b>채집 포인트</b>는 거점에서 모은 물품이에요.<br>음식은 결투장에서 걸고 겨루는 밑천이에요.' },
       { hole: '.mm-mode-practice', at: '#mm-practice', act: 'wait', title: '① 연습 게임부터', text: '[종목 고르기]를 눌러 콤보 격투 · 해저 탈출 · 잔해 투척전 중 하나를 연습해 보세요.<br>연습을 끝내면 <b>식량 보냉박스</b>를 받아요 (종목마다 10번). 종목마다 처음 들어가면 따로 알려 드려요.', hint: '👆 [종목 고르기]를 눌러 보세요' },
-      { hole: '#mm-todo-btn', act: 'wait', title: '② 받은 상자 열기', text: '경기를 끝내고 [나중에 열기]를 누른 상자는 <b>[할 일]</b>에서 열 수 있어요.<br>조립 · 업그레이드가 끝난 고물도 여기서 받아요.', hint: '👆 [할 일]을 눌러 보세요' },
+      { hole: '#mm-todo-count', act: 'wait', title: '② 받은 상자 열기', text: '경기를 끝내고 [나중에 열기]를 누른 상자는 <b>[내 거점]의 「할 일」</b>에서 열 수 있어요.<br>조립 · 업그레이드가 끝난 고물도 여기서 받아요.', hint: '👆 [할 일]을 눌러 보세요' },
       { hole: '#mm-bag-btn', act: 'wait', title: '③ 가방 확인', text: '<b>[가방]</b>에 식량 · 부품 · 고물 · 상자가 모두 들어 있어요.<br>품목마다 팔면 몇 포인트인지도 보여요.', hint: '👆 [가방]을 눌러 보세요' },
-      { hole: '#mm-shop-btn', pad: 8, act: 'wait', title: '④ 상점', text: '상점에서 <b>식량 구매</b> · <b>포인트 구매</b> · <b>보유 품목 판매</b>를 할 수 있어요.<br>처음 들어가면 상점 메뉴도 하나씩 알려 드려요.', hint: '👆 [상점 입장]을 눌러 보세요' },
+      { hole: '#mm-shop-btn', pad: 8, act: 'wait', title: '④ 상점', text: '상점에서 <b>식량 구매</b> · <b>부품 구매</b> · <b>고물 조립 · 업그레이드</b> · <b>보유 품목 판매</b>를 할 수 있어요.<br>처음 들어가면 상점 메뉴도 하나씩 알려 드려요.', hint: '👆 [상점 입장]을 눌러 보세요' },
       { hole: '#mm-craft-btn', act: 'wait', title: '⑤ 고물 조립 · 업그레이드', text: '부품 4가지로 <b>고장난 고물</b>을 조립하고,<br>같은 고물 4개를 모으면 <b>녹슨 → 새</b> 고물로 업그레이드해요. 등급이 오를수록 비싸요!', hint: '👆 [제작]을 눌러 보세요' },
       { hole: '.mm-mode-pvp', title: '⑥ 결투장', text: '준비가 되면 음식을 걸고 다른 생존자와 겨뤄요. 종목은 매칭되면 무작위!<br>이기면 상대 음식과 <b>고물 상자</b>를 받아요. 미래 상자가 나오면 대박!' },
       { hole: '#mm-rank-menu, #mm-top-rank-chip', title: '⑦ 랭킹', text: '결투장에서 이기면 랭킹이 올라가요.<br>랭킹 등급이 오르면 <b>작업대 칸</b>도 5칸씩 늘어나요.' },
@@ -13248,10 +13260,10 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     shop: { root: '#mm-stage', id: 'tut-shop', when: function () { return vis('#mm-shop') && (!window.ShopUI || ShopUI.state().mode === 'shop'); }, steps: [
       { title: '생존자 상점에 왔어요!', text: '상점 메뉴를 하나씩 눌러 보며 알려 드릴게요.<br>위쪽 메뉴 줄에서 하고 싶은 일을 골라요.' },
       { hole: '#mm-shop .sh-stats', title: '내 포인트', text: '여기서 지금 가진 <b>식량 교환 포인트</b>와 랭킹을 늘 볼 수 있어요.' },
-      { hole: '#mm-shop .sh-menu [data-menu="points"]', act: 'next', title: '① 식량구매 포인트 구매', text: '거점에서 모은 <b>채집 품목</b>을 <b>식량 교환 포인트</b>로 바꿔요.<br>포인트가 있어야 식량을 살 수 있어요.', hint: '👆 이 메뉴를 눌러 보세요' },
-      { hole: '#mm-shop .sh-menu [data-menu="food"]', act: 'next', title: '② 식량 구매', text: '포인트로 <b>물 · 빵 · 참치캔 · 스팸 · 고기</b>를 사요.<br>음식은 결투장에서 걸고 겨루는 밑천이에요.', hint: '👆 [식량 구매]를 눌러 보세요' },
-      { hole: '#mm-shop .sh-menu [data-menu="junk"]', act: 'next', title: '③ 부품 구매', text: '고물을 조립할 <b>수리 부품</b>을 식량으로 사요.<br>고물마다 부품 4가지가 필요해요.', hint: '👆 이 메뉴를 눌러 보세요' },
-      { hole: '#mm-shop .sh-menu [data-menu="repair"]', act: 'next', title: '④ 고물 조립 · 업그레이드', text: '부품 4가지 → <b>고장난</b> 고물 조립 · 같은 고물 4개 → <b>녹슨 → 새</b> 고물 업그레이드.<br>시간이 걸리고, 끝나면 [할 일]에서 받아요.', hint: '👆 이 메뉴를 눌러 보세요' },
+      { hole: '#mm-shop .sh-menu [data-menu="food"]', act: 'next', title: '① 식량 구매', text: '거점에서 채집한 품목은 저절로 <b>식량 교환 포인트</b>가 돼요.<br>그 포인트로 <b>물 · 빵 · 참치캔 · 스팸 · 고기</b>를 사요. 음식은 거점 비용 · 결투장 밑천이에요.', hint: '👆 [식량 구매]를 눌러 보세요' },
+      { hole: '#mm-shop .sh-menu [data-menu="junk"]', act: 'next', title: '② 부품 구매', text: '고물을 조립할 <b>수리 부품</b>을 식량으로 사요.<br>고물마다 부품 4가지가 필요해요.', hint: '👆 이 메뉴를 눌러 보세요' },
+      { hole: '#mm-shop .sh-menu [data-menu="build"]', act: 'next', title: '③ 고물 조립', text: '부품 4가지 → <b>고장난</b> 고물 조립.<br>시간이 걸리고, 끝나면 [내 거점]의 「할 일」에서 받아요.', hint: '👆 이 메뉴를 눌러 보세요' },
+      { hole: '#mm-shop .sh-menu [data-menu="repair"]', act: 'next', title: '④ 고물 업그레이드', text: '같은 고물 4개 → <b>녹슨 → 새</b> 고물로 업그레이드.<br>등급이 높을수록 비싸게 팔려요.', hint: '👆 이 메뉴를 눌러 보세요' },
       { hole: '#mm-shop .sh-menu [data-menu="sell"]', act: 'next', title: '⑤ 보유 품목 판매', text: '가방의 식량 · 부품 · 고물을 팔아 <b>식량 교환 포인트</b>로 바꿔요.<br>높은 등급 고물일수록 비싸게 팔려요!', hint: '👆 [보유 품목 판매]를 눌러 보세요' },
       { hole: '#shop-bag', title: '가방', text: '상점 안에서도 가방을 열어 가진 것을 확인할 수 있어요.' },
       { title: '상점 끝!', text: '필요한 걸 사고팔아 보세요. 다 보면 오른쪽 위 ✕ 로 나가요.', last: true }
