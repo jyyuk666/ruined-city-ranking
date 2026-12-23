@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261221-232646';</script>
+<script>window.BUILD_ID='20261223-170303';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3394,6 +3394,25 @@ html, body { background: #000; }
 #mm-shop .sh-pc .sh-pp em { font-size: 30px; gap: 10px; line-height: 1.1; }
 #mm-shop .sh-pc .sh-pp .sh-fc { gap: 2px; }
 #mm-shop .sh-pc .sh-pp .sh-fc img { width: 40px; height: 40px; }
+/* 거점 배치도: 층 띠를 쌓아요 (증축 층 = 고른 시설 바로 위) · 층이 많으면 세로로 넘겨요 */
+#bs-screen .bs-over { overflow-x: hidden; overflow-y: hidden; }
+#bs-screen .bs-over.tall { overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.bs-ovin { position: relative; width: 100%; }
+.bs-band { position: absolute; left: 0; width: 100%; background-repeat: no-repeat; }
+.bs-band.ext { box-shadow: inset 0 3px 0 rgba(255,215,94,.55); }
+.bs-band.build { filter: grayscale(.6) brightness(.6); }
+.bs-band.build::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(-45deg, rgba(255,196,0,.28) 0 18px, rgba(0,0,0,.28) 18px 36px); }
+.bs-cons { position: absolute; right: 16%; top: 50%; transform: translateY(-50%); z-index: 1; font-size: 20px; font-weight: 900; color: #ffe08a; background: rgba(0,0,0,.78); padding: 6px 14px; border-radius: 12px; border: 2px solid #ffc35a; filter: none; }
+.bs-hot.ext .bs-lab .bs-nm small { color: #ffd75e; }
+/* 증축 공사장 카드: 시설 고르기 */
+.bs-site { width: min(880px, 92%); }
+.bs-site > b small { font-size: 15px; color: #e9cf9c; margin-left: 8px; }
+.bs-kinds { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 8px; }
+.bs-kind { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px; border-radius: 14px; border: 2px solid #7a5530; background: #2a1a0c; color: #fff3da; cursor: pointer; font-family: inherit; }
+.bs-kind img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 9px; }
+.bs-kind b { font-size: 19px; font-weight: 900; } .bs-kind small { font-size: 13px; color: #e9cf9c; }
+.bs-kind:not(:disabled):hover { border-color: #ffd75e; box-shadow: 0 0 12px rgba(255,215,94,.5); }
+.bs-kind:disabled { opacity: .5; cursor: default; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -12829,10 +12848,10 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     // 거점 할 일 (층별) · BaseLogic.todoList 그대로
     var BL = window.BaseLogic, bnow = window.BaseUI && BaseUI.now ? BaseUI.now() : now, tl = {}, bn = 0;
     try { if (BL) { tl = BL.todoList(s, bnow); bn = BL.todo(s, bnow); } } catch (e) { tl = {}; }
-    var bIds = BL ? BL.CONFIG.rooms.map(function (r) { return r.id; }).filter(function (id) { return tl[id] && tl[id].length; }) : [];
+    var bIds = BL ? BL.roomsOf(BL.baseOf(s)).map(function (r) { return r.id; }).filter(function (id) { return tl[id] && tl[id].length; }) : [];
     function baseRow(id) {
       var r = BL.ROOM[id], hot = tl[id].some(function (x) { return x[0] === '수확' || x[0] === '회수' || x[0] === '물 받기'; });
-      return '<div class="td-row base' + (hot ? ' done' : '') + '" data-tdroom="' + id + '"><span class="td-ic" aria-hidden="true">' + ({ garden: '🌱', mine: '⛏', water: '💧', room: '🏠' }[r.kind] || '🏠') + '</span><span class="td-t"><b>' + esc(r.floorName + ' ' + (BL.roomOpen(BL.baseOf(s), id) ? (r.openName || r.name) : r.name)) + '</b><small>' +
+      return '<div class="td-row base' + (hot ? ' done' : '') + '" data-tdroom="' + id + '"><span class="td-ic" aria-hidden="true">' + ({ garden: '🌱', mine: '⛏', water: '💧', room: '🏠', site: '🏗' }[r.kind] || '🏠') + '</span><span class="td-t"><b>' + esc(r.floorName + ' ' + r.name) + '</b><small>' +
         tl[id].map(function (x) { return esc(x[0]) + ' ' + x[1]; }).join(' · ') + '</small></span><button type="button" class="td-get" data-tdbase="' + id + '">가기</button></div>';
     }
     var nGet = done.length + boxes.length;
@@ -13928,16 +13947,26 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   var MIN = 60000;
   var CONFIG = {
     rooms: [
-      { id: 'f3-room', floor: 'F3', floorName: '지상 3층', name: '미사용 구역', openName: '증축 구역', kind: 'room', lock: 'f3', art: 'f2-room' },
+      { id: 'f3-site', floor: 'F3', floorName: '지상 3층', name: '증축 공사장', kind: 'site', art: 'f2-room' },   // 여기서 어떤 시설로 증축할지 골라요
       { id: 'f1-garden', floor: 'F2', floorName: '지상 2층', name: '야외 텃밭', kind: 'garden' },
       { id: 'b1-water', floor: 'F1', floorName: '지상 1층', name: '정수 시설', kind: 'water' },
       { id: 'b1-shelter', floor: 'B1', floorName: '지하 1층', name: '셸터', kind: 'room' },
       { id: 'b2-mine', floor: 'B2', floorName: '지하 2층', name: '채광장', kind: 'mine' }
     ],
     start: 'b1-shelter',
-    // 증축: 비용 키 = 채집 물품 id · part = 부품 아무거나 n개
-    expand: {
-      f3: { name: '증축 · 지상 3층 미사용 구역', room: 'f3-room', cost: { tuna: 3, part: 2 } }
+    // 증축: 지상 3층 공사장에서 시설 종류를 골라요 → 공사 시간이 지나면 고른 시설 바로 위에 같은 시설 층이 생겨요
+    //  · 할 수 있는 증축 수 = 랭킹 등급(브론즈 1 · 실버 2 · 골드 3 · 다이아 4 · 전설 5) · 한 번에 한 곳만 공사
+    //  · n 번째 증축 비용 = 참치캔 3n + 수리 부품 2 · 공사 시간 = 10분 × n
+    extend: {
+      grades: [1, 2, 3, 4, 5],
+      kinds: [
+        { kind: 'garden', base: 'f1-garden', name: '야외 텃밭', short: '텃밭' },
+        { kind: 'water', base: 'b1-water', name: '정수 시설', short: '정수' },
+        { kind: 'room', base: 'b1-shelter', name: '셸터', short: '셸터' },
+        { kind: 'mine', base: 'b2-mine', name: '채광장', short: '채광' }
+      ],
+      cost: function (n) { return { tuna: 3 * n, part: 2 }; },
+      time: function (n) { return n * 10 * MIN; }
     },
     // 공간 좌표: 가로 1000 × 세로 562 (배경 16:9) · 가구 위치 = 바닥 가운데(발) 기준
     space: { w: 1000, h: 562 },
@@ -13951,7 +13980,6 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 놓을 수 없는 곳: 문 · 계단 통로 (공간마다 [x1, y1, x2, y2])
     blocked: {
       'b1-shelter': [[800, 230, 1000, 562]],
-      'f3-room': [[840, 200, 1000, 562]],
       'b1-water': [[0, 150, 190, 562], [860, 230, 1000, 562]]
     },
     // 가구 크기(w)는 공간이 여유 있어 보이게 처음보다 0.68배(0.85 × 0.8)로 줄였어요
@@ -14008,6 +14036,14 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     restGap: 30 * MIN   // 침상 휴식 간격 (쉬면 식량 교환 포인트 +1 · 30분에 한 번)
   };
   var ROOM = {}; CONFIG.rooms.forEach(function (r) { ROOM[r.id] = r; });
+  var XK = {}; CONFIG.extend.kinds.forEach(function (k) { XK[k.kind] = k; });
+  var LIST_OF = { garden: 'plots', mine: 'tunnels', water: 'waters' }, SLOTS_OF = { garden: 'plotSlots', mine: 'mineSlots', water: 'waterSlots' };
+  var KIND_OF_LIST = { plots: 'garden', tunnels: 'mine', waters: 'water' };
+  // 증축 층 정의 (저장마다 달라요 · norm 이 ROOM 에 넣어요)
+  function extDef(e, order) {
+    var k = XK[e.kind], base = ROOM[k.base];
+    return { id: e.id, floor: '+' + order, floorName: '증축 ' + order + '층', name: k.name + ' ' + (e.n + 1), kind: e.kind, art: base.art || base.id, base: k.base, off: e.n, ext: true, end: e.end };
+  }
   var FURN = {}; CONFIG.furniture.forEach(function (f) { FURN[f.id] = f; });
   var TIER = {}; CONFIG.tiers.forEach(function (t, i) { TIER[t.id] = i; });
   var WTIER = {}; CONFIG.waterTiers.forEach(function (t, i) { WTIER[t.id] = i; });
@@ -14019,12 +14055,17 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function norm(raw) {
     var b = raw && typeof raw === 'object' ? raw : {}, o = { v: 1 };
     var op = b.open || {};
-    o.open = { f3: !!(op.f3 || op.f1 || op.f2) };   // 예전 판(작업실 · 개인 공간 증축)을 이미 했으면 3층이 열린 걸로
+    // 증축 층: [{ id, kind, n(같은 종류 몇 번째 · 1부터), end(공사 끝나는 때) }] · 예전 판에서 3층을 열었으면 「셸터 2」 층 하나로 (가구 그대로)
+    var ex = Array.isArray(b.ext) ? b.ext.filter(function (e) { return e && e.id && XK[e.kind]; }) : [];
+    if (!Array.isArray(b.ext) && (op.f3 || op.f1 || op.f2)) ex = [{ id: 'f3-room', kind: 'room', end: 0 }];
+    var cntK = {}; o.ext = ex.slice(0, CONFIG.extend.grades[CONFIG.extend.grades.length - 1]).map(function (e) { cntK[e.kind] = (cntK[e.kind] || 0) + 1; return { id: String(e.id), kind: e.kind, n: cntK[e.kind], end: +e.end > 0 ? +e.end : 0 }; });
+    o.ext.forEach(function (e, i) { ROOM[e.id] = extDef(e, i + 1); });
+    o.open = {};
     o.stock = {}; CONFIG.furniture.forEach(function (f) { o.stock[f.id] = int(b.stock && b.stock[f.id]); });
     // 예전 판 공간 옮기기: 개인 공간 가구 → 3층 (같은 배경) · 작업실 가구 → 보관함
     if (b.rooms && !b.rooms['f3-room'] && b.rooms['f2-room']) { b = clone(b); b.rooms['f3-room'] = b.rooms['f2-room']; }
     if (b.rooms && b.rooms['f1-workshop'] && Array.isArray(b.rooms['f1-workshop'].items)) b.rooms['f1-workshop'].items.forEach(function (it) { if (it && FURN[it.id]) o.stock[it.id] += 1; });
-    o.rooms = {}; CONFIG.rooms.forEach(function (r) {
+    o.rooms = {}; CONFIG.rooms.concat(o.ext).forEach(function (r) {
       var x = b.rooms && b.rooms[r.id] || {};
       o.rooms[r.id] = { tone: CONFIG.tones.some(function (t) { return t[0] === x.tone; }) ? x.tone : 'base',
         items: Array.isArray(x.items) ? x.items.filter(function (it) { return it && FURN[it.id] && isFinite(it.x) && isFinite(it.y); }).map(function (it) { return { uid: String(it.uid), id: it.id, x: +it.x, y: +it.y, flip: !!it.flip, s: fscale(it.s), r: frot(it.r), on: it.on ? String(it.on) : null }; }) : [] };
@@ -14032,17 +14073,50 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 자리(slot): 저장된 자리를 그대로 써요(합친 뒤 비운 자리 유지) · 없거나 겹치면 빈 자리 중 앞에서부터
     function slots(list, n) { var used = {}; list.forEach(function (x) { var k = +x.slot; if (k === Math.floor(k) && k >= 0 && k < n && !used[k]) { used[k] = 1; x.slot = k; } else x.slot = -1; });
       list.forEach(function (x) { if (x.slot < 0) { for (var k = 0; k < n; k++) if (!used[k]) { used[k] = 1; x.slot = k; break; } } }); return list; }
-    o.plots = Array.isArray(b.plots) ? b.plots.filter(function (p) { return p && p.id; }).slice(0, CONFIG.plotSlots.length).map(function (p, i) { return { id: String(p.id), slot: p.slot != null ? p.slot : i, tier: TIER[p.tier] != null ? p.tier : 'wood', crop: CONFIG.crops[p.crop] ? p.crop : null, at: p.crop && +p.at > 0 ? +p.at : null }; }) : [];
-    o.tunnels = Array.isArray(b.tunnels) ? b.tunnels.filter(function (t) { return t && t.id && (!t.type || CONFIG.tunnels[t.type]); }).slice(0, CONFIG.mineSlots.length).map(function (t, i) { return { id: String(t.id), type: CONFIG.tunnels[t.type] ? t.type : 'wood', slot: t.slot != null ? t.slot : i, at: +t.at > 0 ? +t.at : null }; }) : [];   // 단계 없는 옛 굴 = 1단계
+    var cap = function (kind) { return capOf(o, kind); };
+    o.plots = Array.isArray(b.plots) ? b.plots.filter(function (p) { return p && p.id; }).slice(0, cap('garden')).map(function (p, i) { return { id: String(p.id), slot: p.slot != null ? p.slot : i, tier: TIER[p.tier] != null ? p.tier : 'wood', crop: CONFIG.crops[p.crop] ? p.crop : null, at: p.crop && +p.at > 0 ? +p.at : null }; }) : [];
+    o.tunnels = Array.isArray(b.tunnels) ? b.tunnels.filter(function (t) { return t && t.id && (!t.type || CONFIG.tunnels[t.type]); }).slice(0, cap('mine')).map(function (t, i) { return { id: String(t.id), type: CONFIG.tunnels[t.type] ? t.type : 'wood', slot: t.slot != null ? t.slot : i, at: +t.at > 0 ? +t.at : null }; }) : [];   // 단계 없는 옛 굴 = 1단계
     var ws = Array.isArray(b.waters) ? b.waters : b.water && b.water.on ? [{ id: 'w0', step: b.water.step, at: b.water.at }] : [];   // 예전 판: 설비 1개(b.water)
-    o.waters = ws.filter(function (w) { return w && w.id; }).slice(0, CONFIG.waterSlots.length).map(function (w, i) { var stp = w.step === 'collect' || w.step === 'purify' ? w.step : 'idle'; return { id: String(w.id), slot: w.slot != null ? w.slot : i, tier: WTIER[w.tier] != null ? w.tier : 'basic', step: stp, at: stp !== 'idle' && +w.at > 0 ? +w.at : null }; });
-    slots(o.plots, CONFIG.plotSlots.length); slots(o.tunnels, CONFIG.mineSlots.length); slots(o.waters, CONFIG.waterSlots.length);
+    o.waters = ws.filter(function (w) { return w && w.id; }).slice(0, cap('water')).map(function (w, i) { var stp = w.step === 'collect' || w.step === 'purify' ? w.step : 'idle'; return { id: String(w.id), slot: w.slot != null ? w.slot : i, tier: WTIER[w.tier] != null ? w.tier : 'basic', step: stp, at: stp !== 'idle' && +w.at > 0 ? +w.at : null }; });
+    slots(o.plots, cap('garden')); slots(o.tunnels, cap('mine')); slots(o.waters, cap('water'));
     o.restAt = +b.restAt || 0;
     o.nextUid = int(b.nextUid) || 1;
     return o;
   }
   function baseOf(save) { return norm(save && save.base); }
-  function roomOpen(b, id) { var r = ROOM[id]; return !!r && (!r.lock || !!b.open[r.lock]); }
+  function extOf(b, id) { return (b.ext || []).filter(function (e) { return e.id === id; })[0]; }
+  function roomOpen(b, id, now) { var r = ROOM[id]; if (!r) return false; if (!r.ext) return true; var e = extOf(b, id); return !!e && e.end <= (now || Date.now()); }
+  // 층 순서 (위 → 아래): 공사장 · (텃밭 증축들 · 텃밭) · (정수 증축들 · 정수) · (셸터 증축들 · 셸터) · (채광 증축들 · 채광장) · 증축은 새것이 더 위에
+  function roomsOf(b) {
+    var out = [];
+    CONFIG.rooms.forEach(function (r) {
+      var k = CONFIG.extend.kinds.filter(function (x) { return x.base === r.id; })[0];
+      if (k) (b.ext || []).filter(function (e) { return e.kind === k.kind; }).slice().reverse().forEach(function (e) { out.push(ROOM[e.id]); });
+      out.push(r);
+    });
+    return out;
+  }
+  // 시설 자리: 한 층 10칸 · 증축 층마다 10칸 더 (자리 번호 = 층 순번 × 10 + 칸)
+  function perFloor(kind) { return CONFIG[SLOTS_OF[kind]].length; }
+  function capOf(b, kind) { return perFloor(kind) * (1 + (b.ext || []).filter(function (e) { return e.kind === kind; }).length); }
+  function floorOff(b, roomId) { var r = ROOM[roomId]; return r && r.ext ? r.off : 0; }
+  function roomOfSlot(b, kind, slot) { var off = Math.floor(slot / perFloor(kind)); if (!off) return XK[kind].base; var e = (b.ext || []).filter(function (x) { return x.kind === kind && x.n === off; })[0]; return e ? e.id : XK[kind].base; }
+  function inRoom(b, kind, roomId) { var off = floorOff(b, roomId), n = perFloor(kind); return function (x) { return Math.floor(x.slot / n) === off; }; }
+  // 새 시설 자리: 고른 층(없으면 열린 층 아무 데나 앞에서부터)
+  function pickSlot(b, kind, roomId, now) {
+    var L = b[LIST_OF[kind]], n = perFloor(kind), used = {}; L.forEach(function (x) { used[x.slot] = 1; });
+    var offs = roomId ? [floorOff(b, roomId)] : [0].concat((b.ext || []).filter(function (e) { return e.kind === kind && roomOpen(b, e.id, now); }).map(function (e) { return e.n; }));
+    for (var i = 0; i < offs.length; i++) for (var k = 0; k < n; k++) if (!used[offs[i] * n + k]) return offs[i] * n + k;
+    return -1;
+  }
+  function gradeLevel(save) {
+    var S = (typeof window !== 'undefined' && window.ShopLogic) || (typeof globalThis !== 'undefined' && globalThis.ShopLogic);
+    try { return S && S.tierOfRP ? S.tierOfRP(save.rp || 0).level : 0; } catch (e) { return 0; }
+  }
+  function extLimit(save) { var g = CONFIG.extend.grades; return g[Math.min(g.length - 1, gradeLevel(save))]; }
+  function extBusy(b, now) { return (b.ext || []).filter(function (e) { return e.end > (now || Date.now()); })[0] || null; }
+  function extNextCost(b) { return CONFIG.extend.cost((b.ext || []).length + 1); }
+  function extNextTime(b) { return CONFIG.extend.time((b.ext || []).length + 1); }
 
   // ---------- 비용 (채집 물품 + 부품 아무거나) ----------
   function partsTotal(save) { var n = 0; Object.keys(save.parts || {}).forEach(function (k) { n += int(save.parts[k]); }); return n; }
@@ -14085,15 +14159,20 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
 
   // ---------- 증축 ----------
-  function expand(save, key) {
+  function build(save, kind, now) {
+    now = now || Date.now();
     return tx(save, function (s, b) {
-      var e = CONFIG.expand[key]; if (!e) return fail('id', '모르는 증축이에요');
-      if (b.open[key]) return fail('done', '이미 열린 층이에요');
-      if (e.need && !b.open[e.need]) return fail('order', '먼저 ' + CONFIG.expand[e.need].name + '을 해야 해요');
-      if (!pay(s, e.cost)) return fail('poor', lackMsg(s, e.cost));
-      b.open[key] = true; return { ok: true, room: e.room, spent: clone(e.cost) };
+      var k = XK[kind]; if (!k) return fail('id', '증축할 수 없는 시설이에요');
+      var lim = extLimit(s); if (b.ext.length >= lim) return fail('limit', '지금 랭킹 등급으로는 ' + lim + '번까지 증축할 수 있어요 · 등급이 오르면 더 할 수 있어요');
+      var busy = extBusy(b, now); if (busy) return fail('busy', '공사 중인 층이 있어요 (' + ROOM[busy.id].name + ') · 끝나면 다음 증축을 해요');
+      var c = extNextCost(b), t = extNextTime(b); if (!pay(s, c)) return fail('poor', lackMsg(s, c));
+      var id = 'x' + b.nextUid++, n = b.ext.filter(function (e) { return e.kind === kind; }).length + 1, e = { id: id, kind: kind, n: n, end: now + t };
+      b.ext.push(e); ROOM[id] = extDef(e, b.ext.length); b.rooms[id] = { tone: 'base', items: [] };
+      return { ok: true, room: id, end: e.end, spent: clone(c), name: ROOM[id].name };
     });
   }
+  // (시험용) 공사 바로 끝내기
+  function finishBuild(save, now) { return tx(save, function (s, b) { var e = extBusy(b, now); if (!e) return fail('none', '공사 중인 층이 없어요'); e.end = now || Date.now(); return { ok: true, room: e.id }; }); }
 
   // ---------- 가구 ----------
   function craft(save, id) {
@@ -14148,7 +14227,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (y < band[0] || y > band[1]) return fail('band', f.layer === 'wall' ? '벽면천은 벽에만 걸 수 있어요' : '바닥 위에 놓아 주세요');
     if (f.layer !== 'wall') {
       var foot = { x1: bx.x1, x2: bx.x2, y1: y - CONFIG.depth, y2: y };
-      var bl = CONFIG.blocked[roomId] || []; for (var i = 0; i < bl.length; i++) { if (hit(foot, { x1: bl[i][0], y1: bl[i][1], x2: bl[i][2], y2: bl[i][3] })) return fail('door', '문 · 계단 통로는 막을 수 없어요'); }
+      var bl = CONFIG.blocked[roomId] || CONFIG.blocked[ROOM[roomId] && ROOM[roomId].base] || []; for (var i = 0; i < bl.length; i++) { if (hit(foot, { x1: bl[i][0], y1: bl[i][1], x2: bl[i][2], y2: bl[i][3] })) return fail('door', '문 · 계단 통로는 막을 수 없어요'); }
     }
     return { ok: true };
   }
@@ -14206,11 +14285,11 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   // ---------- 텃밭 ----------
   function freeSlot(list, n) { var u = {}; list.forEach(function (x) { u[x.slot] = 1; }); for (var k = 0; k < n; k++) if (!u[k]) return k; return -1; }
   function plotCost(b) { var n = b.plots.length; return n ? { bread: n } : {}; }   // 두 번째 밭통부터 빵 1 · 2 · 3 …
-  function addPlot(save) {
+  function addPlot(save, roomId) {
     return tx(save, function (s, b) {
-      if (b.plots.length >= CONFIG.plotSlots.length) return fail('max', '밭통 자리가 다 찼어요');
+      var sl = pickSlot(b, 'garden', roomId); if (sl < 0) return fail('max', '밭통 자리가 다 찼어요');
       var c = plotCost(b); if (!pay(s, c)) return fail('poor', lackMsg(s, c));
-      var p = { id: 'p' + b.nextUid++, slot: freeSlot(b.plots, CONFIG.plotSlots.length), tier: 'wood', crop: null, at: null }; b.plots.push(p); return { ok: true, plot: p };
+      var p = { id: 'p' + b.nextUid++, slot: sl, tier: 'wood', crop: null, at: null }; b.plots.push(p); return { ok: true, plot: p };
     });
   }
   function plotStage(p, now) {
@@ -14246,12 +14325,12 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
 
   // ---------- 채광 ----------
   function tunnelCost(b) { return b.tunnels.length ? clone(CONFIG.tunnelCost) : {}; }   // 첫 굴 무료
-  function openTunnel(save, type) {
+  function openTunnel(save, type, roomId) {
     return tx(save, function (s, b) {
       type = type || 'wood'; if (type !== 'wood') return fail('merge', '윗 단계 굴은 같은 굴 ' + CONFIG.merge + '개를 합쳐서 만들어요');
-      if (b.tunnels.length >= CONFIG.mineSlots.length) return fail('max', '굴 자리가 다 찼어요 (' + CONFIG.mineSlots.length + '개)');
+      var sl = pickSlot(b, 'mine', roomId); if (sl < 0) return fail('max', '굴 자리가 다 찼어요 (한 층 ' + CONFIG.mineSlots.length + '개)');
       var c = tunnelCost(b); if (!pay(s, c)) return fail('poor', lackMsg(s, c));
-      var t = { id: 't' + b.nextUid++, type: 'wood', slot: freeSlot(b.tunnels, CONFIG.mineSlots.length), at: null }; b.tunnels.push(t); return { ok: true, tunnel: t, spent: c };
+      var t = { id: 't' + b.nextUid++, type: 'wood', slot: sl, at: null }; b.tunnels.push(t); return { ok: true, tunnel: t, spent: c };
     });
   }
   function tunnelStage(t, now) { if (!t || !t.at) return 'idle'; return now - t.at >= CONFIG.tunnels[t.type].cycle ? 'ready' : 'working'; }
@@ -14368,7 +14447,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       if (got.some(function (x) { return !x; })) return fail('gone', '없는 시설이 섞였어요');
       if (got.some(function (x) { return x[M.key] !== tier; })) return fail('mixed', '같은 단계(' + M.name(tier) + ')끼리만 합칠 수 있어요');
       if (got.some(function (x) { return !M.free(x); })) return fail('busy', '작업 중이거나 회수할 것이 남은 시설은 합칠 수 없어요 · 끝나면 먼저 회수해요');
-      var keep = got[0], n = kind === 'tunnel' ? CONFIG.mineSlots.length : kind === 'water' ? CONFIG.waterSlots.length : CONFIG.plotSlots.length;
+      var keep = got[0], n = capOf(b, KIND_OF_LIST[M.list]);
       if (!(keep.slot >= 0 && keep.slot < n) || L.some(function (x) { return x !== keep && x.slot === keep.slot; })) return fail('slot', '결과를 놓을 자리가 올바르지 않아요');
       keep[M.key] = ord[i + 1];
       if (kind === 'water') { keep.step = 'idle'; keep.at = null; } else if (kind === 'tunnel') keep.at = null;
@@ -14380,7 +14459,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function moveSlot(save, kind, id, slot) {
     return tx(save, function (s, b) {
       var M = MERGE[kind]; if (!M) return fail('id', '옮길 수 없어요');
-      var n = kind === 'tunnel' ? CONFIG.mineSlots.length : kind === 'water' ? CONFIG.waterSlots.length : CONFIG.plotSlots.length;
+      var n = capOf(b, KIND_OF_LIST[M.list]);
       slot = +slot; if (!(slot === Math.floor(slot) && slot >= 0 && slot < n)) return fail('slot', '놓을 수 없는 자리예요');
       var L = b[M.list], x = L.filter(function (o) { return o.id === id; })[0]; if (!x) return fail('id', '시설을 찾지 못했어요');
       if (x.slot === slot) return fail('same', '같은 자리예요');
@@ -14409,11 +14488,11 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     return 'idle';
   }
   function waterLeft(w, now) { return w.step === 'collect' ? Math.max(0, CONFIG.water.collect - (now - w.at)) : w.step === 'purify' ? Math.max(0, CONFIG.water.purify - (now - w.at)) : 0; }
-  function installWater(save) {
+  function installWater(save, roomId) {
     return tx(save, function (s, b) {
-      if (b.waters.length >= CONFIG.waterSlots.length) return fail('max', '설비 자리가 다 찼어요 (' + CONFIG.waterSlots.length + '개)');
+      var sl = pickSlot(b, 'water', roomId); if (sl < 0) return fail('max', '설비 자리가 다 찼어요 (한 층 ' + CONFIG.waterSlots.length + '개)');
       if (!pay(s, CONFIG.water.cost)) return fail('poor', lackMsg(s, CONFIG.water.cost));
-      var w = { id: 'w' + b.nextUid++, slot: freeSlot(b.waters, CONFIG.waterSlots.length), tier: 'basic', step: 'idle', at: null }; b.waters.push(w); return { ok: true, unit: w };
+      var w = { id: 'w' + b.nextUid++, slot: sl, tier: 'basic', step: 'idle', at: null }; b.waters.push(w); return { ok: true, unit: w };
     });
   }
   function findWater(b, id) { return b.waters.filter(function (w) { return w.id === id; })[0]; }
@@ -14431,29 +14510,25 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   // 할 일 수 (메인 화면 배지): 수확 가능 밭 · 회수 가능 굴 · 물 회수/정수 대기
   // 층별 해야 할 일 수 (메인 미니맵 숫자 · 거점 배지) · 합계 = todo
   function floorTodo(save, now) {
-    var b = baseOf(save), o = {};
-    CONFIG.rooms.forEach(function (r) { o[r.id] = 0; });
-    b.plots.forEach(function (p) { var g = plotStage(p, now); if (g === 'ready' || g === 'empty') o['f1-garden']++; });          // 수확 가능 · 빈 밭(심기)
-    b.tunnels.forEach(function (t) { var g = tunnelStage(t, now); if (g === 'ready' || g === 'idle') o['b2-mine']++; });        // 회수 · 채광 시작
-    b.waters.forEach(function (w) { var g = waterStage(w, now); if (g === 'idle' || g === 'rain' || g === 'done') o['b1-water']++; });   // 빗물 모으기 · 정수 · 물 받기
-    Object.keys(CONFIG.expand).forEach(function (k) { var e = CONFIG.expand[k]; if (!b.open[k] && !Object.keys(lack(save, e.cost)).length) o[e.room]++; });   // 증축 가능
+    var o = {}, tl = todoList(save, now); roomsOf(baseOf(save)).forEach(function (r) { o[r.id] = 0; });
+    Object.keys(tl).forEach(function (id) { tl[id].forEach(function (x) { if (x[0] !== '합치기') o[id] = (o[id] || 0) + x[1]; }); });
     return o;
   }
-  // 층별 할 일 내용 (배치도 이름표 옆): [[이름, 수], ...] · 0인 건 빼요
+  // 층별 할 일 내용 (배치도 이름표 옆): [[이름, 수], ...] · 0인 건 빼요 · 증축 층은 그 층 시설만
   function todoList(save, now) {
-    var b = baseOf(save), o = {}, add = function (id, k, n) { if (n) (o[id] = o[id] || []).push([k, n]); };
-    var cnt = function (arr, fn, v) { return arr.filter(function (x) { return fn(x, now) === v; }).length; };
-    add('f1-garden', '수확', cnt(b.plots, plotStage, 'ready')); add('f1-garden', '심기', cnt(b.plots, plotStage, 'empty'));
-    add('b2-mine', '회수', cnt(b.tunnels, tunnelStage, 'ready')); add('b2-mine', '채광 시작', cnt(b.tunnels, tunnelStage, 'idle'));
-    add('b1-water', '물 받기', cnt(b.waters, waterStage, 'done')); add('b1-water', '정수', cnt(b.waters, waterStage, 'rain')); add('b1-water', '빗물 모으기', cnt(b.waters, waterStage, 'idle'));
-    Object.keys(CONFIG.expand).forEach(function (k) { var e = CONFIG.expand[k]; if (!b.open[k] && !Object.keys(lack(save, e.cost)).length) add(e.room, '증축 가능', 1); });
+    var b = baseOf(save), o = {}, add = function (id, k, n) { if (n) { var L = o[id] = o[id] || [], f = L.filter(function (x) { return x[0] === k; })[0]; if (f) f[1] += n; else L.push([k, n]); } };
+    var each = function (kind, fn, map) { b[LIST_OF[kind]].forEach(function (x) { var id = roomOfSlot(b, kind, x.slot); if (!roomOpen(b, id, now)) return; var g = fn(x, now); if (map[g]) add(id, map[g], 1); }); };
+    each('garden', plotStage, { ready: '수확', empty: '심기' });
+    each('mine', tunnelStage, { ready: '회수', idle: '채광 시작' });
+    each('water', waterStage, { done: '물 받기', rain: '정수', idle: '빗물 모으기' });
+    if (b.ext.length < extLimit(save) && !extBusy(b, now) && !Object.keys(lack(save, extNextCost(b))).length) add('f3-site', '증축 가능', 1);
     [['plot', 'f1-garden'], ['tunnel', 'b2-mine'], ['water', 'b1-water']].forEach(function (m) { add(m[1], '합치기', mergeable(b, m[0]).filter(function (g) { return g.n >= CONFIG.merge; }).length); });
     return o;
   }
   function todo(save, now) { var o = floorTodo(save, now), n = 0; Object.keys(o).forEach(function (k) { n += o[k]; }); return n; }
 
-  var api = { floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costKeys: costKeys, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
-    expand: expand, craft: craft, canPlace: canPlace, place: place, move: move, transform: transform, fscale: fscale, frot: frot, support: support, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
+  var api = { roomsOf: roomsOf, capOf: capOf, perFloor: perFloor, floorOff: floorOff, roomOfSlot: roomOfSlot, inRoom: inRoom, extLimit: extLimit, extBusy: extBusy, extNextCost: extNextCost, extNextTime: extNextTime, gradeLevel: gradeLevel, build: build, finishBuild: finishBuild, floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costKeys: costKeys, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
+    craft: craft, canPlace: canPlace, place: place, move: move, transform: transform, fscale: fscale, frot: frot, support: support, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
     plotCost: plotCost, addPlot: addPlot, plotStage: plotStage, plotLeft: plotLeft, plant: plant, harvest: harvest, upgradePlot: upgradePlot,
     openTunnel: openTunnel, tunnelCost: tunnelCost, upcoming: upcoming, merge: merge, moveSlot: moveSlot, mergeable: mergeable, mergePick: mergePick, mergeBusy: mergeBusy, MERGE_KIND: { plot: 'tiers', tunnel: 'tunnels', water: 'waterTiers' }, harvestAll: harvestAll, plantAll: plantAll, mineAll: mineAll, waterAll: waterAll, sell: sell, sellValue: sellValue, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
     waterStage: waterStage, waterLeft: waterLeft, installWater: installWater, waterNext: waterNext, todo: todo };
@@ -14499,7 +14574,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     root.innerHTML =
       '<div class="bs-top"><button type="button" class="bs-back" id="bs-back">← 메인</button><div class="bs-title"><b>내 거점</b><small>구월철도역</small></div><div class="bs-res" id="bs-res"></div><button type="button" class="bs-noti" id="bs-noti"></button></div>' +
       '<div class="bs-ask hidden" id="bs-ask"><div class="bs-ask-box"><b id="bs-ask-t"></b><p id="bs-ask-p"></p><div><button type="button" class="bs-btn" id="bs-ask-no">취소</button><button type="button" class="bs-btn main" id="bs-ask-yes">⬆ 합치기</button></div></div></div>' +
-      '<div class="bs-left" id="bs-left"><div class="bs-over" id="bs-over"><img alt="거점 전체 단면" src="' + (ART['bg-overview'] || '') + '"></div></div>' +
+      '<div class="bs-left" id="bs-left"><div class="bs-over" id="bs-over" role="img" aria-label="거점 전체 단면"><div class="bs-ovin" id="bs-ovin"></div></div></div>' +
       '<div class="bs-right"><div class="bs-view" id="bs-view"><img class="bs-bgblur" id="bs-bgblur" alt=""><button type="button" class="bs-tomap" id="bs-tomap" aria-label="배치도로"><b>◀</b><small>배치도</small></button><div class="bs-space" id="bs-space"><img class="bs-bg" id="bs-bg" alt=""><div class="bs-layer" id="bs-layer"></div></div><div class="bs-name" id="bs-name"></div></div><div class="bs-bar" id="bs-bar"></div></div>' +
       '<div class="bs-msg" id="bs-msg" role="status"></div>' +
       '<div class="bs-pop hidden" id="bs-pop"></div>';
@@ -14530,26 +14605,32 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var nb = $('#bs-noti'), non = noti.on(); nb.className = 'bs-noti' + (non ? ' on' : ''); nb.textContent = non ? '🔔 다 되면 알림 켬' : '🔕 알림 끔'; nb.setAttribute('aria-pressed', non ? 'true' : 'false');
     // 거점 비용은 식량 아이템(+ 일부 수리 부품)으로 내요 · 채집 물품은 자동으로 식량 교환 포인트(P)
     var FD = ['water', 'bread', 'tuna', 'spam', 'meat'];
-    $('#bs-res').innerHTML = FD.map(function (k) { var im = window.SHOP_ART && SHOP_ART['food-' + k]; return '<span class="fd" data-food="' + k + '" title="' + esc(BL.NAMES[k]) + ' (거점 비용)">' + (im ? '<img alt="' + esc(BL.NAMES[k]) + '" src="' + im + '">' : esc(BL.NAMES[k])) + '<b>' + ((sv.food || {})[k] || 0) + '</b></span>'; }).join('') +
+    $('#bs-res').innerHTML = FD.map(function (k) { var im = window.SHOP_ART && SHOP_ART['food-' + k]; return '<span class="fd" data-bfood="' + k + '" title="' + esc(BL.NAMES[k]) + ' (거점 비용)">' + (im ? '<img alt="' + esc(BL.NAMES[k]) + '" src="' + im + '">' : esc(BL.NAMES[k])) + '<b>' + ((sv.food || {})[k] || 0) + '</b></span>'; }).join('') +
       '<span title="수리 부품 (보급작전 상자)">⚙<b>' + BL.partsTotal(sv) + '</b></span>' +
       '<span class="pts" id="bs-pts" title="식량 교환 포인트 (채집하면 자동 적립 · 상점에서 식량 구매)"><i>P</i><b>' + (sv.points || 0) + '</b></span>';
-    // 단면 핫스팟 + 목록
-    // 단면 그림(1671×1164 원본 기준 %) 에서 층마다 누르는 칸 · 그림은 건물 부분(CROP)만 왼쪽 판에 꽉 채워요
-    var HOT = { 'f3-room': [3, 4, 88.4, 20.6], 'f1-garden': [3, 23.2, 88.4, 40], 'b1-water': [3, 43, 88.4, 60.8], 'b1-shelter': [3, 63.4, 88.4, 78.8], 'b2-mine': [3, 81.5, 88.4, 97.5] };   // 새 단면 그림(건물 + 계단만 · 1774×887) 기준 %
-    var CR = [0, 0, 100, 100],   // 배치도: 새 단면 그림은 이미 건물 + 계단만이라 자르지 않아요 · style.css .bs-over img 와 같은 값
-      cx = function (v) { return (v - CR[0]) * 100 / (CR[2] - CR[0]); }, cy = function (v) { return (v - CR[1]) * 100 / (CR[3] - CR[1]); };
-    var tlist = BL.todoList(sv, t), ov = $('#bs-over'); Array.prototype.forEach.call(ov.querySelectorAll('.bs-hot'), function (e) { e.remove(); });
-    C.rooms.forEach(function (rm) {
-      var h = HOT[rm.id], open = BL.roomOpen(b, rm.id), badge = roomBadge(b, rm.id, t), e = document.createElement('button'); e.type = 'button'; e.className = 'bs-hot' + (rm.id === st.room ? ' on' : '') + (open ? '' : ' lock');
-      e.dataset.room = rm.id; e.style.left = cx(h[0]) + '%'; e.style.top = cy(h[1]) + '%'; e.style.width = (cx(h[2]) - cx(h[0])) + '%'; e.style.height = (cy(h[3]) - cy(h[1])) + '%';
-      e.setAttribute('aria-label', rm.floorName + ' ' + rname(b, rm) + (open ? '' : ' (잠김)'));
-      var tl = tlist[rm.id] || [], tn = tl.reduce(function (a2, x) { return a2 + x[1]; }, 0);
-      e.innerHTML = '<span class="bs-lab"><span class="bs-nm">' + (open ? '' : '<u>🔒</u>') + '<small>' + esc(rm.floorName) + '</small><b>' + esc(rname(b, rm)) + '</b></span>' +
+    // 단면: 층마다 단면 그림의 그 층 띠를 잘라 위에서부터 쌓아요 · 증축 층 = 고른 시설 띠를 그 시설 바로 위에 한 번 더 (공사 중이면 🚧)
+    //  CUT = 단면 그림에서 층 띠 (세로 %) · HOT = 누르는 칸 (그림 %)
+    var CUT = { 'f3-site': [0, 21.9], 'f1-garden': [21.9, 41.5], 'b1-water': [41.5, 62.1], 'b1-shelter': [62.1, 80.1], 'b2-mine': [80.1, 100] };
+    var HOT = { 'f3-site': [3, 4, 88.4, 20.6], 'f1-garden': [3, 23.2, 88.4, 40], 'b1-water': [3, 43, 88.4, 60.8], 'b1-shelter': [3, 63.4, 88.4, 78.8], 'b2-mine': [3, 81.5, 88.4, 97.5] };
+    var tlist = BL.todoList(sv, t), ov = $('#bs-over'), oin = $('#bs-ovin'), H0 = ov.clientHeight || 600, y = 0, rooms = BL.roomsOf(b), img = ART['bg-overview'] || '';
+    oin.innerHTML = '';
+    rooms.forEach(function (rm) {
+      var key = rm.base || rm.id, c = CUT[key], h = HOT[key], bh = (c[1] - c[0]) / 100 * H0, open = BL.roomOpen(b, rm.id, t);
+      var band = document.createElement('div'); band.className = 'bs-band' + (rm.ext ? ' ext' : '') + (rm.ext && !open ? ' build' : ''); band.dataset.band = rm.id;
+      band.style.top = y + 'px'; band.style.height = bh + 'px'; band.style.backgroundImage = 'url("' + img + '")'; band.style.backgroundSize = '100% ' + H0 + 'px'; band.style.backgroundPosition = '0 ' + (-c[0] / 100 * H0) + 'px';
+      if (rm.ext && !open) band.innerHTML = '<span class="bs-cons">🚧 증축 공사 중 · ' + mmss(Math.max(0, rm.end - t)) + '</span>';
+      oin.appendChild(band);
+      var tl = tlist[rm.id] || [], tn = tl.reduce(function (a2, x) { return a2 + x[1]; }, 0), e = document.createElement('button'); e.type = 'button';
+      e.className = 'bs-hot' + (rm.id === st.room ? ' on' : '') + (open ? '' : ' lock') + (rm.ext ? ' ext' : '') + (rm.kind === 'site' ? ' site' : '');
+      e.dataset.room = rm.id; e.style.left = h[0] + '%'; e.style.width = (h[2] - h[0]) + '%'; e.style.top = (y + (h[1] - c[0]) / 100 * H0) + 'px'; e.style.height = ((h[3] - h[1]) / 100 * H0) + 'px';
+      e.setAttribute('aria-label', rm.floorName + ' ' + rname(b, rm) + (open ? '' : ' (공사 중)'));
+      e.innerHTML = '<span class="bs-lab"><span class="bs-nm">' + (open ? '' : '<u>🚧</u>') + '<small>' + esc(rm.floorName) + '</small><b>' + esc(rname(b, rm)) + '</b></span>' +
         '<span class="bs-td' + (tn ? ' has' : '') + '"><em>할 일 <b>' + tn + '</b></em>' + (tl.length ? tl.map(function (x) { return '<span>' + esc(x[0]) + ' ' + x[1] + '</span>'; }).join('') : '<span>없음</span>') + '</span></span>';
-      ov.appendChild(e);
+      oin.appendChild(e); y += bh;
     });
+    oin.style.height = y + 'px'; ov.classList.toggle('tall', y > H0 + 2);
     root.style.setProperty('--bs-map-w', Math.max(600, root.clientWidth - 24) + 'px');
-    root.classList.toggle('deco', st.mode !== 'map' && st.deco && BL.roomOpen(b, st.room));   // 꾸미는 중: 아래에 큰 가구 목록 · 평소: 버튼이 배경 위에
+    root.classList.toggle('deco', st.mode !== 'map' && st.deco && BL.roomOpen(b, st.room, now()));   // 꾸미는 중: 아래에 큰 가구 목록 · 평소: 버튼이 배경 위에
     root.classList.toggle('map', st.mode === 'map'); root.classList.toggle('room', st.mode !== 'map');
     layout();
     // 층 이름표: 모두 배치도 왼쪽 끝에 한 줄로 맞춰요 (건물 밖 하늘 · 땅 위로 나가도 돼요) · 폭도 똑같이
@@ -14557,36 +14638,39 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     Array.prototype.forEach.call(hots, function (e) { var lb = e.querySelector('.bs-lab'); lb.style.minWidth = ''; wmax = Math.max(wmax, lb.offsetWidth); });
     Array.prototype.forEach.call(hots, function (e) { var lb = e.querySelector('.bs-lab'); lb.style.left = (10 - e.offsetLeft) + 'px'; lb.style.minWidth = wmax + 'px'; });
     // 공간 화면
-    var open = BL.roomOpen(b, r.id), tone = b.rooms[r.id].tone;
+    var open = BL.roomOpen(b, r.id, now()), tone = b.rooms[r.id].tone;
     var bg = $('#bs-bg'), want = ART['bg-' + (r.art || r.id)] || ''; if (bg.getAttribute('src') !== want) { bg.src = want; $('#bs-bgblur').src = want; }
     bg.className = 'bs-bg tone-' + tone + (open ? '' : ' locked');
     $('#bs-name').innerHTML = '<b>' + esc(r.floorName) + ' · ' + esc(rname(b, r)) + '</b>' + (st.deco ? '<em>꾸미기 중</em>' : '');
     var L = $('#bs-layer'); L.innerHTML = ''; L.classList.toggle('deco', st.deco);
-    if (!open) { L.innerHTML = lockHtml(sv, b, r); }
+    if (r.kind === 'site') { L.innerHTML = siteHtml(sv, b); }
+    else if (!open) { L.innerHTML = lockHtml(sv, b, r); }
     else {
       var all = b.rooms[r.id].items, byU = {}; all.forEach(function (o) { byU[o.uid] = o; });
       var zY = function (o, g) { var u = o.on && byU[o.on]; return u && (g || 0) < 20 ? zY(u, (g || 0) + 1) + 0.01 : o.y; };   // 위에 얹힌 가구는 아래 가구 바로 앞에 그려요
       all.slice().sort(function (a, c) { var la = BL.FURN[a.id].layer, lc = BL.FURN[c.id].layer; var o = { floor: 0, wall: 1, item: 2 }; return o[la] - o[lc] || zY(a) - zY(c) || (a.on === c.uid ? 1 : c.on === a.uid ? -1 : 0); }).forEach(function (it) { L.appendChild(furnEl(it)); });
-      if (r.kind === 'garden') b.plots.forEach(function (p) { L.appendChild(plotEl(p, t)); });
-      if (r.kind === 'mine') b.tunnels.forEach(function (tn) { L.appendChild(tunEl(tn, t)); });
-      if (r.kind === 'water') b.waters.forEach(function (w) { L.appendChild(waterEl(w, t)); });
+      if (r.kind === 'garden') b.plots.filter(BL.inRoom(b, 'garden', r.id)).forEach(function (p) { L.appendChild(plotEl(p, t)); });   // 이 층 자리의 시설만
+      if (r.kind === 'mine') b.tunnels.filter(BL.inRoom(b, 'mine', r.id)).forEach(function (tn) { L.appendChild(tunEl(tn, t)); });
+      if (r.kind === 'water') b.waters.filter(BL.inRoom(b, 'water', r.id)).forEach(function (w) { L.appendChild(waterEl(w, t)); });
     }
     bar(sv, b, r, t, open);
   }
   function roomInfo(sv, b, rm, t) {   // 배치도 옆 한 줄 상태
-    if (!BL.roomOpen(b, rm.id)) { var e = C.expand[rm.lock]; return '증축 ' + BL.costText(e.cost); }
+    if (rm.kind === 'site') return '증축 ' + b.ext.length + ' / ' + BL.extLimit(sv);
+    if (!BL.roomOpen(b, rm.id, t)) return '공사 중 · ' + mmss(Math.max(0, rm.end - t));
     if (rm.kind === 'garden') { if (!b.plots.length) return '밭통 없음 · 첫 칸 무료'; var g = b.plots.filter(function (p) { return p.crop && BL.plotStage(p, t) !== 'ready'; }).length; return '밭통 ' + b.plots.length + '칸' + (g ? ' · 자라는 중 ' + g : ''); }
     if (rm.kind === 'mine') { if (!b.tunnels.length) return '굴 없음 · 첫 굴 무료'; var w = b.tunnels.filter(function (x) { return BL.tunnelStage(x, t) === 'working'; }).length; return '굴 ' + b.tunnels.length + '개' + (w ? ' · 채광 중 ' + w : ''); }
     var n = b.rooms[rm.id].items.length, s = n ? '가구 ' + n + '개' : '빈 공간';
     if (rm.kind === 'water') s += ' · 설비 ' + b.waters.length + '개';
     return s;
   }
-  function rname(b, r) { return BL.roomOpen(b, r.id) && r.openName ? r.openName : r.name; }
+  function rname(b, r) { return BL.roomOpen(b, r.id, now()) && r.openName ? r.openName : r.name; }
   function roomBadge(b, id, t) {
-    if (!BL.roomOpen(b, id)) return '';
-    if (id === 'f1-garden') { var n = b.plots.filter(function (p) { return BL.plotStage(p, t) === 'ready'; }).length; return n ? '수확 ' + n : ''; }
-    if (id === 'b2-mine') { var m = b.tunnels.filter(function (x) { return BL.tunnelStage(x, t) === 'ready'; }).length; return m ? '회수 ' + m : ''; }
-    if (id === 'b1-water') { var wd = b.waters.filter(function (w) { return BL.waterStage(w, t) === 'done'; }).length; return wd ? '물 받기 ' + wd : ''; }
+    if (!BL.roomOpen(b, id, t)) return '';
+    var R = BL.ROOM[id] || {};
+    if (R.kind === 'garden') { var n = b.plots.filter(BL.inRoom(b, 'garden', id)).filter(function (p) { return BL.plotStage(p, t) === 'ready'; }).length; return n ? '수확 ' + n : ''; }
+    if (R.kind === 'mine') { var m = b.tunnels.filter(BL.inRoom(b, 'mine', id)).filter(function (x) { return BL.tunnelStage(x, t) === 'ready'; }).length; return m ? '회수 ' + m : ''; }
+    if (R.kind === 'water') { var wd = b.waters.filter(BL.inRoom(b, 'water', id)).filter(function (w) { return BL.waterStage(w, t) === 'done'; }).length; return wd ? '물 받기 ' + wd : ''; }
     return '';
   }
   function px(v) { return (v * S) + 'px'; }
@@ -14614,7 +14698,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     return e;
   }
   function plotEl(p, t) {
-    var sl = C.plotSlots[p.slot], w = C.plotW, h = w * 390 / 512, stg = BL.plotStage(p, t), e = document.createElement('div');
+    var sl = C.plotSlots[p.slot % C.plotSlots.length], w = C.plotW, h = w * 390 / 512, stg = BL.plotStage(p, t), e = document.createElement('div');
     e.className = 'bs-plot' + (st.selPlot === p.id ? ' sel' : '') + (st.pop === p.id ? ' bs-pop' : '') + ' s-' + stg; e.dataset.plot = p.id;
     put(e, sl[0], sl[1], w, h);
     var img = ART['farm-' + p.tier + '-' + (stg === 'empty' ? 'empty' : p.crop + '-' + stg)] || '';
@@ -14628,7 +14712,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function watTier(w) { return C.waterTiers.map(function (x) { return x.id; }).indexOf(w.tier) + 1; }
   function candCls(kind, x) { var m = st.mcand; return m && m.kind === kind ? (m.keep === x.id ? ' m-keep' : m.ok.indexOf(x.id) >= 0 ? ' m-ok' : m.busy.indexOf(x.id) >= 0 ? ' m-busy' : '') : ''; }
   function tunEl(tn, t) {
-    var sl = C.mineSlots[tn.slot], w = C.mineW, h = w * FAC_AR, stg = BL.tunnelStage(tn, t), e = document.createElement('div');
+    var sl = C.mineSlots[tn.slot % C.mineSlots.length], w = C.mineW, h = w * FAC_AR, stg = BL.tunnelStage(tn, t), e = document.createElement('div');
     e.className = 'bs-tun t' + tunTier(tn) + (st.selTun === tn.id ? ' sel' : '') + (st.pop === tn.id ? ' bs-pop' : '') + ' s-' + stg + candCls('tunnel', tn); e.dataset.tun = tn.id;
     put(e, sl[0], sl[1], w, h);
     var lab = stg === 'idle' ? '채광 대기' : stg === 'ready' ? '⛏ 광석 회수!' : '채광 중 ' + mmss(BL.tunnelLeft(tn, t));
@@ -14636,7 +14720,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     return e;
   }
   function waterEl(w, t) {   // 정수 설비 1개: 단계 그림(빗물통 여과기 · 이중 여과기 · 고급 순환 정수기) + 물 게이지 · 한 층에 10개까지
-    var sl = C.waterSlots[w.slot], ww = C.waterW, hh = ww * FAC_AR, stg = BL.waterStage(w, t), e = document.createElement('div');
+    var sl = C.waterSlots[w.slot % C.waterSlots.length], ww = C.waterW, hh = ww * FAC_AR, stg = BL.waterStage(w, t), e = document.createElement('div');
     e.className = 'bs-water fac s-' + stg + ' t-' + w.tier + (st.selW === w.id ? ' sel' : '') + (st.pop === w.id ? ' bs-pop' : '') + candCls('water', w); e.dataset.water = w.id;
     put(e, sl[0], sl[1], ww, hh);
     var fill = stg === 'collecting' ? 1 - BL.waterLeft(w, t) / C.water.collect : stg === 'idle' ? 0 : 1;
@@ -14654,11 +14738,25 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     SX = W / C.space.w; SY = H / C.space.h; S = Math.min(SX, SY);
     var sp = $('#bs-space'); sp.style.width = W + 'px'; sp.style.height = H + 'px'; sp.style.left = '0px'; sp.style.top = '0px';
   }
+  // 공사 중인 증축 층
   function lockHtml(sv, b, r) {
-    var key = r.lock, e = C.expand[key], need = e.need && !b.open[e.need], lk = BL.lack(sv, e.cost), poor = Object.keys(lk).length > 0;
-    return '<div class="bs-lock"><b>🔒 ' + esc(e.name) + '</b><p>열면 <b>' + esc(r.floorName + ' ' + (r.openName || r.name)) + '</b>이 꾸밀 수 있는 빈 공간이 돼요 · 다른 층의 가구 · 보관품은 그대로예요</p>' +
-      '<div class="bs-cost">' + costPills(sv, e.cost) + '</div>' +
-      (need ? '<small>먼저 ' + esc(C.expand[e.need].name) + '을 해요</small>' : '<button type="button" class="bs-btn main" data-expand="' + key + '"' + (poor ? ' disabled' : '') + '>증축하기</button>' + (poor ? '<small class="bad">' + esc(BL.lackMsg(sv, e.cost)) + ' · 식량은 상점(채집 포인트로 구매) · 경기에서, 부품은 잔해 수색 보급 상자에서</small>' : '')) + '</div>';
+    var t = now();
+    return '<div class="bs-lock"><b>🚧 ' + esc(r.name) + ' 증축 공사 중</b><p>' + mmss(Math.max(0, r.end - t)) + ' 뒤에 <b>' + esc(BL.ROOM[r.base].name) + '</b> 바로 위에 새 층이 생겨요</p></div>';
+  }
+  // 지상 3층 증축 공사장: 어떤 시설로 증축할지 골라요
+  function siteHtml(sv, b) {
+    var t = now(), lim = BL.extLimit(sv), used = b.ext.length, busy = BL.extBusy(b, t), c = BL.extNextCost(b), mins = Math.round(BL.extNextTime(b) / MIN);
+    var G = window.ShopLogic && ShopLogic.CONFIG.tiers, gname = G ? G[Math.min(G.length - 1, BL.gradeLevel(sv))].name : '';
+    var h = '<div class="bs-lock bs-site"><b>🏗 증축 공사장 <small>' + esc(gname) + ' 등급 · 증축 ' + used + ' / ' + lim + '</small></b>';
+    if (busy) h += '<p>🚧 <b>' + esc(BL.ROOM[busy.id].name) + '</b> 공사 중 · ' + mmss(Math.max(0, busy.end - t)) + ' 남음 · 끝나면 다음 증축을 할 수 있어요</p>';
+    else if (used >= lim) h += '<p>지금 등급으로 할 수 있는 증축을 다 했어요 · 랭킹 등급이 오르면 더 할 수 있어요 (브론즈 1 · 실버 2 · 골드 3 · 다이아 4 · 전설 5)</p>';
+    else {
+      var lk = Object.keys(BL.lack(sv, c)).length > 0;
+      h += '<p>증축할 시설을 골라요 · 공사 ' + mins + '분 뒤 고른 시설 바로 위에 같은 시설 층이 생겨요</p><div class="bs-cost">' + costPills(sv, c) + '</div><div class="bs-kinds">' +
+        C.extend.kinds.map(function (k) { return '<button type="button" class="bs-kind" data-build="' + k.kind + '"' + (lk ? ' disabled' : '') + '><img alt="" src="' + (ART['bg-' + (BL.ROOM[k.base].art || k.base)] || '') + '"><b>' + esc(k.name) + '</b><small>' + esc(BL.ROOM[k.base].floorName) + ' 위에</small></button>'; }).join('') + '</div>' +
+        (lk ? '<small class="bad">' + esc(BL.lackMsg(sv, c)) + ' · 식량은 상점(채집 포인트로 구매) · 경기에서, 부품은 잔해 수색 보급 상자에서</small>' : '');
+    }
+    return h + '</div>';
   }
   function costPills(sv, cost) {   // 거점 비용 = 식량 아이템 + 일부 수리 부품
     var ks = BL.costKeys(cost); if (!ks.length) return '<span class="ok">무료</span>';
@@ -14668,7 +14766,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   // ---------- 아래 작업 줄 ----------
   function bar(sv, b, r, t, open) {
     var B = $('#bs-bar'), h = '';
-    if (!open) { B.innerHTML = '<div class="bs-hint">잠긴 공간이에요 · 가운데 카드에서 필요한 재료를 확인하고 증축해요</div>'; return; }
+    if (r.kind === 'site') { h = '<div class="bs-hint">증축할 시설을 고르면 공사가 시작돼요 · 공사가 끝나면 배치도에서 고른 시설 바로 위에 새 층이 보여요</div>'; if (B._h !== h) { B.innerHTML = h; B._h = h; } return; }
+    if (!open) { h = '<div class="bs-hint">증축 공사 중이에요 · 끝나면 이 층을 쓸 수 있어요</div>'; if (B._h !== h) { B.innerHTML = h; B._h = h; } return; }
     if (r.kind === 'water') { st.deco = false; h += waterBar(sv, b, t); }   // 정수 시설에는 꾸미기 없음 (설비만)
     else if (r.kind === 'room') {
       h += '<div class="bs-row"><button type="button" class="bs-btn' + (st.deco ? ' on' : '') + '" id="bs-deco">' + (st.deco ? '✔ 꾸미기 끝' : '🛋 꾸미기') + '</button>';
@@ -14752,8 +14851,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     return '<div class="bs-row">' + gs.map(function (g) { var ok = g.n >= C.merge; return '<button type="button" class="bs-btn merge' + (ok ? ' main' : '') + '" data-merge="' + kind + ':' + g.tier + '"' + (ok ? '' : ' disabled') + '>⬆ ' + (kind === 'plot' ? esc(g.name) + ' ' : '') + C.merge + '개 합치기 → ' + esc(g.nextName) + ' <small>' + (kind === 'plot' ? '' : esc(g.name) + ' · ') + '쉬는 것 ' + g.n + '</small></button>'; }).join('') + '</div>';
   }
   function gardenBar(sv, b, t) {
-    var p = b.plots.filter(function (x) { return x.id === st.selPlot; })[0], h = '<div class="bs-row">';
-    if (b.plots.length < C.plotSlots.length) { var c = BL.plotCost(b); h += '<button type="button" class="bs-btn" data-addplot="1"' + (Object.keys(BL.lack(sv, c)).length ? ' disabled' : '') + '>➕ 밭통 추가 <small>' + esc(BL.costText(c)) + '</small></button>'; }
+    var p = b.plots.filter(function (x) { return x.id === st.selPlot; })[0], h = '<div class="bs-row">', here = b.plots.filter(BL.inRoom(b, 'garden', st.room));
+    if (here.length < C.plotSlots.length) { var c = BL.plotCost(b); h += '<button type="button" class="bs-btn" data-addplot="1"' + (Object.keys(BL.lack(sv, c)).length ? ' disabled' : '') + '>➕ 밭통 추가 <small>' + esc(BL.costText(c)) + '</small></button>'; }
     var nReady = b.plots.filter(function (x) { return BL.plotStage(x, t) === 'ready'; }).length, nEmpty = b.plots.filter(function (x) { return !x.crop; }).length;
     if (nReady) h += '<button type="button" class="bs-btn main all" data-all="harvest">🧺 모두 수확 <small>' + nReady + '칸</small></button>';
     if (!p) h += '<span class="bs-hint">' + (b.plots.length ? '밭통 한 번 톡 = 심기 · 두 번 톡 = 수확 · 1초 꾹 = 옮기기 · 빈 같은 밭통 4개 = 윗 등급' : '빈 텃밭이에요 · 밭통을 놓아 시작해요 (첫 밭통 무료)') + '</span></div>' +
@@ -14769,8 +14868,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     return h + mergeRow(b, 'plot');
   }
   function mineBar(sv, b, t) {
-    var tn = b.tunnels.filter(function (x) { return x.id === st.selTun; })[0], h = '<div class="bs-row">';
-    if (b.tunnels.length < C.mineSlots.length) { var tc = BL.tunnelCost(b); h += '<button type="button" class="bs-btn" data-tunnel="wood"' + (Object.keys(BL.lack(sv, tc)).length ? ' disabled' : '') + '>⛏ 목재 굴 파기 <small>' + esc(BL.costText(tc)) + ' · ' + b.tunnels.length + ' / ' + C.mineSlots.length + '</small></button>'; }
+    var tn = b.tunnels.filter(function (x) { return x.id === st.selTun; })[0], h = '<div class="bs-row">', here = b.tunnels.filter(BL.inRoom(b, 'mine', st.room));
+    if (here.length < C.mineSlots.length) { var tc = BL.tunnelCost(b); h += '<button type="button" class="bs-btn" data-tunnel="wood"' + (Object.keys(BL.lack(sv, tc)).length ? ' disabled' : '') + '>⛏ 목재 굴 파기 <small>' + esc(BL.costText(tc)) + ' · ' + here.length + ' / ' + C.mineSlots.length + '</small></button>'; }
     var mr = b.tunnels.filter(function (x) { return BL.tunnelStage(x, t) === 'ready'; }).length, mi = b.tunnels.filter(function (x) { return BL.tunnelStage(x, t) === 'idle'; }).length;
     if (mr) h += '<button type="button" class="bs-btn main all" data-all="mine:collect">⛏ 모두 회수 <small>다 캔 굴 ' + mr + '</small></button>';   // 회수 · 시작 따로
     if (mi) h += '<button type="button" class="bs-btn all" data-all="mine:start">⛏ 모두 채광 시작 <small>쉬는 굴 ' + mi + '</small></button>';
@@ -14788,7 +14887,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
   function waterBar(sv, b, t) {
     var w = b.waters.filter(function (x) { return x.id === st.selW; })[0], h = '<div class="bs-row"><span class="bs-sel">' + (w ? watTier(w) + '단계 · ' + esc(C.waterTiers.filter(function (x) { return x.id === w.tier; })[0].name) + ' · 회당 정화수 ' + wy(w) + '개 · ' : '') + '집수 · 정수 ' + b.waters.length + ' / ' + C.waterSlots.length + '</span>';
-    if (b.waters.length < C.waterSlots.length) h += '<button type="button" class="bs-btn" data-winst="1"' + (Object.keys(BL.lack(sv, C.water.cost)).length ? ' disabled' : '') + '>🔧 설비 추가 <small>' + esc(BL.costText(C.water.cost)) + '</small></button>';
+    if (b.waters.filter(BL.inRoom(b, 'water', st.room)).length < C.waterSlots.length) h += '<button type="button" class="bs-btn" data-winst="1"' + (Object.keys(BL.lack(sv, C.water.cost)).length ? ' disabled' : '') + '>🔧 설비 추가 <small>' + esc(BL.costText(C.water.cost)) + '</small></button>';
     var wc = { done: 0, rain: 0, idle: 0 }; b.waters.forEach(function (x) { var g = BL.waterStage(x, t); if (wc[g] != null) wc[g]++; });
     if (wc.done) h += '<button type="button" class="bs-btn main all" data-all="water:collect">💧 모두 물 받기 <small>정화수 ' + wc.done + '곳</small></button>';   // 받기 · 진행 따로
     if (wc.rain + wc.idle) h += '<button type="button" class="bs-btn all" data-all="water:start">💧 모두 진행 <small>' + [wc.rain ? '정수 ' + wc.rain : '', wc.idle ? '빗물 ' + wc.idle : ''].filter(Boolean).join(' · ') + '</small></button>';
@@ -14814,7 +14913,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (d.room) { st.mcand = null; $('#bs-msg').classList.remove('show'); var fromMap = st.mode === 'map' && tg.classList.contains('bs-hot'); st.mode = 'room'; st.room = d.room; st.sel = st.selPlot = st.selTun = st.selW = null; if (!BL.roomOpen(base(), d.room) || !/room|water/.test(BL.ROOM[d.room].kind)) st.deco = false; render(); if (fromMap) zoomFrom(tg); return; }
     if (tg.id === 'bs-deco') { st.deco = !st.deco; st.sel = null; render(); return; }
     if (d.tone) { act(null, function (s) { return BL.setTone(s, st.room, d.tone); }); return; }
-    if (d.expand) { act('base:expand:' + d.expand, function (s) { return BL.expand(s, d.expand); }, function (r) { say(C.expand[d.expand].name + ' 완료! 빈 공간이 열렸어요', 'ok'); st.room = r.room; }); return; }
+    if (d.build) { var bt = now(); act('base:build:' + d.build, function (s) { return BL.build(s, d.build, bt); }, function (r) { say(r.name + ' 증축 공사를 시작했어요 · ' + mmss(r.end - bt) + ' 뒤 완성', 'ok'); st.room = 'f3-site'; st.mode = 'map'; }); return; }
     if (d.craft) { act(null, function (s) { return BL.craft(s, d.craft); }, function () { say(BL.FURN[d.craft].name + '를 만들었어요 · 눌러서 놓아요', 'ok'); }); return; }
     if (d.place) {
       b = base(); var sp = BL.freeSpot(b, st.room, d.place); if (!sp) { say('놓을 빈자리가 없어요', 'bad'); return; }
@@ -14827,7 +14926,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     }
     if (d.flip) { var it = findItem(d.flip); if (it) act(null, function (s) { return BL.move(s, st.room, it.uid, it.x, it.y, !it.flip); }); return; }
     if (d.store) { act(null, function (s) { return BL.store(s, st.room, d.store); }, function () { st.sel = null; say('보관했어요 · 아래 가구 목록에서 다시 놓을 수 있어요'); }); return; }
-    if (d.addplot) { act(null, function (s) { return BL.addPlot(s); }, function () { st.selPlot = null; say('밭통을 놓았어요 · 아래 [모두 심기]나 밭통을 눌러 심어요', 'ok'); }); return; }
+    if (d.addplot) { act(null, function (s) { return BL.addPlot(s, st.room); }, function () { st.selPlot = null; say('밭통을 놓았어요 · 아래 [모두 심기]나 밭통을 눌러 심어요', 'ok'); }); return; }
     if (d.plot) { var dp = dbl(d.plot); st.selPlot = d.plot; var p0 = base().plots.filter(function (x) { return x.id === d.plot; })[0]; if (dp && p0 && BL.plotStage(p0, t) === 'ready') { doHarvest(p0); return; } render(); return; }   // 한 번 = 고르기(상세 · 심기 · 업그레이드) · 두 번 = 수확
     if (d.plant) { noti.ask(); act(null, function (s) { return BL.plant(s, st.selPlot, d.plant, t); }, function () { say(C.crops[d.plant].name + '를 심었어요', 'ok'); }); return; }
     if (d.harvest) { var p1 = base().plots.filter(function (x) { return x.id === d.harvest; })[0]; if (p1) doHarvest(p1); return; }
@@ -14835,12 +14934,12 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (d.up) { var uk = d.up.split(':'); upgrade(uk[0], uk[1]); return; }
     if (d.all) { doAll(d.all); return; }
     if (d.sell) { var sp = d.sell.split(':'); act(null, function (s) { return BL.sell(s, sp[0], sp[1] ? st.room : null, sp[1] || null); }, function (r) { if (sp[1]) st.sel = null; say(r.name + '을(를) 팔았어요 · ' + foodText(r.gained.food) + ' 돌려받기', 'ok'); }); return; }
-    if (d.tunnel) { act(null, function (s) { return BL.openTunnel(s, d.tunnel); }, function (r) { st.selTun = r.tunnel.id; say('목재 굴을 팠어요', 'ok'); }); return; }
+    if (d.tunnel) { act(null, function (s) { return BL.openTunnel(s, d.tunnel, st.room); }, function (r) { st.selTun = r.tunnel.id; say('목재 굴을 팠어요', 'ok'); }); return; }
     if (d.tun) { var dt = dbl(d.tun), tn = base().tunnels.filter(function (x) { return x.id === d.tun; })[0]; st.selTun = d.tun; st.mcand = null; var tg2 = tn && BL.tunnelStage(tn, t);
       if (dt && tg2 === 'ready') { doCollect(tn); return; } if (dt && tg2 === 'idle') { noti.ask(); act(null, function (s) { return BL.startMine(s, tn.id, t); }, function () { say('채광을 시작했어요', 'ok'); }); return; } render(); return; }   // 한 번 = 고르기 · 두 번 = 채광 시작 / 회수
     if (d.mine) { noti.ask(); act(null, function (s) { return BL.startMine(s, d.mine, t); }, function () { say('채광을 시작했어요', 'ok'); }); return; }
     if (d.collect) { var tn2 = base().tunnels.filter(function (x) { return x.id === d.collect; })[0]; if (tn2) doCollect(tn2); return; }
-    if (d.winst) { act(null, function (s) { return BL.installWater(s); }, function (r) { st.selW = r.unit.id; say('집수 · 정수 설비를 설치했어요 (' + base().waters.length + ' / ' + C.waterSlots.length + ')', 'ok'); }); return; }
+    if (d.winst) { act(null, function (s) { return BL.installWater(s, st.room); }, function (r) { st.selW = r.unit.id; say('집수 · 정수 설비를 설치했어요 (' + base().waters.filter(BL.inRoom(base(), 'water', st.room)).length + ' / ' + C.waterSlots.length + ')', 'ok'); }); return; }
     if (d.wnext) { noti.ask(); doWater(d.wnext); return; }
     if (d.water) { var dw = dbl(d.water); st.selW = d.water; st.mcand = null; var w0 = base().waters.filter(function (x) { return x.id === d.water; })[0], g0 = BL.waterStage(w0, t); if (dw && (g0 === 'idle' || g0 === 'rain' || g0 === 'done')) { doWater(d.water); return; } render(); return; }   // 한 번 = 고르기(상세 · 업그레이드) · 두 번 = 빗물 모으기 / 정수 / 물 받기
     if (tg.classList.contains('bs-furn') && !st.deco) useFurn(tg.dataset.uid);
@@ -15001,7 +15100,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var h = st.fhold; if (h && ev.pointerId === h.pid) { var p = local(ev); if (Math.hypot(p.x - h.p0.x, p.y - h.p0.y) > 14) cancelHold(); }   // 움직이면 길게 누르기 취소 (스크롤 · 그냥 톡)
     var m = st.fmove; if (!m || ev.pointerId !== m.pid) return; var q = local(ev);
     m.el.style.left = (m.ox + (q.x - m.p0.x) * SX) + 'px'; m.el.style.top = (m.oy + (q.y - m.p0.y) * SY) + 'px';
-    var cur = facSlot(m), tgt = nearSlot(m.slots, { x: m.slots[cur][0] + (q.x - m.p0.x), y: m.slots[cur][1] + (q.y - m.p0.y) }); m.target = tgt;
+    var cur = facSlot(m) % m.slots.length, tgt = nearSlot(m.slots, { x: m.slots[cur][0] + (q.x - m.p0.x), y: m.slots[cur][1] + (q.y - m.p0.y) }); m.target = tgt;
     Array.prototype.forEach.call(root.querySelectorAll('.bs-slotmark'), function (e) { e.classList.toggle('on', +e.dataset.slot === tgt); });
     ev.preventDefault();
   }
@@ -15011,8 +15110,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var h = st.fhold; if (h && (!ev || ev.pointerId === h.pid)) cancelHold();
     var m = st.fmove; if (!m || (ev && ev.pointerId !== m.pid)) return;
     st.fmove = null; st.anim = false; root.classList.remove('fmove'); st.noClick = Date.now();   // 끝난 뒤 따라오는 click 은 무시
-    var to = m.target, from = facSlot(m);
-    if (to == null || to < 0 || to === from) { render(); return; }
+    var from = facSlot(m), off = Math.floor(from / m.slots.length) * m.slots.length, to = m.target == null || m.target < 0 ? null : off + m.target;   // 증축 층: 자리 번호 = 층 순번 × 10 + 칸
+    if (to == null || to === from) { render(); return; }
     act(null, function (s) { return BL.moveSlot(s, m.kind, m.id, to); }, function (r) { say(r.swapped ? '자리를 서로 바꿨어요' : '옮겼어요', 'ok'); });
   }
   function onDown(ev) {
@@ -15077,7 +15176,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     try { if (window.TodoDots) TodoDots.refresh(); } catch (e) { /* 무시 */ }   // 메인 [할 일] 에도 거점 할 일 포함
     var btn = document.querySelector('.mm-base-btn'); if (btn) { btn.setAttribute('aria-label', '내 거점 입장 (할 일 ' + n + ')'); var bd = btn.querySelector('.mm-btn-count'); if (bd && /^\d+$/.test(bd.textContent.trim())) { bd.textContent = n; bd.style.display = n ? '' : 'none'; } }
     // 층별 해야 할 일 숫자 (미니맵 단면 위 · 층 높이에 맞춰)
-    var ft = BL.floorTodo(sv, t), inn = document.querySelector('.mm-map .mm-map-in'), Y = { 'f3-room': 12.3, 'f1-garden': 31.6, 'b1-water': 51.9, 'b1-shelter': 71.1, 'b2-mine': 89.5 }, SHORT = { 'f3-room': '3층', 'f1-garden': '텃밭', 'b1-water': '정수', 'b1-shelter': '셸터', 'b2-mine': '채광' };
+    var ft = BL.floorTodo(sv, t), inn = document.querySelector('.mm-map .mm-map-in'), Y = { 'f3-site': 12.3, 'f1-garden': 31.6, 'b1-water': 51.9, 'b1-shelter': 71.1, 'b2-mine': 89.5 }, SHORT = { 'f3-site': '증축', 'f1-garden': '텃밭', 'b1-water': '정수', 'b1-shelter': '셸터', 'b2-mine': '채광' };
+    b.ext.forEach(function (e) { var R = BL.ROOM[e.id]; if (R && ft[e.id]) ft[R.base] = (ft[R.base] || 0) + ft[e.id]; });   // 미니맵은 5층 그대로 · 증축 층 할 일은 아래 같은 시설 층에 더해요
     if (inn) {
       Array.prototype.forEach.call(inn.querySelectorAll('.mm-task'), function (e) { e.remove(); });
       C.rooms.forEach(function (rm) {
@@ -15085,7 +15185,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
         var n = ft[rm.id] || 0, html = '<em>' + SHORT[rm.id] + '</em><b>' + n + '</b>'; e.classList.toggle('has', n > 0); e.title = rm.floorName + ' ' + rname(b, rm) + ' · 할 일 ' + n; if (e.innerHTML !== html) e.innerHTML = html;
       });
     }
-    var im = document.querySelector('.mm-map img[data-art="base"]'); if (im && ART['bg-overview'] && im.getAttribute('src') !== ART['bg-overview']) { im.src = ART['bg-overview']; im.alt = '구월철도역 거점 단면: 지상 3층 '+(b.open.f3?'증축 구역':'미사용 구역')+' · 지상 2층 야외 텃밭 · 지상 1층 정수 시설 · 지하 1층 셸터 · 지하 2층 채광장'; }
+    var im = document.querySelector('.mm-map img[data-art="base"]'); if (im && ART['bg-overview'] && im.getAttribute('src') !== ART['bg-overview']) { im.src = ART['bg-overview']; im.alt = '구월철도역 거점 단면: 지상 3층 증축 공사장 · 지상 2층 야외 텃밭 · 지상 1층 정수 시설 · 지하 1층 셸터 · 지하 2층 채광장'; }
   }
   // ---------- 열기 · 닫기 ----------
   function isOpen() { return !!(root && !root.classList.contains('hidden')); }
