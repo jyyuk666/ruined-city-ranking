@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261223-183733';</script>
+<script>window.BUILD_ID='20261223-184858';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3504,6 +3504,21 @@ html, body { background: #000; }
   .rd-lockbtn { left: 14px; bottom: 14px; height: 42px; font-size: 16px; } .rd-alert { top: 60px; font-size: 14px; padding: 5px 12px; }
 }
 .rd-anim { flex-direction: column-reverse; justify-content: center; } .rd-anote { position: relative; z-index: 4; background: rgba(0,0,0,.6); padding: 6px 16px; border-radius: 12px; } .rd-stage { margin-top: -10px; }
+/* 거점 배치도: 층마다 자물쇠 현황 (거점 잠입) */
+.bs-locks { position: absolute; right: 2%; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 8px; padding: 4px 10px; border-radius: 12px; background: rgba(0,0,0,.72); border: 2px solid rgba(255,215,94,.7); color: #fff3da; pointer-events: none; }
+.bs-locks.none { border-color: rgba(255,255,255,.25); }
+.bs-locks b { font-size: 16px; font-weight: 900; color: #ffd75e; white-space: nowrap; } .bs-locks.none b { color: #c9bba2; }
+.bs-lk-row { display: flex; gap: 3px; }
+.bs-lk-row i { width: 30px; height: 30px; border-radius: 7px; display: grid; place-items: center; }
+.bs-lk-row i.em { border: 2px dashed rgba(255,255,255,.28); box-sizing: border-box; }
+.bs-lk-row i img { width: 34px; height: 34px; } .bs-lk-row i.op img { opacity: .45; filter: grayscale(.5); }
+.bs-lk-row i.busy { box-shadow: 0 0 0 2px #ff6b4a, 0 0 10px #ff6b4a; animation: rdAlarm .5s infinite alternate; }
+.bs-locks.hot { border-color: #ff6b4a; animation: rdAlarm .8s infinite alternate; } .bs-locks em { font-style: normal; font-size: 14px; font-weight: 900; color: #ff9a7a; white-space: nowrap; }
+@media (max-height: 520px) { .bs-locks { gap: 5px; padding: 2px 6px; } .bs-lk-row i { width: 18px; height: 18px; } .bs-lk-row i img { width: 21px; height: 21px; } .bs-locks b { font-size: 12px; } .bs-locks em { font-size: 11px; } }
+.bs-lk-row i { flex: none; } .bs-lk-row i img { flex: none; object-fit: contain; }
+@media (max-height: 520px) { .bs-lk-row i { width: 24px; height: 24px; } .bs-lk-row i img { width: 27px; height: 27px; } .bs-locks b { font-size: 14px; } .bs-locks em { font-size: 13px; } }
+#bs-screen .bs-over .bs-lk-row i img { position: static; display: block; width: 34px; height: 34px; left: auto; top: auto; object-fit: contain; }
+@media (max-height: 520px) { #bs-screen .bs-over .bs-lk-row i img { width: 27px; height: 27px; } }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -14756,6 +14771,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var HOT = { 'f3-site': [3, 4, 88.4, 20.6], 'f1-garden': [3, 23.2, 88.4, 40], 'b1-water': [3, 43, 88.4, 60.8], 'b1-shelter': [3, 63.4, 88.4, 78.8], 'b2-mine': [3, 81.5, 88.4, 97.5] };
     var tlist = BL.todoList(sv, t), ov = $('#bs-over'), oin = $('#bs-ovin'), H0 = ov.clientHeight || 600, y = 0, rooms = BL.roomsOf(b), img = ART['bg-overview'] || '';
     oin.innerHTML = '';
+    var raidLive = {}; try { var RS = window.RaidUI && RaidUI.server.state(); Object.keys(RS ? RS.sessions : {}).forEach(function (k) { var x = RS.sessions[k]; if (x.def === RaidUI.ME && !x.done && x.exp > Date.now()) { var rr = x.attempt ? x.attempt.room : x.room; raidLive[rr || '?'] = x.attempt ? x.attempt.slot : -1; } }); } catch (er) { raidLive = {}; }
     rooms.forEach(function (rm) {
       var key = rm.base || rm.id, c = CUT[key], h = HOT[key], bh = (c[1] - c[0]) / 100 * H0, open = BL.roomOpen(b, rm.id, t);
       var band = document.createElement('div'); band.className = 'bs-band' + (rm.ext ? ' ext' : '') + (rm.ext && !open ? ' build' : ''); band.dataset.band = rm.id;
@@ -14768,6 +14784,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       e.setAttribute('aria-label', rm.floorName + ' ' + rname(b, rm) + (open ? '' : ' (공사 중)'));
       e.innerHTML = '<span class="bs-lab"><span class="bs-nm">' + (open ? '' : '<u>🚧</u>') + '<small>' + esc(rm.floorName) + '</small><b>' + esc(rname(b, rm)) + '</b></span>' +
         '<span class="bs-td' + (tn ? ' has' : '') + '"><em>할 일 <b>' + tn + '</b></em>' + (tl.length ? tl.map(function (x) { return '<span>' + esc(x[0]) + ' ' + x[1] + '</span>'; }).join('') : '<span>없음</span>') + '</span></span>';
+      if (rm.kind !== 'site' && open) { var lk = lockChip(sv, rm.id, raidLive); if (lk) e.appendChild(lk); }   // 자물쇠 현황 (거점 잠입)
       oin.appendChild(e); y += bh;
     });
     oin.style.height = y + 'px'; ov.classList.toggle('tall', y > H0 + 2);
@@ -14805,6 +14822,18 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var n = b.rooms[rm.id].items.length, s = n ? '가구 ' + n + '개' : '빈 공간';
     if (rm.kind === 'water') s += ' · 설비 ' + b.waters.length + '개';
     return s;
+  }
+  // 배치도 층 이름표 오른쪽: 자물쇠 칸 6개 (잠김 = 그 색 자물쇠 · 열림 = 흐린 열린 자물쇠 · 빈 칸 = 점선) · 잠긴 수 / 4 · 잠입 중이면 빨갛게
+  function lockChip(sv, roomId, live) {
+    var RL = window.RaidLogic, RA = window.RAID_ART || {}; if (!RL) return null;
+    var L = RL.slotsOf(JSON.parse(JSON.stringify(sv)), roomId), n = RL.closedCount(L), hot = roomId in live, busy = hot ? live[roomId] : -1;
+    var e = document.createElement('span'); e.className = 'bs-locks' + (n ? '' : ' none') + (hot ? ' hot' : ''); e.dataset.locks = roomId;
+    e.innerHTML = (hot ? '<em>🚨 잠입 중</em>' : '') + '<span class="bs-lk-row">' + L.map(function (x, i) {
+      var im = x.lock ? RA[(x.open ? 'lock-open-' : 'lock-closed-') + x.lock] : '';
+      return '<i class="' + (x.lock ? (x.open ? 'op' : 'cl') : 'em') + (i === busy ? ' busy' : '') + '"' + (x.lock ? ' title="' + esc(RL.LOCK[x.lock].name + (x.open ? ' · 열림' : '')) + '"' : '') + '>' + (im ? '<img alt="" src="' + im + '">' : '') + '</i>'; }).join('') +
+      '</span><b>🔒 ' + n + ' / ' + RL.CONFIG.maxLocked + '</b>';
+    e.setAttribute('aria-label', '자물쇠 ' + n + '개 잠김' + (hot ? ' · 잠입 중' : ''));
+    return e;
   }
   function rname(b, r) { return BL.roomOpen(b, r.id, now()) && r.openName ? r.openName : r.name; }
   function roomBadge(b, id, t) {
