@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261223-195442';</script>
+<script>window.BUILD_ID='20261223-200141';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3534,6 +3534,15 @@ html, body { background: #000; }
 }
 #bs-screen .bs-lk-row i { width: 54px; height: 54px; } #bs-screen .bs-over .bs-lk-row i img { width: 62px; height: 62px; } #bs-screen .bs-locks b { font-size: 26px; }
 @media (max-height: 520px) { #bs-screen .bs-lk-row i { width: 44px; height: 44px; } #bs-screen .bs-over .bs-lk-row i img { width: 50px; height: 50px; } #bs-screen .bs-locks b { font-size: 20px; } #bs-screen .bs-locks { padding: 2px 8px; } }
+/* 채집 시설 이름표(채집량 · 남은 시간): 화면 배율로 크게 */
+#bs-screen .bs-tag { font-size: max(14px, calc(19px * var(--bsS, 1))); padding: .15em .65em; border-width: 2px; line-height: 1.25; letter-spacing: -.2px; }
+#bs-screen .bs-water .bs-tag { font-size: max(13px, calc(17px * var(--bsS, 1))); padding: .15em .55em; }
+#bs-screen .bs-tier { font-size: max(12px, calc(15px * var(--bsS, 1))); padding: .05em .55em; }
+/* 자물쇠 버튼: 왼쪽 위 공간 이름 아래 (아래쪽 시설 이름표를 가리지 않게) */
+.rd-lockbtn { bottom: auto; top: 136px; left: 26px; }
+@media (max-height: 520px) { .rd-lockbtn { top: 100px; left: 14px; bottom: auto; height: 38px; font-size: 15px; padding: 0 12px; } }
+@media (max-height: 520px) { .rd-lockbtn { top: 82px; height: 34px; font-size: 14px; } }
+@media (max-height: 520px) { .rd-lockbtn { top: 146px; height: 40px; font-size: 16px; left: 26px; } }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -14150,7 +14159,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     tones: [['base', '기본'], ['warm', '따뜻한 빛'], ['cool', '차가운 빛'], ['dim', '어두운 빛']],
     // 텃밭: 밭통 칸 10개 (한 층에 5칸 × 2줄 · 발 위치) · 칸 추가 비용 = 몇 번째 칸인지(0부터) × 철광석 1 (첫 칸 무료)
     plotSlots: [[110, 400], [305, 400], [500, 400], [695, 400], [890, 400], [110, 552], [305, 552], [500, 552], [695, 552], [890, 552]],
-    plotW: 165,
+    plotW: 188,              // 밭통 그림 폭 (칸 간격 195 안에서 크게)
     crops: { potato: { name: '감자', grow: 20 * MIN }, bean: { name: '콩', grow: 30 * MIN }, mushroom: { name: '버섯', grow: 40 * MIN } },   // 자라는 시간 (처음의 2배)
     // 등급: 같은 등급 빈 밭통 4개를 합치면 윗 등급 1개 (수확량이 4개 합보다 많아요)
     merge: 4,
@@ -14161,8 +14170,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       { id: 'future', name: '미래형 밭통', yield: 40, crops: ['potato', 'bean', 'mushroom'] }
     ],
     // 채광: 굴 자리 10개 (5 × 2줄) · 새로 파는 굴은 목재 굴 (첫 굴 무료 · 다음부터 참치캔 1) · 쉬는 같은 굴 4개를 합치면 윗 단계 굴
-    mineSlots: [[180, 405], [360, 405], [540, 405], [720, 405], [900, 405], [180, 557], [360, 557], [540, 557], [720, 557], [900, 557]],   // 왼쪽 ◀ 화살표를 피해 x 90~990 · 5 × 2줄 · 위쪽 버튼 줄 아래
-    mineW: 170,              // 굴 입구 그림 폭 (576×512 캔버스 비율)
+    mineSlots: [[178, 400], [358, 400], [538, 400], [718, 400], [898, 400], [178, 557], [358, 557], [538, 557], [718, 557], [898, 557]],   // 왼쪽 ◀ 화살표를 피해 x 90~990 · 5 × 2줄 · 위쪽 버튼 줄 아래
+    mineW: 186,              // 굴 입구 그림 폭 (576×512 캔버스 비율)
     tunnelCost: { tuna: 1 },
     tunnelOrder: ['wood', 'reinforced', 'steel-arch'],
     tunnels: {
@@ -14181,8 +14190,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       { id: 'filter', name: '이중 여과기', yield: 13 },
       { id: 'advanced', name: '고급 순환 정수기', yield: 55 }
     ],
-    waterSlots: [[180, 405], [360, 405], [540, 405], [720, 405], [900, 405], [180, 557], [360, 557], [540, 557], [720, 557], [900, 557]],   // 왼쪽 ◀ 화살표를 피해 x 90~990 · 5 × 2줄 · 위쪽 버튼 줄 아래
-    waterW: 170,             // 정수 설비 그림 폭 (576×512 캔버스 비율 · 5개 × 2줄)
+    waterSlots: [[178, 400], [358, 400], [538, 400], [718, 400], [898, 400], [178, 557], [358, 557], [538, 557], [718, 557], [898, 557]],   // 왼쪽 ◀ 화살표를 피해 x 90~990 · 5 × 2줄 · 위쪽 버튼 줄 아래
+    waterW: 186,             // 정수 설비 그림 폭 (576×512 캔버스 비율 · 5개 × 2줄)
     restGap: 30 * MIN   // 침상 휴식 간격 (쉬면 식량 교환 포인트 +1 · 30분에 한 번)
   };
   var ROOM = {}; CONFIG.rooms.forEach(function (r) { ROOM[r.id] = r; });
@@ -14888,7 +14897,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     e.className = 'bs-plot' + (st.selPlot === p.id ? ' sel' : '') + (st.pop === p.id ? ' bs-pop' : '') + ' s-' + stg; e.dataset.plot = p.id;
     put(e, sl[0], sl[1], w, h);
     var img = ART['farm-' + p.tier + '-' + (stg === 'empty' ? 'empty' : p.crop + '-' + stg)] || '';
-    var lab = stg === 'empty' ? '빈 밭' : stg === 'ready' ? C.crops[p.crop].name + ' 수확!' : C.crops[p.crop].name + ' ' + mmss(BL.plotLeft(p, t));
+    var n = BL.left(p, 'plot'), lab = stg === 'empty' ? '빈 밭' : stg === 'ready' ? C.crops[p.crop].name + ' ' + n + '개 수확!' : C.crops[p.crop].name + ' ' + n + '개 · ' + mmss(BL.plotLeft(p, t));   // 채집량 · 남은 시간
     e.innerHTML = '<img alt="" src="' + img + '"><span class="bs-tag' + (stg === 'ready' ? ' go' : '') + '">' + esc(lab) + '</span>';
     return e;
   }
@@ -14901,7 +14910,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var sl = C.mineSlots[tn.slot % C.mineSlots.length], w = C.mineW, h = w * FAC_AR, stg = BL.tunnelStage(tn, t), e = document.createElement('div');
     e.className = 'bs-tun t' + tunTier(tn) + (st.selTun === tn.id ? ' sel' : '') + (st.pop === tn.id ? ' bs-pop' : '') + ' s-' + stg + candCls('tunnel', tn); e.dataset.tun = tn.id;
     put(e, sl[0], sl[1], w, h);
-    var lab = stg === 'idle' ? '채광 대기' : stg === 'ready' ? '⛏ 광석 회수!' : '채광 중 ' + mmss(BL.tunnelLeft(tn, t));
+    var on = BL.left(tn, 'tunnel'), lab = stg === 'idle' ? '채광 대기 · ' + C.tunnels[tn.type].ore + '개' : stg === 'ready' ? '⛏ 철광석 ' + on + '개 회수!' : '철광석 ' + on + '개 · ' + mmss(BL.tunnelLeft(tn, t));
     e.innerHTML = '<img alt="' + esc(C.tunnels[tn.type].name) + '" src="' + (ART['fac-mine-entrance-t' + tunTier(tn)] || ART['mine-' + tn.type] || '') + '"><span class="bs-tier">' + tunTier(tn) + '단계</span><span class="bs-tag' + (stg === 'ready' ? ' go' : '') + '">' + esc(lab) + '</span>';
     return e;
   }
@@ -14911,7 +14920,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     put(e, sl[0], sl[1], ww, hh);
     var fill = stg === 'collecting' ? 1 - BL.waterLeft(w, t) / C.water.collect : stg === 'idle' ? 0 : 1;
     var icon = window.SHOP_ART && SHOP_ART['farm-purewater'] || '';
-    var lab = { idle: '빗물 모으기', collecting: '빗물 ' + mmss(BL.waterLeft(w, t)), rain: '정수 시작!', purifying: '정수 ' + mmss(BL.waterLeft(w, t)), done: '💧 물 받기!' }[stg];
+    var wn = BL.left(w, 'water'), lab = { idle: '빗물 모으기', collecting: '빗물 ' + mmss(BL.waterLeft(w, t)), rain: '정수 시작!', purifying: '정화수 ' + wn + '개 · ' + mmss(BL.waterLeft(w, t)), done: '💧 정화수 ' + wn + '개 받기!' }[stg];
     var pf = stg === 'purifying' ? 1 - BL.waterLeft(w, t) / C.water.purify : stg === 'done' ? 1 : 0;
     e.innerHTML = '<img class="bs-fimg" alt="' + esc(C.waterTiers[watTier(w) - 1].name) + '" src="' + (ART['fac-water-purifier-t' + watTier(w)] || '') + '"><span class="bs-tier">' + watTier(w) + '단계</span>' +
       '<span class="bs-gauge"><i class="rain" style="width:' + Math.round(fill * 100) + '%"></i><i class="clean" style="width:' + Math.round(pf * 100) + '%"></i></span>' +
@@ -14921,7 +14930,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   // 구역 화면: 배경 그림을 테두리까지 꽉 차게 늘려요 (모든 구역 같게 · 가로 SX · 세로 SY 따로) · 사물은 작은 쪽 배율(S)로 찌그러지지 않게
   function layout() {
     var v = $('#bs-view'), W = v.clientWidth, H = v.clientHeight; if (!W || !H) return;
-    SX = W / C.space.w; SY = H / C.space.h; S = Math.min(SX, SY);
+    SX = W / C.space.w; SY = H / C.space.h; S = Math.min(SX, SY); root.style.setProperty('--bsS', S.toFixed(3));   // 시설 이름표 글씨도 화면 배율로
     var sp = $('#bs-space'); sp.style.width = W + 'px'; sp.style.height = H + 'px'; sp.style.left = '0px'; sp.style.top = '0px';
   }
   // 공사 중인 증축 층
