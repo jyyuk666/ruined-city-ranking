@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261224-002624';</script>
+<script>window.BUILD_ID='20261224-020651';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -7917,8 +7917,8 @@ window.UW_TEX = {
       { id: 'potato', name: '감자', rate: 2 },
       { id: 'purewater', name: '정화수', rate: 1 },
       { id: 'ore', name: '철광석', rate: 3 },
-      { id: 'mushroom', name: '버섯', rate: 2 },
-      { id: 'bean', name: '콩', rate: 2 }   // 거점 텃밭 작물
+      { id: 'mushroom', name: '버섯', rate: 5 },
+      { id: 'bean', name: '콩', rate: 3 }   // 거점 텃밭 작물
     ],
     // 음식: price = 음식 구매 가격(식량 교환 포인트, 기존 상점 가격 그대로) · rp = 개당 랭킹 포인트
     food: [
@@ -7961,14 +7961,15 @@ window.UW_TEX = {
     rarity: { 1: { name: '흔함', collect: 50 }, 2: { name: '보통', collect: 30 }, 3: { name: '희귀', collect: 15 }, 4: { name: '아주 희귀', collect: 5 } },
     // 완성 고물 3등급: 보통 → 우수 → 최상 · mult = 값어치 배수 (판매 음식 = 물건 값어치 × 배수)
     //   고물 수리 = 같은 고물 · 같은 등급 4개 → 다음 등급 1개 (4개보다 값어치가 높아요) · w = (예전 무작위 수리용, 지금은 안 씀)
+    //   경제 밸런스: 보통 ×2 (부품값 ≈ ×1.2 보다 커서 조립하면 이득) · 우수 ×9 (보통 4개 ×8 보다 12% 더) · 최상 ×40 (우수 4개 ×36 보다 11% 더)
     grades: [
-      { id: 'C', name: '보통', w: 60, mult: 1.5 },
-      { id: 'B', name: '우수', w: 30, mult: 7 },
-      { id: 'A', name: '최상', w: 10, mult: 32 }
+      { id: 'C', name: '보통', w: 60, mult: 2 },
+      { id: 'B', name: '우수', w: 30, mult: 9 },
+      { id: 'A', name: '최상', w: 10, mult: 40 }
     ],
     upgradeNeed: 4,        // 다음 등급으로 수리하려면 같은 고물 몇 개를 내는지
-    repairSecPerValue: 3,
-    buildSecPerValue: 8,   // 조립 시간 = COMMON 값어치 × 8초 (라디오 21 → 2분 48초 · 재봉틀 45 → 6분)
+    repairSecPerValue: 8,  // 수리 시간 = 다음 등급 값어치 × 8초 (라디오 우수 126 → 16분 48초 · 최상 560 → 74분 40초) · 경제 밸런스: 작업대 1칸 ≈ 시간당 45~50P (콘크리트 시설 1개쯤)
+    buildSecPerValue: 15,  // 조립 시간 = COMMON 값어치 × 15초 (라디오 28 → 7분 · 재봉틀 60 → 15분)
     // 작업대 칸 수: 기본 5칸 + 랭킹 등급이 하나 오를 때마다 5칸 (브론즈 5 · 실버 10 · 골드 15 · 다이아 20 · 전설 25)
     //   등급 기준은 랭킹 화면과 같아요 (전체 순위 3위까지 전설 · 15위 다이아 · 40위 골드 · 90위 실버 · 그 밖 브론즈)
     benchBase: 5, benchPerTier: 5,
@@ -8454,7 +8455,7 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
     legacyState: { broken: null, worn: 'C', new: 'A' },
     // PvP 확률(%) 종이 / 나무 / 철 / 미래 · 무승부는 패배와 같은 확률 · 종목별로 바꿀 수 있어요 (byGame)
     pvp: {
-      win: { paper: 20, wood: 45, iron: 32, future: 3 },   // 미래 상자(새 고물 · 평균 480P)는 이겼을 때만 3%
+      win: { paper: 20, wood: 45, iron: 32, future: 3 },   // 미래 상자(새 고물 · 평균 600P)는 이겼을 때만 3%
       lose: { paper: 60, wood: 30, iron: 10, future: 0 },
       byGame: {}   // 예: { seesaw: { win: {...}, lose: {...} } }
     },
@@ -14170,7 +14171,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     start: 'b1-shelter',
     // 증축: 지상 3층 공사장에서 시설 종류를 골라요 → 공사 시간이 지나면 고른 시설 바로 위에 같은 시설 층이 생겨요
     //  · 할 수 있는 증축 수 = 랭킹 등급(브론즈 1 · 실버 2 · 골드 3 · 다이아 4 · 전설 5) · 한 번에 한 곳만 공사
-    //  · n 번째 증축 비용 = 참치캔 3n + 수리 부품 2 · 공사 시간 = 10분 × n
+    //  · n 번째 증축 비용 = 스팸 3n + 수리 부품 2n · 공사 시간 = 20분 × n (경제 밸런스: 층 하나 = 시설 10칸이라 값어치가 커요)
     extend: {
       grades: [1, 2, 3, 4, 5],
       kinds: [
@@ -14179,8 +14180,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
         { kind: 'room', base: 'b1-shelter', name: '셸터', short: '셸터' },
         { kind: 'mine', base: 'b2-mine', name: '채광장', short: '채광' }
       ],
-      cost: function (n) { return { tuna: 3 * n, part: 2 }; },
-      time: function (n) { return n * 10 * MIN; }
+      cost: function (n) { return { spam: 3 * n, part: 2 * n }; },
+      time: function (n) { return n * 20 * MIN; }
     },
     // 공간 좌표: 가로 1000 × 세로 562 (배경 16:9) · 가구 위치 = 바닥 가운데(발) 기준
     space: { w: 1000, h: 562 },
@@ -14188,7 +14189,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     wallBand: [150, 330],    // 벽 가구(벽면천)의 아래쪽 y 범위
     topAt: 0.85,             // 가구 윗면(올려놓는 자리) 높이: 그림 높이 × 0.85 (위쪽 투명 여백 · 윗면 깊이 반쯤)
     padAt: 0.05,             // 그림 아래쪽 투명 여백 (얹힌 가구는 이만큼 내려서 딱 붙게)
-    pointRate: { ore: 3, potato: 2, bean: 2, mushroom: 2, purewater: 1 },   // 채집 물품 → 식량 교환 포인트 (상점 값과 같게 · ShopLogic.FARM 이 있으면 그 값)
+    pointRate: { ore: 3, potato: 2, bean: 3, mushroom: 5, purewater: 1 },   // 채집 물품 → 식량 교환 포인트 (상점 값과 같게 · ShopLogic.FARM 이 있으면 그 값)
     depth: 46,               // 바닥 가구가 바닥에서 차지하는 깊이 (문 · 계단 통로 판정)
     furnScale: [0.5, 2.2],   // 꾸미기: 가구 크기 조절 범위 (원래 크기 = 1) · 회전은 0~359도 자유
     // 놓을 수 없는 곳: 문 · 계단 통로 (공간마다 [x1, y1, x2, y2])
@@ -14217,7 +14218,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 텃밭: 밭통 칸 10개 (한 층에 5칸 × 2줄 · 발 위치) · 칸 추가 비용 = 몇 번째 칸인지(0부터) × 철광석 1 (첫 칸 무료)
     plotSlots: [[110, 400], [305, 400], [500, 400], [695, 400], [890, 400], [110, 552], [305, 552], [500, 552], [695, 552], [890, 552]],
     plotW: 188,              // 밭통 그림 폭 (칸 간격 195 안에서 크게)
-    crops: { potato: { name: '감자', grow: 20 * MIN }, bean: { name: '콩', grow: 30 * MIN }, mushroom: { name: '버섯', grow: 40 * MIN } },   // 자라는 시간 (처음의 2배)
+    crops: { potato: { name: '감자', grow: 20 * MIN }, bean: { name: '콩', grow: 30 * MIN }, mushroom: { name: '버섯', grow: 40 * MIN } },   // 자라는 시간 · 경제 밸런스: 오래 자랄수록 1개 값이 커요 (감자 2P · 콩 3P = 같은 시간당 값 · 버섯 5P = 미래형 전용이라 25% 더)
     // 등급: 같은 등급 빈 밭통 4개를 합치면 윗 등급 1개 (수확량이 4개 합보다 많아요)
     merge: 4,
     //  밭통마다 심을 수 있는 작물이 달라요: 나무 = 감자 · 콘크리트 = 감자 · 콩 · 미래형 = 감자 · 콩 · 버섯
@@ -14229,18 +14230,19 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // 채광: 굴 자리 10개 (5 × 2줄) · 새로 파는 굴은 목재 굴 (첫 굴 무료 · 다음부터 참치캔 1) · 쉬는 같은 굴 4개를 합치면 윗 단계 굴
     mineSlots: [[178, 400], [358, 400], [538, 400], [718, 400], [898, 400], [178, 557], [358, 557], [538, 557], [718, 557], [898, 557]],   // 왼쪽 ◀ 화살표를 피해 x 90~990 · 5 × 2줄 · 위쪽 버튼 줄 아래
     mineW: 186,              // 굴 입구 그림 폭 (576×512 캔버스 비율)
-    tunnelCost: { tuna: 1 },
+    tunnelCost: { bread: 1 },   // 굴 n 개째부터 빵 × (지금 굴 수) · 첫 굴 무료 (밭통 · 정수 설비와 같은 규칙)
     tunnelOrder: ['wood', 'reinforced', 'steel-arch'],
     tunnels: {
       // 단계마다 채광 시간은 같게 (합치면 한 번에도 · 시간당으로도 늘어요: 4×2=8 → 9 · 4×9=36 → 40)
-      wood: { name: '목재 지지 굴', cycle: 10 * MIN, ore: 2, tier: 1 },
-      reinforced: { name: '콘크리트 · 철골 보강 굴', cycle: 10 * MIN, ore: 9, tier: 2 },
-      'steel-arch': { name: '강화 강철 레일 굴', cycle: 10 * MIN, ore: 40, tier: 3 }
+      // 경제 밸런스: 30분마다 철광석 2개 (3P) = 시간당 12P · 밭통(감자 2개 · 20분 = 12P/h)과 같은 값어치 · 대신 덜 자주 들러도 돼요
+      wood: { name: '목재 지지 굴', cycle: 30 * MIN, ore: 2, tier: 1 },
+      reinforced: { name: '콘크리트 · 철골 보강 굴', cycle: 30 * MIN, ore: 9, tier: 2 },
+      'steel-arch': { name: '강화 강철 레일 굴', cycle: 30 * MIN, ore: 40, tier: 3 }
     },
     // 집수 · 정수: 설치 비용 · 빗물 모으기 시간 · 정수 시간 · 회수량(정화수)
     // 설비는 한 층에 10개까지 (5개 × 2줄 · 발 위치) · 설비마다 따로 진행
     // 정수기 등급: 쉬는 같은 등급 4개를 합치면 윗 등급 1개
-    water: { cost: { tuna: 1 }, collect: 6 * MIN, purify: 10 * MIN, yield: 3 },
+    water: { cost: { bread: 1 }, collect: 5 * MIN, purify: 7 * MIN, yield: 3 },   // 설치 비용은 waterCost(b) (첫 설비 무료 · 다음부터 빵 n) · 두 번 눌러야 해서 시간당 조금 더 많이 (정화수 3개 / 12분 = 15P/h)
     waterTiers: [
       // 단계마다 빗물 · 정수 시간은 같아요 (합치면 4×3=12 → 13 · 4×13=52 → 55)
       { id: 'basic', name: '빗물통 중력 여과기', yield: 3 },
@@ -14562,7 +14564,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
 
   // ---------- 채광 ----------
-  function tunnelCost(b) { return b.tunnels.length ? clone(CONFIG.tunnelCost) : {}; }   // 첫 굴 무료
+  function tunnelCost(b) { var n = b.tunnels.length; return n ? { bread: n } : {}; }   // 첫 굴 무료 · 다음부터 빵 1 · 2 · 3 …
+  function waterCost(b) { var n = b.waters.length; return n ? { bread: n } : {}; }   // 첫 설비 무료 · 다음부터 빵 1 · 2 · 3 …
   function openTunnel(save, type, roomId) {
     return tx(save, function (s, b) {
       type = type || 'wood'; if (type !== 'wood') return fail('merge', '윗 단계 굴은 같은 굴 ' + CONFIG.merge + '개를 합쳐서 만들어요');
@@ -14729,7 +14732,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function installWater(save, roomId) {
     return tx(save, function (s, b) {
       var sl = pickSlot(b, 'water', roomId); if (sl < 0) return fail('max', '설비 자리가 다 찼어요 (한 층 ' + CONFIG.waterSlots.length + '개)');
-      if (!pay(s, CONFIG.water.cost)) return fail('poor', lackMsg(s, CONFIG.water.cost));
+      var wc = waterCost(b); if (!pay(s, wc)) return fail('poor', lackMsg(s, wc));
       var w = { id: 'w' + b.nextUid++, slot: sl, tier: 'basic', step: 'idle', at: null }; b.waters.push(w); return { ok: true, unit: w };
     });
   }
@@ -14768,7 +14771,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   var api = { produce: produce, left: left, fullOf: fullOf, doneAt: doneAt, drop: function (L, it) { drop(L, it); }, cropsOf: cropsOf, canGrow: canGrow, tierFor: tierFor, roomsOf: roomsOf, capOf: capOf, perFloor: perFloor, floorOff: floorOff, roomOfSlot: roomOfSlot, inRoom: inRoom, extLimit: extLimit, extBusy: extBusy, extNextCost: extNextCost, extNextTime: extNextTime, gradeLevel: gradeLevel, build: build, finishBuild: finishBuild, floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costKeys: costKeys, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
     craft: craft, canPlace: canPlace, place: place, move: move, transform: transform, fscale: fscale, frot: frot, support: support, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
     plotCost: plotCost, addPlot: addPlot, plotStage: plotStage, plotLeft: plotLeft, plant: plant, harvest: harvest, upgradePlot: upgradePlot,
-    openTunnel: openTunnel, tunnelCost: tunnelCost, upcoming: upcoming, merge: merge, moveSlot: moveSlot, mergeable: mergeable, mergePick: mergePick, mergeBusy: mergeBusy, MERGE_KIND: { plot: 'tiers', tunnel: 'tunnels', water: 'waterTiers' }, harvestAll: harvestAll, plantAll: plantAll, mineAll: mineAll, waterAll: waterAll, sell: sell, sellValue: sellValue, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
+    openTunnel: openTunnel, tunnelCost: tunnelCost, waterCost: waterCost, upcoming: upcoming, merge: merge, moveSlot: moveSlot, mergeable: mergeable, mergePick: mergePick, mergeBusy: mergeBusy, MERGE_KIND: { plot: 'tiers', tunnel: 'tunnels', water: 'waterTiers' }, harvestAll: harvestAll, plantAll: plantAll, mineAll: mineAll, waterAll: waterAll, sell: sell, sellValue: sellValue, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
     waterStage: waterStage, waterLeft: waterLeft, installWater: installWater, waterNext: waterNext, todo: todo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BaseLogic = api;
 })(this);
@@ -15140,7 +15143,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
   function waterBar(sv, b, t) {
     var w = b.waters.filter(function (x) { return x.id === st.selW; })[0], h = '<div class="bs-row"><span class="bs-sel">' + (w ? watTier(w) + '단계 · ' + esc(C.waterTiers.filter(function (x) { return x.id === w.tier; })[0].name) + ' · 회당 정화수 ' + wy(w) + '개 · ' : '') + '집수 · 정수 ' + b.waters.length + ' / ' + C.waterSlots.length + '</span>';
-    if (b.waters.filter(BL.inRoom(b, 'water', st.room)).length < C.waterSlots.length) h += '<button type="button" class="bs-btn" data-winst="1"' + (Object.keys(BL.lack(sv, C.water.cost)).length ? ' disabled' : '') + '>🔧 설비 추가 <small>' + esc(BL.costText(C.water.cost)) + '</small></button>';
+    if (b.waters.filter(BL.inRoom(b, 'water', st.room)).length < C.waterSlots.length) h += '<button type="button" class="bs-btn" data-winst="1"' + (Object.keys(BL.lack(sv, BL.waterCost(b))).length ? ' disabled' : '') + '>🔧 설비 추가 <small>' + esc(BL.costText(BL.waterCost(b))) + '</small></button>';
     var wc = { done: 0, rain: 0, idle: 0 }; b.waters.forEach(function (x) { var g = BL.waterStage(x, t); if (wc[g] != null) wc[g]++; });
     if (wc.done) h += '<button type="button" class="bs-btn main all" data-all="water:collect">💧 모두 물 받기 <small>정화수 ' + wc.done + '곳</small></button>';   // 받기 · 진행 따로
     if (wc.rain + wc.idle) h += '<button type="button" class="bs-btn all" data-all="water:start">💧 모두 진행 <small>' + [wc.rain ? '정수 ' + wc.rain : '', wc.idle ? '빗물 ' + wc.idle : ''].filter(Boolean).join(' · ') + '</small></button>';
