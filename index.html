@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261224-191456';</script>
+<script>window.BUILD_ID='20261224-194909';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3704,12 +3704,15 @@ button.mm-todo-count:hover { filter: brightness(1.15); }
 .av-crange::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; border-radius: 50%; background: #fff8e6; border: 4px solid #33c4b0; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
 .av-crange::-moz-range-thumb { width: 34px; height: 34px; border-radius: 50%; background: #fff8e6; border: 4px solid #33c4b0; }
 
-/* ---------- 콤보 격투 3D 기술 영상 (combo-video.js) · 게임 화면(#app) 안에 덮어서 세로 자동 회전도 같이 따라가요 ---------- */
-#cv-ov { position: absolute; inset: 0; z-index: 2147483000; background: #000; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+/* ---------- 콤보 격투 3D 기술 영상 (combo-video.js) · 격투 장면 창 안, 에너지 바 아래 (예전 2D 공격 컷 자리) ---------- */
+#cv-ov { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 1; pointer-events: none; display: none; }
 #cv-ov.on { display: block; }
-#cv-ov .cv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; pointer-events: none; }
-#cv-skip { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); color: #fff; font: 700 14px/1 system-ui, sans-serif; letter-spacing: .02em; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 2; }
-#cv-skip.show { opacity: .92; }
+#cv-ov .cv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .18s;
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%); }
+#cv-ov.shown .cv-video { opacity: 1; }
+/* 공격하는 동안 아래 콤보 판이 잠깐 흐려져요 */
+body.attacking #controls { filter: blur(2.5px) saturate(.6); transition: filter .25s, opacity .25s; }
+#controls { transition: filter .25s, opacity .25s; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -9641,9 +9644,10 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
 </script>
 <script>
 // 콤보 격투 3D 기술 영상 (assets/videos/{player,opponent,victory}/*.mp4)
-//  공격 성공 · 최종 승패 때 전체 화면 위에 영상을 한 번 틀어요. 효과음 · 외침 · 자막은 영상 안에 있어요.
+//  공격 성공 · 최종 승패 때 격투 장면 창(예전 2D 공격 컷 자리 · 에너지 바 아래)에 영상을 한 번 틀어요. 효과음 · 외침 · 자막은 영상 안에 있어요.
+//  자리는 main.js 가 mount(창 요소) · layout({x,y,w,h}) 로 정해요 · 건너뛰기 없이 끝까지 재생
 //  ComboVideo.play(path, { onStart, onEnd, onFail }) → true 면 영상으로 진행 · false 면 바로 기존 2D 연출로
-//   - onEnd: 끝까지 봤거나 [건너뛰기] · 딱 한 번만 불러요
+//   - onEnd: 끝까지 봤을 때 (또는 오래 멈춤 · 다른 앱으로 나감) · 딱 한 번만 불러요
 //   - onFail: 영상이 시작도 못 했을 때(파일 없음 · 재생 오류 · 너무 오래 기다림) · 딱 한 번만
 //  소리: 먼저 소리 켠 채로 재생 → 거부되면(아이폰에서 상대 공격처럼 손가락이 안 닿은 순간) 소리 없이 다시 재생하고,
 //        영상에서 뽑아 둔 소리 파일(assets/videos/audio)을 Web Audio 로 맞춰 틀어요 · 소리 끄기를 따라요
@@ -9656,7 +9660,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   var q = location.search;
   var on = !/[?&]video=0/.test(q) && (!navigator.webdriver || /[?&]video=1/.test(q));
   var A = function () { return window.ComboAudio; };
-  var pool = {}, bad = {}, cur = null, ov = null, skipEl = null, log = [];
+  var pool = {}, bad = {}, cur = null, ov = null, host = null, box = null, log = [];
   var queue = [], loadingNow = null;
 
   function url(p) { return DIR + p + '.mp4'; }
@@ -9664,14 +9668,16 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   function muted() { var a = A(); return !!(a && a.isMuted && a.isMuted()); }
 
   function build() {
-    if (ov) return;
-    ov = document.createElement('div'); ov.id = 'cv-ov'; ov.setAttribute('aria-label', '기술 영상'); ov.setAttribute('role', 'dialog');
-    skipEl = document.createElement('div'); skipEl.id = 'cv-skip'; skipEl.textContent = '건너뛰기 ▶';
-    ov.appendChild(skipEl);
-    var stop = function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
-    ov.addEventListener('pointerdown', function (e) { stop(e); if (cur && cur.started) finish('skip'); });
-    ['pointerup', 'click', 'touchstart', 'touchend', 'contextmenu'].forEach(function (t) { ov.addEventListener(t, stop, { passive: false }); });
-    (document.getElementById('app') || document.body).appendChild(ov);
+    if (!ov) { ov = document.createElement('div'); ov.id = 'cv-ov'; ov.setAttribute('aria-hidden', 'true'); }
+    var h = host || document.getElementById('stage') || document.body;
+    if (ov.parentNode !== h) { var d = h.querySelector && h.querySelector('#duel'); if (d && d.parentNode === h) h.insertBefore(ov, d.nextSibling); else h.appendChild(ov); }
+    place();
+  }
+  function mount(el) { host = el; if (ov) build(); }
+  function layout(b) { box = b; place(); }
+  function place() {
+    if (!ov || !box) return;
+    ov.style.left = box.x + 'px'; ov.style.top = box.y + 'px'; ov.style.width = box.w + 'px'; ov.style.height = box.h + 'px';
   }
   // 영상 하나 = <video> 하나 (미리 받은 것을 그대로 틀어요)
   function el(p, how) {
@@ -9755,15 +9761,15 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var v = el(p, 'auto'), me = { p: p, v: v, h: h, started: false, ended: false, side: false, src: null, timers: [] };
     cur = me;
     Array.prototype.forEach.call(ov.querySelectorAll('video'), function (x) { if (x !== v) ov.removeChild(x); });
-    ov.insertBefore(v, skipEl);
-    ov.classList.add('on'); skipEl.classList.remove('show');
+    ov.appendChild(v);
+    ov.classList.add('on'); ov.classList.remove('shown');
     document.documentElement.classList.add('cv-playing');
     try { v.currentTime = 0; } catch (e) { /* 무시 */ }
     v.muted = muted(); v.volume = 1;
     log.push(p + ':play');
     v.onplaying = function () {
       if (cur !== me) return;
-      if (!me.started) { me.started = true; skipEl.classList.add('show'); log.push(p + ':playing' + (me.side ? ':muted' : '')); if (h.onStart) try { h.onStart(); } catch (e) { /* 무시 */ } }
+      if (!me.started) { me.started = true; ov.classList.add('shown'); log.push(p + ':playing' + (me.side ? ':muted' : '')); if (h.onStart) try { h.onStart(); } catch (e) { /* 무시 */ } }
       clearT('stall'); if (me.side) sideStart();
     };
     v.onwaiting = function () { if (cur !== me || !me.started) return; sideStop(); setT('stall', function () { finish('stall'); }, STALL_MS); };
@@ -9792,7 +9798,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     me.v.onplaying = me.v.onwaiting = me.v.onended = null;
     try { me.v.pause(); } catch (e) { /* 무시 */ }
     cur = null;
-    if (ov) { ov.classList.remove('on'); skipEl.classList.remove('show'); }
+    if (ov) ov.classList.remove('on', 'shown');
     document.documentElement.classList.remove('cv-playing');
     return me;
   }
@@ -9809,18 +9815,13 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     if (me.h.onFail) me.h.onFail(why);
   }
   function stop() { var me = close(); if (me) { me.ended = true; log.push(me.p + ':stop'); } }
-  // 키보드: 영상이 떠 있으면 Esc · Enter · 스페이스로 건너뛰기 (게임 키로 넘어가지 않게)
-  document.addEventListener('keydown', function (e) {
-    if (!cur) return;
-    e.stopPropagation(); e.preventDefault();
-    if (cur.started && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) finish('skip');
-  }, true);
   // 다른 앱으로 나가면 영상도 끝내요 (돌아왔을 때 게임이 이어지게)
   document.addEventListener('visibilitychange', function () { if (document.hidden && cur) { if (cur.started) finish('hidden'); else fail('hidden'); } });
 
   window.ComboVideo = {
-    play: play, stop: stop, preload: preload, can: can,
+    play: play, stop: stop, preload: preload, can: can, mount: mount, layout: layout,
     playing: function () { return !!cur; },
+    showing: function () { return !!(cur && cur.started); },
     enabled: function () { return on; },
     debug: {
       log: function () { return log.slice(); },
@@ -10679,7 +10680,16 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     el.duel.style.left = b.x + 'px'; el.duel.style.top = b.y + 'px';
     el.duel.style.width = b.w + 'px'; el.duel.style.height = b.h + 'px';
     el.duelFx.style.top = b.y + 'px'; el.duelFx.style.width = view.w + 'px'; el.duelFx.style.height = b.h + 'px';
+    if (window.ComboVideo) window.ComboVideo.layout(videoBox());
   }
+  // 3D 기술 영상 자리: 예전 2D 공격 컷과 같은 띠(에너지 바 · VS 바로 아래 ~ 장면 바닥), 16:9 가운데
+  function videoBox() {
+    var top = (view.barB || view.hudB || 0) + 4, bottom = view.h * 0.985;
+    var h = Math.max(40, bottom - top), w = h * 16 / 9;
+    if (w > view.w) { w = view.w; h = w * 9 / 16; }
+    return { x: (view.w - w) / 2, y: bottom - h, w: w, h: h };
+  }
+  if (window.ComboVideo) window.ComboVideo.mount(el.stage);
   // 그림 바이트를 미리 받아 둬요. 컷마다 새 주소(blob)로 열어야 움직이는 그림이 첫 장면부터 다시 재생돼요.
   function duelKey(path, side) { return DUEL_SIDE[side || 'L'] + path; }
   function duelWarm(path, side) {
@@ -12628,7 +12638,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   // 기본 대치: 말풍선 없이 마주 보고, 상체만 살짝 숨 쉬듯 움직여요 (컷이 보이는 동안은 숨겨요)
   function drawStandoff() {
     var im = duel.img;
-    if (!im || duel.showing || state.screen === 'main') return;
+    if (!im || duel.showing || state.screen === 'main' || window.ComboVideo && window.ComboVideo.showing()) return;   // 영상이 나오는 동안은 대치 그림을 숨겨요
     var b = duelBox(), s = b.w / DUEL_W, t = animT / 1000, W2 = DUEL_W / 2, ov = 10;
     ctx.drawImage(im, 0, DUEL_WAIST, DUEL_W, DUEL_H - DUEL_WAIST, b.x, b.y + DUEL_WAIST * s, b.w, (DUEL_H - DUEL_WAIST) * s);
     [[0, 0], [W2, 1.9]].forEach(function (c) {
