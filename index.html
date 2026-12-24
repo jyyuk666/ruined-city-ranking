@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261224-115026';</script>
+<script>window.BUILD_ID='20261224-141240';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -14289,7 +14289,8 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     staleMax: 30000,     // 30초보다 오래된 위치는 버려요
     gapMax: 60000,       // 유효 위치 사이가 60초를 넘으면 그 사이는 체류에 안 넣어요
     missionTTL: 10 * 60000,  // 발견 뒤 10분 안에 끝내기
-    coolR: 30, coolMs: 1 * 3600000,   // 수색한 곳 30 m · 1시간
+    coolR: 30, coolMs: 1 * 3600000,   // 수색은 1시간에 한 번 (어디서든 · 수색을 시작한 때부터) · coolR 은 GPS 체류(feed) 용
+    emptyRate: 0.3,      // 수색해도 아무것도 못 찾을 확률 30% (그래도 1시간은 기다려요)
     startCoins: 120, recoverCoins: 15,
     tools: {
       pickaxe: { name: '곡괭이', price: 0, food: { bread: 3 }, dmg: 12, dur: 24, miss: 0.10, cycle: 500 },
@@ -14421,7 +14422,9 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   // ---------- 수색 (메인 [수색 시작] → 잔해 1~3개) ----------
   // rs: 시험용 고정 난수 [개수, (HP, 상자) × 개수]
   function makeSite(now, rs) {
-    rs = rs || []; var n = pickW(CONFIG.siteCount, rs[0]), list = [];
+    rs = rs || [];
+    if (rnd(rs.empty) < CONFIG.emptyRate) return { id: 's' + now, at: now, list: [], empty: true };   // 꽝: 잔해 없음
+    var n = pickW(CONFIG.siteCount, rs[0]), list = [];
     for (var i = 0; i < n; i++) {
       var base = pickW(CONFIG.fieldHp, rs[1 + i * 2]), hp = base * CONFIG.hpMul;
       list.push({ id: 's' + now + '-' + i, base: base, hp: hp, hpLeft: hp, grade: CONFIG.hpGrade[base], box: rollBox(base, rs[2 + i * 2]), name: CONFIG.debrisName[base], state: 'debris' });
@@ -14431,22 +14434,21 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   // ---------- 내 위치 신호 (메인 배너) ----------
   // pos: { lat, lng, acc } 또는 null(위치 없음) · sig: 지금 잡아 둔 신호 { lat, lng, at, site } · noCool: 관리자 · 시험 · noGeoOk: 위치 없이 허용(관리자 · 시험만)
   //  → { state: 'nogeo' | 'weak' | 'cool' | 'ready', n, left, sig, fresh }
-  //  · 같은 자리(30 m)는 수색을 시작한 뒤 1시간 동안 다시 안 잡혀요 · 위치가 없으면 수색할 수 없어요
+  //  · 수색은 1시간에 한 번: 어디서 수색했든 시작한 뒤 1시간 동안은 다시 못 해요 · 위치가 없으면 수색할 수 없어요
   function signal(save, pos, now, sig, noCool, noGeoOk) {
     var s = normalize(save); now = now == null ? Date.now() : now;
     if (!pos && !noGeoOk) return { state: 'nogeo' };
     if (pos && pos.acc > CONFIG.accMax) return { state: 'weak', acc: pos.acc };
     if (!noCool) {
       var h = null;
-      if (pos) h = cooling(s, pos, now);
-      else for (var i = 0; i < s.history.length; i++) if (now - s.history[i].at < CONFIG.coolMs && s.history[i].site) { h = s.history[i]; break; }
+      for (var i = 0; i < s.history.length; i++) if (now - s.history[i].at < CONFIG.coolMs && s.history[i].site) { h = s.history[i]; break; }
       if (h) return { state: 'cool', left: CONFIG.coolMs - (now - h.at), at: h.at };
     }
-    var keep = sig && sig.site && (pos ? sig.lat != null && dist(sig, pos) <= CONFIG.coolR : sig.lat == null);
+    var keep = sig && sig.site && (pos ? sig.lat != null && dist(sig, pos) <= CONFIG.coolR : sig.lat == null) && now - (sig.at || 0) < CONFIG.coolMs;
     var g = keep ? sig : { lat: pos ? pos.lat : null, lng: pos ? pos.lng : null, at: now, site: makeSite(now) };
     return { state: 'ready', n: g.site.list.length, sig: g, fresh: !keep };
   }
-  // 수색을 시작했어요: 이 자리를 1시간 동안 막아요
+  // 수색을 시작했어요: 1시간 동안 수색을 막아요 (어디서든)
   function markVisit(save, sig, now) {
     var s = normalize(save); now = now == null ? Date.now() : now;
     s.history.unshift({ id: sig.site.id, lat: sig.lat, lng: sig.lng, at: now, site: true }); if (s.history.length > CONFIG.keepHistory) s.history.length = CONFIG.keepHistory;
@@ -14634,14 +14636,20 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   function nextOpen() { var L = st.site.list; for (var i = 0; i < L.length; i++) if (L[i].state !== 'done') return i; return -1; }
   function startSearch(sig) {
     if (!sig) { var r = radar.now(); if (r.state !== 'ready') { close(); radar.tellWhy(r); return; } sig = r.sig; }
-    persist(SL.markVisit(load(), sig, Date.now())); radar.used(sig);   // 이 자리(30 m)는 1시간 동안 다시 안 잡혀요
+    persist(SL.markVisit(load(), sig, Date.now())); radar.used(sig);   // 수색은 1시간에 한 번 (찾든 못 찾든)
     st.view = 'scan'; st.site = null; st.working = false; tool(false);
     $('#sp-debs').innerHTML = ''; $('#sp-result').classList.add('hidden'); $('#sp-open').classList.add('hidden');
-    var sc = $('#sp-scan'); sc.classList.remove('hidden', 'found'); $('#sp-scantxt').textContent = '잔해 수색 중…'; drawHud();
+    var sc = $('#sp-scan'); sc.classList.remove('hidden', 'found', 'empty'); $('#sp-scantxt').textContent = '잔해 수색 중…'; drawHud();
     clearTimeout(st.scanT);
     st.scanT = setTimeout(function () {
       if (!isOpen()) return;
-      var site = sig.site; saveSite(site);
+      var site = sig.site;
+      if (!site.list.length) {   // 꽝: 아무것도 못 찾았어요 · 1시간 뒤 다시
+        sc.classList.add('empty'); $('#sp-scantxt').innerHTML = '아무것도 발견하지 못했어요<small>1시간 뒤에 다시 수색할 수 있어요</small>'; buzz([60]);
+        setTimeout(function () { if (isOpen() && st.view === 'scan') close(); }, Q.fast ? 600 : 2600);
+        return;
+      }
+      saveSite(site);
       sc.classList.add('found'); $('#sp-scantxt').textContent = '잔해 발견!'; buzz([120, 80, 120]);
       setTimeout(function () { if (isOpen() && st.view === 'scan') enterSite(site, true); }, 700);
     }, Q.fast ? 200 : 2200);
@@ -14841,6 +14849,8 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
   }
   // ---------- 열기 · 닫기 ----------
   var Q = new URLSearchParams(location.search); Q.fast = Q.has('fastscan') || !!navigator.webdriver;
+  // 꽝(아무것도 못 찾음) 확률: 자동 시험은 늘 찾게(0) · ?empty=1 이면 늘 꽝 (꽝 화면 시험) · ?empty=0.5 처럼 숫자도 돼요
+  if (Q.has('empty')) SL.CONFIG.emptyRate = Math.max(0, Math.min(1, parseFloat(Q.get('empty')) || (Q.get('empty') === '0' ? 0 : 1))); else if (navigator.webdriver) SL.CONFIG.emptyRate = 0;
   function isOpen() { return !!(root && !root.classList.contains('hidden')); }
   function open(sig) {
     if (!root && !build()) return false;
@@ -14932,7 +14942,7 @@ window.SUPPLY_ART = {"debris-0-0": "data:image/webp;base64,UklGRlycAABXRUJQVlA4W
     }
     function say0(t) { try { if (window.Social && Social.toast) Social.toast(t); } catch (e) { /* 무시 */ } }
     function tellWhy(r) {
-      say0(r.state === 'cool' ? '이 근처는 이미 수색했어요 · ' + hms(r.left) + ' 뒤 다시 · 30 m 넘게 옮기면 새 신호'
+      say0(r.state === 'cool' ? '이미 수색했어요 · 수색은 1시간에 한 번 · ' + hms(r.left) + ' 뒤 다시'
         : r.state === 'nogeo' ? '위치를 허용해야 수색할 수 있어요 · 아이폰: 설정 > 개인정보 보호 > 위치 서비스 > Safari 웹 사이트 · 안드로이드: 주소창 왼쪽 아이콘 > 권한 > 위치'
         : r.state === 'weak' ? '위치 오차가 커요 · 하늘이 보이는 곳에서 잠시 기다려 주세요 (정확한 위치 켜기)'
         : r.state === 'locating' ? '내 위치를 찾는 중이에요 · 잠시만요' : '잔해 신호가 없어요');
