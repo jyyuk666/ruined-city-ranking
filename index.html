@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261224-141240';</script>
+<script>window.BUILD_ID='20261224-191456';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3703,6 +3703,13 @@ button.mm-todo-count:hover { filter: brightness(1.15); }
 .av-crange { -webkit-appearance: none; appearance: none; flex: 1; max-width: 520px; height: 26px; border-radius: 999px; border: 2px solid #8a6a3a; outline: none; touch-action: pan-y; cursor: pointer; }
 .av-crange::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; border-radius: 50%; background: #fff8e6; border: 4px solid #33c4b0; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
 .av-crange::-moz-range-thumb { width: 34px; height: 34px; border-radius: 50%; background: #fff8e6; border: 4px solid #33c4b0; }
+
+/* ---------- 콤보 격투 3D 기술 영상 (combo-video.js) · 게임 화면(#app) 안에 덮어서 세로 자동 회전도 같이 따라가요 ---------- */
+#cv-ov { position: absolute; inset: 0; z-index: 2147483000; background: #000; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+#cv-ov.on { display: block; }
+#cv-ov .cv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; pointer-events: none; }
+#cv-skip { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: max(12px, env(safe-area-inset-bottom)); padding: 7px 14px; border-radius: 999px; background: rgba(0,0,0,.55); border: 1px solid rgba(255,255,255,.35); color: #fff; font: 700 14px/1 system-ui, sans-serif; letter-spacing: .02em; opacity: 0; transition: opacity .25s; pointer-events: none; z-index: 2; }
+#cv-skip.show { opacity: .92; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -9632,6 +9639,200 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
 })();
 
 </script>
+<script>
+// 콤보 격투 3D 기술 영상 (assets/videos/{player,opponent,victory}/*.mp4)
+//  공격 성공 · 최종 승패 때 전체 화면 위에 영상을 한 번 틀어요. 효과음 · 외침 · 자막은 영상 안에 있어요.
+//  ComboVideo.play(path, { onStart, onEnd, onFail }) → true 면 영상으로 진행 · false 면 바로 기존 2D 연출로
+//   - onEnd: 끝까지 봤거나 [건너뛰기] · 딱 한 번만 불러요
+//   - onFail: 영상이 시작도 못 했을 때(파일 없음 · 재생 오류 · 너무 오래 기다림) · 딱 한 번만
+//  소리: 먼저 소리 켠 채로 재생 → 거부되면(아이폰에서 상대 공격처럼 손가락이 안 닿은 순간) 소리 없이 다시 재생하고,
+//        영상에서 뽑아 둔 소리 파일(assets/videos/audio)을 Web Audio 로 맞춰 틀어요 · 소리 끄기를 따라요
+//  미리 받기: preload(list) · 앞쪽 6개는 preload=auto, 나머지는 metadata · 한 번에 하나씩 차례로
+(function () {
+  'use strict';
+  var DIR = 'assets/videos/';
+  var START_WAIT_MS = 3500;    // 이 시간 안에 재생이 시작되지 않으면 2D 연출로 바꿔요
+  var STALL_MS = 8000;         // 재생 중 이만큼 멈춰 있으면 끝난 것으로 처리해요 (게임이 멈추지 않게)
+  var q = location.search;
+  var on = !/[?&]video=0/.test(q) && (!navigator.webdriver || /[?&]video=1/.test(q));
+  var A = function () { return window.ComboAudio; };
+  var pool = {}, bad = {}, cur = null, ov = null, skipEl = null, log = [];
+  var queue = [], loadingNow = null;
+
+  function url(p) { return DIR + p + '.mp4'; }
+  function audioUrl(p) { return DIR + 'audio/' + p.replace('/', '-') + '.m4a'; }
+  function muted() { var a = A(); return !!(a && a.isMuted && a.isMuted()); }
+
+  function build() {
+    if (ov) return;
+    ov = document.createElement('div'); ov.id = 'cv-ov'; ov.setAttribute('aria-label', '기술 영상'); ov.setAttribute('role', 'dialog');
+    skipEl = document.createElement('div'); skipEl.id = 'cv-skip'; skipEl.textContent = '건너뛰기 ▶';
+    ov.appendChild(skipEl);
+    var stop = function (e) { e.stopPropagation(); if (e.cancelable) e.preventDefault(); };
+    ov.addEventListener('pointerdown', function (e) { stop(e); if (cur && cur.started) finish('skip'); });
+    ['pointerup', 'click', 'touchstart', 'touchend', 'contextmenu'].forEach(function (t) { ov.addEventListener(t, stop, { passive: false }); });
+    (document.getElementById('app') || document.body).appendChild(ov);
+  }
+  // 영상 하나 = <video> 하나 (미리 받은 것을 그대로 틀어요)
+  function el(p, how) {
+    var v = pool[p];
+    if (!v) {
+      v = document.createElement('video');
+      v.className = 'cv-video'; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('webkit-playsinline', '');
+      v.preload = how || 'metadata'; v.disablePictureInPicture = true; v.setAttribute('disableremoteplayback', '');
+      v.addEventListener('error', function () { bad[p] = true; log.push(p + ':error'); if (cur && cur.p === p) fail('error'); });
+      v.src = url(p);
+      pool[p] = v;
+    } else if (how === 'auto' && v.preload !== 'auto') v.preload = 'auto';
+    return v;
+  }
+
+  // ---------- 미리 받기 (차례로 하나씩) ----------
+  function preload(list) {
+    if (!on || location.protocol === 'file:' && !/[?&]video=1/.test(q)) return;
+    (list || []).forEach(function (it, i) {
+      var p = it.p || it, how = it.how || (i < 6 ? 'auto' : 'metadata');
+      if (bad[p] || queue.some(function (x) { return x.p === p; })) return;
+      queue.push({ p: p, how: how });
+    });
+    next();
+  }
+  function next() {
+    if (loadingNow) return;
+    var it = queue.shift(); if (!it) return;
+    var v = pool[it.p];
+    if (v && (v.readyState >= (it.how === 'auto' ? 4 : 1))) { next(); return; }
+    loadingNow = it.p; v = el(it.p, it.how);
+    var done = false, t = setTimeout(go, 20000);
+    function go() { if (done) return; done = true; clearTimeout(t); ['canplaythrough', 'loadedmetadata', 'suspend', 'error'].forEach(function (e) { v.removeEventListener(e, h); }); loadingNow = null; log.push(it.p + ':pre-' + it.how + ':' + v.readyState); next(); }
+    function h(e) { if (e.type === 'error' || e.type === 'canplaythrough' || it.how !== 'auto' && e.type === 'loadedmetadata' || e.type === 'suspend' && v.readyState >= 1) go(); }
+    ['canplaythrough', 'loadedmetadata', 'suspend', 'error'].forEach(function (e) { v.addEventListener(e, h); });
+    try { v.load(); } catch (e) { go(); }
+  }
+
+  // ---------- 소리 대신 틀기 (소리 없이 재생될 때만) ----------
+  var ac = null, bufs = {}, bufLoading = {};
+  function actx() {
+    if (ac) return ac;
+    var C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+    try { ac = new C(); } catch (e) { ac = null; }
+    return ac;
+  }
+  function unlock() {
+    var c = actx(); if (!c) return;
+    if (c.state === 'suspended') { var r = c.resume(); if (r && r.catch) r.catch(function () {}); }
+    try { var s = c.createBufferSource(); s.buffer = c.createBuffer(1, 1, 22050); s.connect(c.destination); s.start(0); } catch (e) { /* 무시 */ }
+  }
+  ['pointerdown', 'touchend', 'keydown'].forEach(function (t) { document.addEventListener(t, function () { if (on) unlock(); }, { capture: true, passive: true }); });
+  function getBuf(p) {
+    if (bufs[p] || bufLoading[p]) return bufLoading[p] || Promise.resolve(bufs[p]);
+    var c = actx(); if (!c || !window.fetch) return Promise.resolve(null);
+    bufLoading[p] = fetch(audioUrl(p)).then(function (r) { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+      .then(function (ab) { return new Promise(function (ok, no) { var x = c.decodeAudioData(ab, ok, no); if (x && x.catch) x.catch(no); }); })
+      .then(function (b) { bufs[p] = b; delete bufLoading[p]; return b; }, function () { delete bufLoading[p]; return null; });
+    return bufLoading[p];
+  }
+  function sideStart() {
+    if (!cur || !cur.side || muted()) return;
+    var c = actx(), b = bufs[cur.p], my = cur;
+    if (!c || !b) { if (c) getBuf(cur.p).then(function () { if (cur === my && !my.src && !cur.v.paused) sideStart(); }); return; }
+    sideStop();
+    try {
+      var s = c.createBufferSource(); s.buffer = b; s.connect(c.destination);
+      var off = Math.max(0, cur.v.currentTime || 0); if (off >= b.duration) return;
+      s.start(0, off); cur.src = s; log.push(cur.p + ':side-audio@' + off.toFixed(2));
+    } catch (e) { /* 무시 */ }
+  }
+  function sideStop() { if (cur && cur.src) { try { cur.src.stop(); } catch (e) { /* 무시 */ } cur.src = null; } }
+
+  // ---------- 재생 ----------
+  function can(p) { return on && !bad[p] && !!document.createElement('video').canPlayType; }
+  function play(p, h) {
+    if (!can(p)) return false;
+    if (cur) stop();
+    build();
+    h = h || {};
+    var v = el(p, 'auto'), me = { p: p, v: v, h: h, started: false, ended: false, side: false, src: null, timers: [] };
+    cur = me;
+    Array.prototype.forEach.call(ov.querySelectorAll('video'), function (x) { if (x !== v) ov.removeChild(x); });
+    ov.insertBefore(v, skipEl);
+    ov.classList.add('on'); skipEl.classList.remove('show');
+    document.documentElement.classList.add('cv-playing');
+    try { v.currentTime = 0; } catch (e) { /* 무시 */ }
+    v.muted = muted(); v.volume = 1;
+    log.push(p + ':play');
+    v.onplaying = function () {
+      if (cur !== me) return;
+      if (!me.started) { me.started = true; skipEl.classList.add('show'); log.push(p + ':playing' + (me.side ? ':muted' : '')); if (h.onStart) try { h.onStart(); } catch (e) { /* 무시 */ } }
+      clearT('stall'); if (me.side) sideStart();
+    };
+    v.onwaiting = function () { if (cur !== me || !me.started) return; sideStop(); setT('stall', function () { finish('stall'); }, STALL_MS); };
+    v.onended = function () { if (cur === me) finish('ended'); };
+    setT('start', function () { if (cur === me && !me.started) fail('timeout'); }, START_WAIT_MS);
+    setT('safety', function () { if (cur === me) finish('safety'); }, 40000);
+    var tryPlay = function (silent) {
+      if (silent) { v.muted = true; me.side = !muted(); if (me.side) getBuf(p); }
+      var r; try { r = v.play(); } catch (e) { r = Promise.reject(e); }
+      if (r && r.then) r.then(null, function (err) {
+        if (cur !== me) return;
+        log.push(p + ':reject:' + (err && err.name));
+        if (!silent && !v.muted) tryPlay(true);
+        else if (err && err.name !== 'AbortError') fail('play');
+      });
+    };
+    tryPlay(false);
+    return true;
+  }
+  function setT(k, fn, ms) { if (!cur) return; clearT(k); cur.timers[k] = setTimeout(fn, ms); }
+  function clearT(k) { if (cur && cur.timers[k]) { clearTimeout(cur.timers[k]); cur.timers[k] = 0; } }
+  function close() {
+    var me = cur; if (!me) return null;
+    Object.keys(me.timers).forEach(clearT);
+    sideStop();
+    me.v.onplaying = me.v.onwaiting = me.v.onended = null;
+    try { me.v.pause(); } catch (e) { /* 무시 */ }
+    cur = null;
+    if (ov) { ov.classList.remove('on'); skipEl.classList.remove('show'); }
+    document.documentElement.classList.remove('cv-playing');
+    return me;
+  }
+  function finish(why) {
+    var me = cur; if (!me || me.ended) return; me.ended = true;
+    log.push(me.p + ':end:' + why); close();
+    if (me.h.onEnd) me.h.onEnd(why);
+  }
+  function fail(why) {
+    var me = cur; if (!me || me.ended) return;
+    if (me.started) { finish('broken-' + why); return; }   // 이미 보던 중이면 다시 2D 로 되돌리지 않고 끝내요
+    me.ended = true; log.push(me.p + ':fail:' + why); close();
+    if (why !== 'timeout') bad[me.p] = true;
+    if (me.h.onFail) me.h.onFail(why);
+  }
+  function stop() { var me = close(); if (me) { me.ended = true; log.push(me.p + ':stop'); } }
+  // 키보드: 영상이 떠 있으면 Esc · Enter · 스페이스로 건너뛰기 (게임 키로 넘어가지 않게)
+  document.addEventListener('keydown', function (e) {
+    if (!cur) return;
+    e.stopPropagation(); e.preventDefault();
+    if (cur.started && (e.key === 'Escape' || e.key === 'Enter' || e.key === ' ')) finish('skip');
+  }, true);
+  // 다른 앱으로 나가면 영상도 끝내요 (돌아왔을 때 게임이 이어지게)
+  document.addEventListener('visibilitychange', function () { if (document.hidden && cur) { if (cur.started) finish('hidden'); else fail('hidden'); } });
+
+  window.ComboVideo = {
+    play: play, stop: stop, preload: preload, can: can,
+    playing: function () { return !!cur; },
+    enabled: function () { return on; },
+    debug: {
+      log: function () { return log.slice(); },
+      state: function () { return cur ? { p: cur.p, started: cur.started, side: cur.side, muted: cur.v.muted, t: cur.v.currentTime, sideAudio: !!cur.src } : null; },
+      pool: function () { var o = {}; Object.keys(pool).forEach(function (k) { o[k] = { preload: pool[k].preload, ready: pool[k].readyState }; }); return o; },
+      bad: function () { return Object.keys(bad); },
+      finish: finish, setOn: function (v) { on = !!v; }
+    }
+  };
+})();
+
+</script>
   <script>
 // 내 캐릭터: 이름 · 외형(피부색 · 얼굴형 · 눈코입 세트 · 키 · 체격 · 입는 것) 규칙과 저장
 //  · 화면은 avatar.js · 그림은 avatar-art.js · 이 파일은 node 에서도 시험해요 (test/avatar.test.js)
@@ -10201,6 +10402,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     state.match.id = state.matchNo;
     resetFighters();
     duelWarmAll(state.match.duel.opening);
+    videoPreload(state.match.duel.opening);
     if (!state.series) state.series = L.createSeries();
     el.start.classList.add('hidden');
     el.stake.classList.add('hidden');
@@ -10309,10 +10511,47 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     document.body.classList.add('attacking');
     state.attackInfo = { who: ev.attacker, form: ev.tech, t0: animT };
     renderHud();
-    duelPlay(ev, function () { duelStrike(ev); }, function () {
-      if (ev.ko) endRound(ev.attacker, true);
-      else endAttackScene();
-    });
+    var play2D = function () {
+      duelPlay(ev, function () { duelStrike(ev); }, function () {
+        if (ev.ko) endRound(ev.attacker, true);
+        else endAttackScene();
+      });
+    };
+    // 3D 기술 영상이 있으면 영상으로 (효과음 · 외침 · 자막이 영상 안에 있어요) · 못 틀면 기존 2D 3컷으로
+    var CV = window.ComboVideo, gen = state.gen;
+    if (CV && CV.play(videoPath(ev), {
+      onStart: function () { state.videoOn = true; updatePaused(); },
+      onEnd: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) videoStrike(ev); },
+      onFail: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) play2D(); }
+    })) return;
+    play2D();
+  }
+
+  // ---------- 3D 기술 영상 (combo-video.js · assets/videos) ----------
+  function videoPath(ev) { return (ev.attacker === 'me' ? 'player/' : 'opponent/') + DUEL_TECH[ev.tech].dir; }
+  // 대전 시작: 이번 경기에 먼저 나올 영상부터 차례로 (첫째 · 둘째 성공 기술은 정해져 있고, 누가 공격할지는 몰라서 양쪽 다)
+  function videoPreload(opening) {
+    if (!window.ComboVideo) return;
+    var list = [];
+    (opening || []).forEach(function (t) { list.push('player/' + DUEL_TECH[t].dir, 'opponent/' + DUEL_TECH[t].dir); });
+    list.push('victory/player-victory', 'victory/opponent-victory');
+    Object.keys(DUEL_TECH).forEach(function (t) { ['player/', 'opponent/'].forEach(function (s) { if (list.indexOf(s + DUEL_TECH[t].dir) < 0) list.push(s + DUEL_TECH[t].dir); }); });
+    window.ComboVideo.preload(list);
+  }
+  // 영상이 끝나거나 건너뛰면: 그때 에너지 바가 줄고(피해는 규칙 파일이 이미 정했어요) 다음 흐름으로 · 소리는 영상에 있어서 안 내요
+  function videoStrike(ev) {
+    if (state.screen !== (ev.ko ? 'ending' : 'attack')) return;
+    var now = performance.now();
+    fighters[ev.defender].hpShown = ev.defenderHp;
+    renderHud();
+    shake.until = now + (ev.ko ? 420 : 240); shake.amp = ev.ko ? 7 : 4;
+    vibrate(ev.defender === 'me' ? 45 : 20);
+    state.flameInfo = null;
+    if (ev.ko) {
+      showBanner('K.O.!', 'ko');
+      A.music('off'); A.battleStop && A.battleStop();
+      endRound(ev.attacker, true);
+    } else endAttackScene();
   }
 
   // 적중 컷이 시작될 때: 에너지 바, 소리, 흔들림 (피해 계산은 이미 끝났고 화면만 맞춰요)
@@ -10506,6 +10745,8 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     if (window.ComboFlame) window.ComboFlame.reset();   // 지난 제스처 · 이펙트 버리기
     if (window.ImpactSfx) window.ImpactSfx.stop('combo');   // 남은 타격음 정리
     voiceStop();
+    if (window.ComboVideo) window.ComboVideo.stop();
+    if (state.videoOn) { state.videoOn = false; updatePaused(); }
     state.aimEv = null; state.flameInfo = null;
     duel.run++;
     duel.timers.forEach(clearTimeout); duel.timers = [];
@@ -10687,8 +10928,20 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     if (DEBUG.rounds === 1) { sr.winner = winnerId; sr.results.push(winnerId); sr.wins[winnerId]++; }
     else L.recordRound(sr, winnerId);
     renderLights();
-    if (winnerId === 'me') A.sfx.victory();   // 판마다 이기면 바로 승리 팡파레 (최종 결과 화면에서는 다시 안 내요)
-    if (sr.winner) later(showResult, afterCut ? 250 : RESULT_DELAY);
+    var vp = sr.winner && window.ComboVideo ? 'victory/' + (sr.winner === 'me' ? 'player' : 'opponent') + '-victory' : null;
+    if (vp && !window.ComboVideo.can(vp)) vp = null;
+    if (winnerId === 'me' && !vp) A.sfx.victory();   // 판마다 이기면 바로 승리 팡파레 (최종 결과 화면에서는 다시 안 내요 · 최종 승리 영상이 있으면 영상 소리로)
+    if (sr.winner && vp) later(function () {
+      // 최종 승패: 이긴 쪽 승리 영상 → 결과 화면 (못 틀면 팡파레 + 결과 화면 그대로)
+      var gen = state.gen;
+      var ok = window.ComboVideo.play(vp, {
+        onStart: function () { state.videoOn = true; updatePaused(); },
+        onEnd: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) showResult(); },
+        onFail: function () { state.videoOn = false; updatePaused(); if (gen !== state.gen) return; if (winnerId === 'me') A.sfx.victory(); later(showResult, 250); }
+      });
+      if (!ok) { if (winnerId === 'me') A.sfx.victory(); showResult(); }
+    }, afterCut ? 250 : RESULT_DELAY);
+    else if (sr.winner) later(showResult, afterCut ? 250 : RESULT_DELAY);
     else {
       later(function () { showBanner('나 ' + sr.wins.me + ' : ' + sr.wins.cpu + ' 상대'); }, afterCut ? 150 : 1400);
       later(startMatch, afterCut ? 1500 : NEXT_ROUND_DELAY);
@@ -11549,7 +11802,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   // 세로 화면이거나 앱이 가려지면 일시정지 (컴퓨터 상대도 멈춰요)
   var portraitQuery = window.matchMedia('(orientation: portrait) and (max-width: 900px)');
   // 세로로 들고 있어도 화면을 자동으로 돌려서 계속 진행해요 (style.css "자동 가로 화면"). 다른 앱으로 나갔을 때만 멈춰요.
-  function updatePaused() { state.paused = document.hidden || !!state.quitOpen; A.setAppPaused(state.paused); }
+  function updatePaused() { state.paused = document.hidden || !!state.quitOpen; A.setAppPaused(state.paused || !!state.videoOn); }   // 기술 영상 중에는 배경음악도 잠깐 멈춰요 (영상 소리와 안 겹치게)
   // 나가기 버튼 (잔해 투척전과 같은 그림 · 같은 확인 창): 창이 떠 있는 동안 경기 멈춤. 음식을 걸었으면 기권패
   function comboLeave() {
     if (state.wager && state.series && !state.series.winner) { freshBag(); bag.food = L.settleStake(bag.food, state.wager.mine, state.wager.opp, false); saveBag(); renderBag(); }
