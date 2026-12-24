@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261224-084450';</script>
+<script>window.BUILD_ID='20261224-102606';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3675,6 +3675,27 @@ button.mm-todo-count:hover { filter: brightness(1.15); }
 #main-screen .mm-base, #main-screen .mm-scan { left: auto; right: 602px; }
 #main-screen .mm-hero { right: 888px; width: auto; }
 #main-screen .mm-hero.has-avatar .mm-avatar { top: 0; bottom: 64px; }
+/* 옷 고르기: 그림 카드 + 색 고르기 */
+.av-slot { flex-wrap: wrap; align-items: flex-start; }
+.av-slot .av-sname { padding-top: 34px; }
+.av-wears { display: flex; gap: 8px; flex-wrap: wrap; }
+#main-screen .av-wcard { width: 118px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 6px 5px; border-radius: 12px; border: 3px solid #8a6a3a; background: linear-gradient(#f3e2bd, #e2c896); color: #2a1404; font-size: 14px; }
+#main-screen .av-wcard.on { border-color: #ffc35a; outline: 3px solid #33c4b0; outline-offset: 1px; background: linear-gradient(#fff6dc, #f3d89a); }
+#main-screen .av-wcard.lock { opacity: .55; }
+.av-wpic { position: relative; width: 100%; height: 84px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: radial-gradient(circle, #6a563c, #2a1f15); color: #e8dcc4; font-size: 34px; font-weight: 900; }
+.av-wpic canvas { height: 100%; width: auto; }
+.av-wpic i { position: absolute; right: 4px; top: 2px; font-style: normal; font-size: 18px; }
+.av-colors { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 0 2px 106px; }
+#main-screen .av-col { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgba(255,255,255,.25); padding: 0; box-shadow: inset 0 -4px 6px rgba(0,0,0,.35); color: #fff; }
+#main-screen .av-col small { font-size: 10px; font-weight: 900; text-shadow: 0 1px 2px #000; }
+#main-screen .av-col.on { border-color: #ffd75e; outline: 3px solid #33c4b0; outline-offset: 1px; }
+.av-slot-soon .av-sname { padding-top: 0; }
+/* 메인 캐릭터 카드: 끌어서 돌려 보기 */
+#main-screen .mm-hero.has-avatar .mm-avatar { pointer-events: auto; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.mm-avatar canvas { pointer-events: none; }
+.mm-av-turn { position: absolute; right: 10px; top: 10px; display: flex; align-items: center; gap: 6px; padding: 4px; border-radius: 999px; background: rgba(20,14,8,.55); }
+#main-screen .mm-av-turn button { width: 38px; height: 34px; border-radius: 999px; border: 2px solid #ffc35a; background: rgba(20,14,8,.7); color: #ffd75e; font-size: 16px; font-weight: 900; padding: 0; }
+#mm-av-view { min-width: 44px; text-align: center; font-size: 14px; font-weight: 900; color: #fff1d6; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -9656,6 +9677,15 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     ],
     // 체형: h = 키 · w = 체격 (1 = 보통) · step 단위로 늘리고 줄여요
     body: { h: [0.85, 1.15], w: [0.85, 1.2], step: 0.05 },
+    // 옷 색: 자리마다 하나 (orig = 그림 원래 색) · 명암 · 질감은 그대로 두고 색만 바꿔요 (avatar-art.js tint)
+    colors: [
+      { id: 'orig', name: '원래 색' },
+      { id: 'black', name: '검정', hex: '#2b2a2c' }, { id: 'gray', name: '회색', hex: '#8a8c8e' }, { id: 'white', name: '하양', hex: '#e9e6df' },
+      { id: 'red', name: '빨강', hex: '#b3322c' }, { id: 'orange', name: '주황', hex: '#d9772a' }, { id: 'yellow', name: '노랑', hex: '#d8b23a' },
+      { id: 'olive', name: '올리브', hex: '#6f7a3c' }, { id: 'green', name: '초록', hex: '#3e8a4a' }, { id: 'teal', name: '청록', hex: '#2f8f8a' },
+      { id: 'blue', name: '파랑', hex: '#3566b0' }, { id: 'navy', name: '남색', hex: '#273a66' }, { id: 'purple', name: '보라', hex: '#6d4a9a' },
+      { id: 'pink', name: '분홍', hex: '#d97a9c' }, { id: 'brown', name: '갈색', hex: '#7a5232' }, { id: 'sand', name: '모래', hex: '#c8ad7f' }
+    ],
     // 입는 자리: 그리는 순서(뒤 → 앞)
     slots: [
       { id: 'back', name: '등' },
@@ -9677,10 +9707,11 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
       { id: 'scarf-burlap', slot: 'neck', name: '삼베 목도리', kind: 'scarf', sprite: 'burlap-scarf', color: '#cdbb9c', start: true }
     ]
   };
-  var SKIN = {}, FACE = {}, FEAT = {}, WEAR = {}, SLOT = {}, TYPE = {};
+  var SKIN = {}, FACE = {}, FEAT = {}, WEAR = {}, SLOT = {}, TYPE = {}, COLOR = {};
   function index() {
     SKIN = {}; FACE = {}; FEAT = {}; WEAR = {}; SLOT = {}; TYPE = {};
     CONFIG.types.forEach(function (x) { TYPE[x.id] = x; });
+    COLOR = {}; CONFIG.colors.forEach(function (x) { COLOR[x.id] = x; });
     CONFIG.skins.forEach(function (x) { SKIN[x.id] = x; });
     CONFIG.faces.forEach(function (x) { FACE[x.id] = x; });
     CONFIG.features.forEach(function (x) { FEAT[x.id] = x; });
@@ -9703,6 +9734,9 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     var o = { type: TYPE[l.type] ? l.type : d.type, skin: SKIN[l.skin] ? l.skin : d.skin, face: FACE[l.face] ? l.face : d.face, feat: FEAT[l.feat] ? l.feat : d.feat, h: snap(l.h == null ? 1 : l.h, CONFIG.body.h), w: snap(l.w == null ? 1 : l.w, CONFIG.body.w), wear: {} };
     var src = l.wear && typeof l.wear === 'object' ? l.wear : d.wear;
     Object.keys(src).forEach(function (s) { var it = WEAR[src[s]]; if (SLOT[s] && it && it.slot === s && (!owned || owned.indexOf(it.id) >= 0)) o.wear[s] = it.id; });
+    // 옷 색: 입은 자리만 · 원래 색은 적지 않아요 (예전 저장 = 모두 원래 색)
+    var cs = l.colors && typeof l.colors === 'object' ? l.colors : {}; o.colors = {};
+    Object.keys(o.wear).forEach(function (s) { if (COLOR[cs[s]] && cs[s] !== 'orig') o.colors[s] = cs[s]; });
     return o;
   }
   function normalize(p) {
@@ -9740,9 +9774,14 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     if (owned && owned.indexOf(id) < 0) return { ok: false, why: 'owned', msg: '아직 가지지 않은 옷이에요' };
     var l = normLook(look, owned); l.wear[it.slot] = id; return { ok: true, look: l };
   }
-  function wearOff(look, slot, owned) { var l = normLook(look, owned); delete l.wear[slot]; return { ok: true, look: l }; }
+  function wearOff(look, slot, owned) { var l = normLook(look, owned); delete l.wear[slot]; delete l.colors[slot]; return { ok: true, look: l }; }
   function grant(p, id) { var q = normalize(p); if (!WEAR[id]) return { ok: false, why: 'id', msg: '없는 옷이에요' }; if (q.owned.indexOf(id) < 0) q.owned.push(id); return { ok: true, profile: q }; }
   function wearOf(slot) { return CONFIG.wear.filter(function (x) { return x.slot === slot; }); }
+  function setColor(look, slot, color, owned) {
+    if (!COLOR[color]) return { ok: false, why: 'color', msg: '없는 색이에요' };
+    var l = normLook(look, owned); if (!l.wear[slot]) return { ok: false, why: 'empty', msg: '먼저 옷을 입어 주세요' };
+    if (color === 'orig') delete l.colors[slot]; else l.colors[slot] = color; return { ok: true, look: l };
+  }
   function same(a, b) { return JSON.stringify(normLook(a)) === JSON.stringify(normLook(b)); }
   // ---------- 저장 ----------
   function load(storage) { var p = null; try { p = JSON.parse(storage.getItem(KEY) || 'null'); } catch (e) { p = null; } return normalize(p); }
@@ -9750,7 +9789,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   // 새 옷을 넣을 때(시험 · 나중 확장): AvatarLogic.addWear({ id, slot, name, kind | img … })
   function addWear(it) { if (!it || !it.id || !SLOT[it.slot] || WEAR[it.id]) return false; CONFIG.wear.push(it); index(); return true; }
   return {
-    KEY: KEY, CONFIG: CONFIG, TYPE: function (id) { return TYPE[id]; }, SKIN: function (id) { return SKIN[id]; }, FACE: function (id) { return FACE[id]; }, FEAT: function (id) { return FEAT[id]; }, WEAR: function (id) { return WEAR[id]; },
+    KEY: KEY, CONFIG: CONFIG, TYPE: function (id) { return TYPE[id]; }, COLOR: function (id) { return COLOR[id]; }, setColor: setColor, SKIN: function (id) { return SKIN[id]; }, FACE: function (id) { return FACE[id]; }, FEAT: function (id) { return FEAT[id]; }, WEAR: function (id) { return WEAR[id]; },
     defaultLook: defaultLook, normLook: normLook, normalize: normalize, checkName: checkName, cleanName: cleanName, setName: setName, setLook: setLook,
     wearOn: wearOn, wearOff: wearOff, wearOf: wearOf, grant: grant, same: same, load: load, save: save, addWear: addWear
   };
@@ -9874,6 +9913,40 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       return { cv: toCanvas(data), data: data };
     });
   }
+  // 옷 색 바꾸기: 밝기(명암 · 질감)는 그림 그대로 · 색상과 채도만 고른 색으로 (원래 색 = 그림 그대로)
+  function rgb2hsl(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, h = 0, s = 0, d = mx - mn;
+    if (d > 1e-6) { s = l > 0.5 ? d / (2 - mx - mn) : d / (mx + mn); h = mx === r ? (g - b) / d + (g < b ? 6 : 0) : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h /= 6; } return [h, s, l]; }
+  function hue2(p, q, t) { if (t < 0) t += 1; if (t > 1) t -= 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < 1 / 2 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }
+  function hsl2rgb(h, s, l) { if (s < 1e-6) return [l * 255, l * 255, l * 255]; var q = l < 0.5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [hue2(p, q, h + 1 / 3) * 255, hue2(p, q, h) * 255, hue2(p, q, h - 1 / 3) * 255]; }
+  function tinted(key, color) {
+    var cl = color && AL.COLOR(color); if (!cl || !cl.hex) return IMG[key];
+    return remember(['tn', key, color].join('|'), function () {
+      var src = px(key), out = new ImageData(new Uint8ClampedArray(src.data), src.width, src.height), d = out.data, t = hex(cl.hex), T = rgb2hsl(t[0], t[1], t[2]);
+      var sum = 0, n = 0; for (var i = 0; i < d.length; i += 4) if (d[i + 3] > 128) { sum += rgb2hsl(d[i], d[i + 1], d[i + 2])[2]; n++; }
+      var m = n ? sum / n : 0.5, kL = T[2] / Math.max(0.05, m);
+      for (var j = 0; j < d.length; j += 4) {
+        if (!d[j + 3]) continue;
+        var o = rgb2hsl(d[j], d[j + 1], d[j + 2]), L = o[2] * kL, sat = T[1] * Math.min(1, 0.55 + o[1]);
+        L = L > 1 ? 1 - (1 - o[2]) * (1 - T[2]) * 0.6 : L;   // 밝은 색: 하이라이트가 하얗게 날아가지 않게
+        var c = hsl2rgb(T[0], sat, Math.max(0, Math.min(1, L)));
+        d[j] = c[0] * 0.88 + d[j] * 0.12; d[j + 1] = c[1] * 0.88 + d[j + 1] * 0.12; d[j + 2] = c[2] * 0.88 + d[j + 2] * 0.12;
+      }
+      return toCanvas(out);
+    });
+  }
+  // 옷 고르기 카드 그림: 정면 장비 그림 (장갑 · 장화는 두 짝 나란히)
+  function gearThumb(canvas, sprite, color) {
+    if (!isReady) return false;
+    var parts = Object.keys(ART.gear).filter(function (k) { return k === sprite + '-front' || k.indexOf(sprite + '-front-') === 0; }).sort();
+    if (!parts.length) return false;
+    var c = canvas.getContext('2d'), W = canvas.width, H = canvas.height, ims = parts.map(function (k) { return tinted('g:' + k, color); });
+    var tw = ims.reduce(function (a, im) { return a + im.width; }, 0) + (ims.length - 1) * 30, th = Math.max.apply(null, ims.map(function (im) { return im.height; }));
+    var k = Math.min(W * 0.86 / tw, H * 0.86 / th), x = (W - tw * k) / 2;
+    c.clearRect(0, 0, W, H); c.imageSmoothingQuality = 'high';
+    ims.forEach(function (im) { c.drawImage(im, x, (H - im.height * k) / 2, im.width * k, im.height * k); x += (im.width + 30) * k; });
+    canvas.dataset.sprite = sprite; canvas.dataset.color = color || 'orig';
+    return true;
+  }
   function bodyLayer(id, skin, hf, hh) { return remember(['bd', id, skin, hf, hh].join('|'), function () { return toCanvas(recolor(id, 'body', skin, hf, hh)); }); }
   function hairLayer(id, face) { return remember(['hl', id, face].join('|'), function () { return toCanvas(warpHead(px('b:' + id + ':hairlow'), headBox(ART.meta[id]), faceWarp(AL.FACE(face)))); }); }
   // ---------- 눈코입 9가지 (예전 SVG 와 같은 모양) ----------
@@ -9914,7 +9987,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   function compose(look, view) {
     look = AL.normLook(look); if (VIEWS.indexOf(view) < 0) view = 'front';
     var id = look.type + '/' + view, meta = ART.meta[id], lay = ART.layout[id] || [], worn = {};
-    Object.keys(look.wear).forEach(function (s) { var it = AL.WEAR(look.wear[s]); if (it && it.sprite) worn[it.sprite] = true; });
+    Object.keys(look.wear).forEach(function (s) { var it = AL.WEAR(look.wear[s]); if (it && it.sprite) worn[it.sprite] = (look.colors && look.colors[s]) || 'orig'; });
     var list = lay.filter(function (e) { return worn[e.item] && IMG['g:' + e.src]; }).map(function (e) { return { z: e.z, k: 'gear', e: e }; });
     list.push({ z: ART.z.body, k: 'body' }, { z: ART.z.head, k: 'head' });
     if (view !== 'back' && meta.eyes && meta.eyes.length) list.push({ z: ART.z.head + 1, k: 'face' });
@@ -9937,7 +10010,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
         var li = (Math.round(oy - 14) * hd.data.width + Math.round(side ? ox - dir * 8 : ox)) * 4, dd = hd.data.data;
         x.translate(ox, oy + OY); x.scale(k, k); feats(x, L.feat, side, dir, z, 'rgb(' + dd[li] + ',' + dd[li + 1] + ',' + dd[li + 2] + ')');
       } else {
-        var e = it.e, im = IMG['g:' + e.src];
+        var e = it.e, im = tinted('g:' + e.src, P.worn[e.item]);
         x.transform.apply(x, B); x.drawImage(im, e.cx - e.w / 2, e.top + OY, e.w, im.height * (e.w / im.width) * e.sy);
       }
       x.restore();
@@ -9966,11 +10039,12 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     c.drawImage(off, sx, sy, sw, sh, dx, dy, dw, dh);
     c.restore();
     canvas.dataset.view = P.view; canvas.dataset.type = P.look.type; canvas.dataset.skin = P.look.skin; canvas.dataset.face = P.look.face; canvas.dataset.feat = P.look.feat; canvas.dataset.h = P.look.h; canvas.dataset.w = P.look.w;
+    canvas.dataset.colors = JSON.stringify(P.look.colors || {});
     canvas.dataset.layers = P.list.map(function (it) { return it.k === 'gear' ? it.e.src : it.k; }).join(' ');
     return P;
   }
   function dataUrl(look, opts) { if (!isReady) return ''; opts = opts || {}; var hd = opts.view === 'head', c = cv(hd ? 160 : 320, hd ? 160 : 400); draw(c, look, opts.dir || 'front', opts); return c.toDataURL('image/png'); }
-  BASIC.ready = ready; BASIC.isReady = function () { return isReady; }; BASIC.draw = draw; BASIC.dataUrl = dataUrl; BASIC.compose = compose;
+  BASIC.ready = ready; BASIC.isReady = function () { return isReady; }; BASIC.draw = draw; BASIC.dataUrl = dataUrl; BASIC.compose = compose; BASIC.gearThumb = gearThumb;
   return BASIC;
 }));
 
@@ -12806,7 +12880,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     try {
       var t = document.createElement('canvas'); t.width = canvas.width; t.height = canvas.height; AA.draw(t, look, view, opts);
       var c = canvas.getContext('2d'); c.clearRect(0, 0, canvas.width, canvas.height); c.drawImage(t, 0, 0);
-      ['view', 'type', 'skin', 'face', 'feat', 'h', 'w', 'layers'].forEach(function (k) { canvas.dataset[k] = t.dataset[k]; });
+      ['view', 'type', 'skin', 'face', 'feat', 'h', 'w', 'layers', 'colors'].forEach(function (k) { canvas.dataset[k] = t.dataset[k]; });
       return true;
     } catch (e) { return false; }
   }
@@ -12814,6 +12888,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   function esc(t) { return String(t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function beep() { if (window.GameAudio && GameAudio.sfx && GameAudio.sfx.beep) GameAudio.sfx.beep(); }
   function pct(v) { return Math.round(v * 100) + '%'; }
+  var heroView = 'front';
   // 메인 캐릭터 카드: 카드 크기에 맞춰 캐릭터가 카드 높이의 약 82% 가 되게 (발은 아래 돌 난간 위)
   function heroPaint(box, cvs) {
     var bw = box.clientWidth, bh = box.clientHeight; if (!bw || !bh) return;
@@ -12821,7 +12896,24 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     cvs.width = Math.round(bw * k); cvs.height = Math.round(bh * k);
     var g = AA.geom(prof.look), foot = AA.SIZE[1] - 20, top = g ? g.top : 130, ch = (foot - top) / 0.82, cw = ch * asp;
     var need = 430 * prof.look.w; if (cw < need) { cw = need; ch = cw / asp; }
-    paint(cvs, prof.look, 'front', { crop: [320 - cw / 2, foot + ch * 0.03 - ch, cw, ch] });
+    paint(cvs, prof.look, heroView, { crop: [320 - cw / 2, foot + ch * 0.03 - ch, cw, ch] });
+  }
+  // 메인 화면에서도 캐릭터 돌려 보기: 좌우로 끌기(40px 마다 한 방향) · ◀ ▶ · 방향은 저장하지 않아요
+  function heroTurn(dir) {
+    var box = document.querySelector('#main-screen .mm-avatar'), c = box && box.querySelector('canvas'); if (!c || !AA.isReady()) return;
+    var prev = heroView; heroView = AA.turn(heroView, dir); heroPaint(box, c);
+    if (c.dataset.view !== heroView) heroView = prev;
+    var n = document.getElementById('mm-av-view'); if (n) n.textContent = VIEW_NAME[heroView];
+  }
+  function heroBind(box) {
+    var dr = null;
+    box.addEventListener('click', function (e) { var b = e.target.closest('[data-heroturn]'); if (b) { e.stopPropagation(); beep(); heroTurn(+b.dataset.heroturn); } });
+    box.addEventListener('pointerdown', function (e) { if (e.target.closest('button')) return; dr = { id: e.pointerId, x: e.clientX, acc: 0 }; try { box.setPointerCapture(e.pointerId); } catch (er) {} });
+    box.addEventListener('pointermove', function (e) {
+      if (!dr || e.pointerId !== dr.id) return; dr.acc += e.clientX - dr.x; dr.x = e.clientX;
+      while (dr.acc <= -DRAG) { dr.acc += DRAG; heroTurn(1); } while (dr.acc >= DRAG) { dr.acc -= DRAG; heroTurn(-1); }
+    });
+    var end = function (e) { if (dr && e.pointerId === dr.id) dr = null; }; box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
   }
   window.addEventListener('resize', function () { var b = document.querySelector('#main-screen .mm-avatar'), c = b && b.querySelector('canvas'); if (c && AA.isReady()) heroPaint(b, c); });
   // ---------- 화면 곳곳에 내 이름 · 캐릭터 ----------
@@ -12833,7 +12925,12 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     if (hero) {
       var box = hero.querySelector('.mm-avatar');
       if (!box) { box = document.createElement('div'); box.className = 'mm-avatar'; hero.insertBefore(box, hero.firstChild); hero.classList.add('has-avatar'); }
-      var cvs = box.querySelector('canvas'); if (!cvs) { box.innerHTML = '<canvas width="480" height="600" aria-label="내 캐릭터"></canvas>'; cvs = box.querySelector('canvas'); }
+      var cvs = box.querySelector('canvas');
+      if (!cvs) {
+        box.innerHTML = '<canvas width="480" height="600" aria-label="내 캐릭터"></canvas>' +
+          '<div class="mm-av-turn"><button type="button" data-heroturn="1" aria-label="캐릭터 왼쪽으로 돌리기">◀</button><span id="mm-av-view" aria-live="polite">정면</span><button type="button" data-heroturn="-1" aria-label="캐릭터 오른쪽으로 돌리기">▶</button></div>';
+        cvs = box.querySelector('canvas'); heroBind(box);
+      }
       whenReady(function () { heroPaint(box, cvs); });
     }
     whenReady(function () {
@@ -12871,15 +12968,22 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       return '<div class="av-sizes">' + row('h', '키', C.body.h, '작게', '크게') + row('w', '체격', C.body.w, '날씬', '듬직') +
         '<div class="av-presets"><button type="button" data-avpreset="0.85:0.85">작고 날씬</button><button type="button" data-avpreset="1:1">보통</button><button type="button" data-avpreset="1.15:1.2">크고 듬직</button></div></div>';
     }
-    // 옷: 자리마다 「안 입기」 + 가진 옷 (안 가진 옷은 잠김) · 아직 옷이 없는 자리는 「준비 중」
-    return '<p class="av-tip">새 옷 · 모자 · 장식은 앞으로 상점과 보상에서 얻을 수 있어요</p><div class="av-slots">' + C.slots.map(function (s) {
-      var list = AL.wearOf(s.id), cur = L.wear[s.id] || '';
-      return '<div class="av-slot" data-slot="' + s.id + '"><span class="av-sname">' + s.name + '</span><div class="av-chips">' +
-        (list.length ? '<button type="button" class="av-chip' + (cur ? '' : ' on') + '" data-avwear="' + s.id + ':">안 입기</button>' + list.map(function (it) {
-          var own = prof.owned.indexOf(it.id) >= 0;
-          return '<button type="button" class="av-chip' + (cur === it.id ? ' on' : '') + (own ? '' : ' lock') + '" data-avwear="' + s.id + ':' + it.id + '"' + (own ? '' : ' disabled') + '>' + (own ? '' : '🔒 ') + esc(it.name) + '</button>';
-        }).join('') : '<span class="av-soon">준비 중</span>') + '</div></div>';
-    }).join('') + '</div>';
+    // 옷: 자리마다 그림 카드 (「안 입기」 + 가진 옷 · 안 가진 옷은 잠김) · 입은 옷은 아래에 색 고르기 · 아직 옷이 없는 자리는 「준비 중」
+    var ready = C.slots.filter(function (s) { return AL.wearOf(s.id).length; }), soon = C.slots.filter(function (s) { return !AL.wearOf(s.id).length; });
+    return '<p class="av-tip">옷 그림을 눌러 입고 벗어요 · 입은 옷은 아래 색을 눌러 바꿀 수 있어요</p><div class="av-slots">' + ready.map(function (s) {
+      var list = AL.wearOf(s.id), cur = L.wear[s.id] || '', col = (L.colors && L.colors[s.id]) || 'orig';
+      return '<div class="av-slot" data-slot="' + s.id + '"><span class="av-sname">' + s.name + '</span><div class="av-wears">' +
+        '<button type="button" class="av-wcard av-none' + (cur ? '' : ' on') + '" data-avwear="' + s.id + ':" aria-pressed="' + !cur + '" aria-label="' + s.name + ' 안 입기"><span class="av-wpic">✕</span><b>안 입기</b></button>' +
+        list.map(function (it) {
+          var own = prof.owned.indexOf(it.id) >= 0, on = cur === it.id;
+          return '<button type="button" class="av-wcard' + (on ? ' on' : '') + (own ? '' : ' lock') + '" data-avwear="' + s.id + ':' + it.id + '" aria-pressed="' + on + '"' + (own ? '' : ' disabled') + ' aria-label="' + esc(it.name) + (own ? '' : ' (잠김)') + '">' +
+            '<span class="av-wpic"><canvas width="180" height="150" data-avthumb="' + it.sprite + ':' + (on ? col : 'orig') + '"></canvas>' + (own ? '' : '<i>🔒</i>') + '</span><b>' + esc(it.name) + '</b></button>';
+        }).join('') + '</div>' +
+        (cur ? '<div class="av-colors" role="radiogroup" aria-label="' + s.name + ' 색">' + C.colors.map(function (c) {
+          var bg = c.hex ? c.hex : 'conic-gradient(#b3322c, #d8b23a, #3e8a4a, #3566b0, #6d4a9a, #b3322c)';
+          return '<button type="button" role="radio" class="av-col' + (col === c.id ? ' on' : '') + '" data-avcolor="' + s.id + ':' + c.id + '" aria-checked="' + (col === c.id) + '" title="' + c.name + '" aria-label="' + s.name + ' ' + c.name + '" style="background:' + bg + '">' + (c.id === 'orig' ? '<small>원래</small>' : '') + '</button>';
+        }).join('') + '</div>' : '') + '</div>';
+    }).join('') + (soon.length ? '<div class="av-slot av-slot-soon"><span class="av-sname">준비 중</span><span class="av-soon">' + soon.map(function (s) { return s.name; }).join(' · ') + ' — 앞으로 상점 · 보상에서 얻을 수 있어요</span></div>' : '') + '</div>';
   }
   function render() {
     var L = st.look;
@@ -12905,6 +13009,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     if (!st.look) return;
     var pv = pop.querySelector('#av-cv'); if (pv) paint(pv, st.look, st.view);
     var ld = pop.querySelector('.av-loading'); if (ld) ld.remove();
+    pop.querySelectorAll('canvas[data-avthumb]').forEach(function (c) { var p = c.dataset.avthumb.split(':'); AA.gearThumb(c, p[0], p[1]); });
     pop.querySelectorAll('canvas[data-avpic]').forEach(function (c) { var p = c.dataset.avpic.split(':'); paint(c, with_(p[0], p[1]), 'front', { view: 'head' }); });
   }
   function setView(v) {
@@ -12954,6 +13059,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       var s = t.dataset.avwear.split(':'), r = s[1] ? AL.wearOn(st.look, s[1], prof.owned) : AL.wearOff(st.look, s[0], prof.owned);
       if (r.ok) setLook(r.look); else { st.msg = r.msg; st.bad = true; } redraw(); return;
     }
+    if (t.dataset.avcolor) { var cp = t.dataset.avcolor.split(':'), cr = AL.setColor(st.look, cp[0], cp[1], prof.owned); if (cr.ok) setLook(cr.look); else { st.msg = cr.msg; st.bad = true; } redraw(); return; }
     if (t.hasAttribute('data-avreset')) { setLook(AL.defaultLook()); redraw(); return; }
     if (t.hasAttribute('data-avundo')) { setLook(prof.look); redraw(); return; }
     if (t.hasAttribute('data-avsave')) { saveLook(); return; }
@@ -12993,7 +13099,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   apply();
   window.AvatarUI = {
     open: open, close: close, hide: hide, apply: apply, isOpen: function () { return !pop.classList.contains('hidden'); },
-    profile: function () { return prof; }, state: function () { return { tab: st.tab, look: st.look, dirty: dirty(), ask: st.ask, view: st.view }; }, turn: turnBy, setView: setView
+    heroView: function () { return heroView; }, heroTurn: heroTurn, profile: function () { return prof; }, state: function () { return { tab: st.tab, look: st.look, dirty: dirty(), ask: st.ask, view: st.view }; }, turn: turnBy, setView: setView
   };
 })();
 
