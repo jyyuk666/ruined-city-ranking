@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261224-194909';</script>
+<script>window.BUILD_ID='20261224-200512';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3704,11 +3704,10 @@ button.mm-todo-count:hover { filter: brightness(1.15); }
 .av-crange::-webkit-slider-thumb { -webkit-appearance: none; width: 38px; height: 38px; border-radius: 50%; background: #fff8e6; border: 4px solid #33c4b0; box-shadow: 0 3px 8px rgba(0,0,0,.5); }
 .av-crange::-moz-range-thumb { width: 34px; height: 34px; border-radius: 50%; background: #fff8e6; border: 4px solid #33c4b0; }
 
-/* ---------- 콤보 격투 3D 기술 영상 (combo-video.js) · 격투 장면 창 안, 에너지 바 아래 (예전 2D 공격 컷 자리) ---------- */
+/* ---------- 콤보 격투 3D 기술 영상 (combo-video.js) · 격투 장면 창을 꽉 채워요 (cover · 캐릭터 발까지 보이게 아래쪽 기준 72%) ---------- */
 #cv-ov { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: 1; pointer-events: none; display: none; }
 #cv-ov.on { display: block; }
-#cv-ov .cv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; transition: opacity .18s;
-  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 7%, #000 93%, transparent 100%); }
+#cv-ov .cv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% var(--cv-y, 72%); opacity: 0; transition: opacity .18s; background: #000; }
 #cv-ov.shown .cv-video { opacity: 1; }
 /* 공격하는 동안 아래 콤보 판이 잠깐 흐려져요 */
 body.attacking #controls { filter: blur(2.5px) saturate(.6); transition: filter .25s, opacity .25s; }
@@ -9644,7 +9643,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
 </script>
 <script>
 // 콤보 격투 3D 기술 영상 (assets/videos/{player,opponent,victory}/*.mp4)
-//  공격 성공 · 최종 승패 때 격투 장면 창(예전 2D 공격 컷 자리 · 에너지 바 아래)에 영상을 한 번 틀어요. 효과음 · 외침 · 자막은 영상 안에 있어요.
+//  공격 성공 · 최종 승패 때 격투 장면 창을 꽉 채워 영상을 한 번 틀어요. 효과음 · 외침 · 자막은 영상 안에 있어요.
 //  자리는 main.js 가 mount(창 요소) · layout({x,y,w,h}) 로 정해요 · 건너뛰기 없이 끝까지 재생
 //  ComboVideo.play(path, { onStart, onEnd, onFail }) → true 면 영상으로 진행 · false 면 바로 기존 2D 연출로
 //   - onEnd: 끝까지 봤을 때 (또는 오래 멈춤 · 다른 앱으로 나감) · 딱 한 번만 불러요
@@ -9670,7 +9669,8 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
   function build() {
     if (!ov) { ov = document.createElement('div'); ov.id = 'cv-ov'; ov.setAttribute('aria-hidden', 'true'); }
     var h = host || document.getElementById('stage') || document.body;
-    if (ov.parentNode !== h) { var d = h.querySelector && h.querySelector('#duel'); if (d && d.parentNode === h) h.insertBefore(ov, d.nextSibling); else h.appendChild(ov); }
+    // 기술 이름표(#duel-tag)가 영상 위에 보이게 #duel 앞에 넣어요
+    if (ov.parentNode !== h) { var d = h.querySelector && h.querySelector('#duel'); if (d && d.parentNode === h) h.insertBefore(ov, d); else h.appendChild(ov); }
     place();
   }
   function mount(el) { host = el; if (ov) build(); }
@@ -10521,14 +10521,19 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     // 3D 기술 영상이 있으면 영상으로 (효과음 · 외침 · 자막이 영상 안에 있어요) · 못 틀면 기존 2D 3컷으로
     var CV = window.ComboVideo, gen = state.gen;
     if (CV && CV.play(videoPath(ev), {
-      onStart: function () { state.videoOn = true; updatePaused(); },
-      onEnd: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) videoStrike(ev); },
+      onStart: function () { state.videoOn = true; updatePaused(); videoTag(ev.attacker, '▲ 나의 공격 · ', '◆ 상대의 공격 · ', DUEL_TECH[ev.tech].name); },
+      onEnd: function () { state.videoOn = false; updatePaused(); videoTag(); if (gen === state.gen) videoStrike(ev); },
       onFail: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) play2D(); }
     })) return;
     play2D();
   }
 
   // ---------- 3D 기술 영상 (combo-video.js · assets/videos) ----------
+  // 영상 위 기술 이름표 (창을 꽉 채우느라 영상 맨 위 자막이 잘려서 · 예전 2D 컷과 같은 이름표)
+  function videoTag(who, me, cpu, name) {
+    if (!who) { el.duelTag.className = ''; el.duelTag.textContent = ''; return; }
+    var m = who === 'me'; el.duelTag.className = 'show ' + (m ? 'me' : 'cpu') + (name ? '' : ' win'); el.duelTag.textContent = (m ? me : cpu) + (name || '');
+  }
   function videoPath(ev) { return (ev.attacker === 'me' ? 'player/' : 'opponent/') + DUEL_TECH[ev.tech].dir; }
   // 대전 시작: 이번 경기에 먼저 나올 영상부터 차례로 (첫째 · 둘째 성공 기술은 정해져 있고, 누가 공격할지는 몰라서 양쪽 다)
   function videoPreload(opening) {
@@ -10682,13 +10687,8 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     el.duelFx.style.top = b.y + 'px'; el.duelFx.style.width = view.w + 'px'; el.duelFx.style.height = b.h + 'px';
     if (window.ComboVideo) window.ComboVideo.layout(videoBox());
   }
-  // 3D 기술 영상 자리: 예전 2D 공격 컷과 같은 띠(에너지 바 · VS 바로 아래 ~ 장면 바닥), 16:9 가운데
-  function videoBox() {
-    var top = (view.barB || view.hudB || 0) + 4, bottom = view.h * 0.985;
-    var h = Math.max(40, bottom - top), w = h * 16 / 9;
-    if (w > view.w) { w = view.w; h = w * 9 / 16; }
-    return { x: (view.w - w) / 2, y: bottom - h, w: w, h: h };
-  }
+  // 3D 기술 영상 자리: 격투 장면 창 전체를 꽉 채워요 (16:9 영상을 창 비율에 맞춰 위아래를 조금 잘라요 · 에너지 바 · VS 는 위에 그대로)
+  function videoBox() { return { x: 0, y: 0, w: view.w, h: view.h }; }
   if (window.ComboVideo) window.ComboVideo.mount(el.stage);
   // 그림 바이트를 미리 받아 둬요. 컷마다 새 주소(blob)로 열어야 움직이는 그림이 첫 장면부터 다시 재생돼요.
   function duelKey(path, side) { return DUEL_SIDE[side || 'L'] + path; }
@@ -10945,9 +10945,9 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       // 최종 승패: 이긴 쪽 승리 영상 → 결과 화면 (못 틀면 팡파레 + 결과 화면 그대로)
       var gen = state.gen;
       var ok = window.ComboVideo.play(vp, {
-        onStart: function () { state.videoOn = true; updatePaused(); },
-        onEnd: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) showResult(); },
-        onFail: function () { state.videoOn = false; updatePaused(); if (gen !== state.gen) return; if (winnerId === 'me') A.sfx.victory(); later(showResult, 250); }
+        onStart: function () { state.videoOn = true; updatePaused(); videoTag(sr.winner, '▲ 나의 승리!', '◆ 상대의 승리!'); },
+        onEnd: function () { state.videoOn = false; updatePaused(); videoTag(); if (gen === state.gen) showResult(); },
+        onFail: function () { state.videoOn = false; updatePaused(); videoTag(); if (gen !== state.gen) return; if (winnerId === 'me') A.sfx.victory(); later(showResult, 250); }
       });
       if (!ok) { if (winnerId === 'me') A.sfx.victory(); showResult(); }
     }, afterCut ? 250 : RESULT_DELAY);
