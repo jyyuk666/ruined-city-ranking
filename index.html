@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261226-011003';</script>
+<script>window.BUILD_ID='20261226-011919';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -16108,17 +16108,36 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     bg.className = 'bs-bg tone-' + tone + (open ? '' : ' locked');
     $('#bs-name').innerHTML = '<b>' + esc(r.floorName) + ' · ' + esc(rname(b, r)) + '</b>' + (st.deco ? '<em>꾸미기 중</em>' : '');
     zoneArrows(sv, b, r, t);
-    // 1초마다 다시 그려도 같은 시설 · 가구는 그대로 두고(그림을 새로 안 읽어요) 바뀐 것만 바꿔요 → 휴대폰에서 그림이 깜박이지 않고, 반짝 연출도 다시 시작되지 않아요
-    var L = $('#bs-layer'), keyOf = function (c) { var d = c.dataset || {}; return d.tun ? 't:' + d.tun : d.water ? 'w:' + d.water : d.plot ? 'p:' + d.plot : d.uid ? 'f:' + d.uid : null; }, old = {};
+    // 1초마다 다시 그려도 시설 · 가구 칸은 화면에서 떼지 않고 그 자리에서 바뀐 글자 · 표시만 고쳐요
+    //  (휴대폰 사파리는 그림을 떼었다 붙이면 다시 그리면서 깜박여요 · 반짝 연출도 다시 시작되지 않게)
+    var L = $('#bs-layer'), keyOf = function (c) { var d = c.dataset || {}; return d.tun ? 't:' + d.tun : d.water ? 'w:' + d.water : d.plot ? 'p:' + d.plot : d.uid ? 'f:' + d.uid : null; }, old = {}, keep = [];
     Array.prototype.forEach.call(L.children, function (c) { var k = keyOf(c); if (k) old[k] = c; });
-    L.innerHTML = ''; L.classList.toggle('deco', st.deco);
+    var keyed = Object.keys(old).length > 0 && L.children.length === Object.keys(old).length;
+    if (!keyed) L.innerHTML = '';
+    L.classList.toggle('deco', st.deco);
+    var patch = function (o, e) {   // o(화면에 있는 칸)를 e(새로 그린 칸)와 같게 · 같은 그림(img)은 그대로 둬요
+      Array.prototype.slice.call(o.attributes).forEach(function (a) { if (!e.hasAttribute(a.name)) o.removeAttribute(a.name); });
+      Array.prototype.forEach.call(e.attributes, function (a) { if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value); });
+      var oc = Array.prototype.slice.call(o.childNodes), ec = Array.prototype.slice.call(e.childNodes);
+      ec.forEach(function (n, i) {
+        var m = oc[i];
+        if (m && m.nodeType === 1 && n.nodeType === 1 && m.tagName === n.tagName && m.tagName === 'IMG' && m.getAttribute('src') === n.getAttribute('src')) { Array.prototype.forEach.call(n.attributes, function (a) { if (m.getAttribute(a.name) !== a.value) m.setAttribute(a.name, a.value); }); return; }
+        if (m && m.nodeType === 1 && n.nodeType === 1 && m.tagName === n.tagName && m.tagName !== 'IMG' && !m.querySelector('img') && !n.querySelector('img')) { if (m.outerHTML !== n.outerHTML) m.parentNode.replaceChild(n, m); return; }
+        if (m && m.nodeType === 1 && n.nodeType === 1 && m.tagName === n.tagName && m.tagName !== 'IMG') { patch(m, n); return; }
+        if (m && m.nodeType === 3 && n.nodeType === 3) { if (m.nodeValue !== n.nodeValue) m.nodeValue = n.nodeValue; return; }
+        if (m) o.replaceChild(n, m); else o.appendChild(n);
+      });
+      for (var i = ec.length; i < oc.length; i++) if (oc[i].parentNode === o) o.removeChild(oc[i]);
+    };
     var add = function (e) {
-      var k = keyOf(e), o = k && old[k];
-      if (o) {
-        if (o.outerHTML === e.outerHTML) { L.appendChild(o); return; }
-        Array.prototype.forEach.call(e.querySelectorAll('img'), function (im) { var src = im.getAttribute('src'); var oi = Array.prototype.filter.call(o.querySelectorAll('img'), function (x) { return x.getAttribute('src') === src && !x._used; })[0]; if (oi) { oi._used = 1; oi.className = im.className; if (im.getAttribute('alt') != null) oi.setAttribute('alt', im.getAttribute('alt')); im.parentNode.replaceChild(oi, im); } });
-      }
-      L.appendChild(e);
+      var k = keyOf(e), o = keyed && k && old[k];
+      if (o) { if (o.outerHTML !== e.outerHTML) patch(o, e); keep.push(o); delete old[k]; return; }
+      keep.push(e);
+    };
+    var flush = function () {   // 없어진 칸은 빼고, 새 칸은 넣고, 순서가 다를 때만 옮겨요
+      Object.keys(old).forEach(function (k) { if (old[k].parentNode === L) L.removeChild(old[k]); });
+      keep.forEach(function (n, i) { if (L.children[i] !== n) L.insertBefore(n, L.children[i] || null); });
+      while (L.children.length > keep.length) L.removeChild(L.lastChild);
     };
     if (r.kind === 'site') { L.innerHTML = siteHtml(sv, b); }
     else if (!open) { L.innerHTML = lockHtml(sv, b, r); }
@@ -16129,6 +16148,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       if (r.kind === 'garden') b.plots.filter(BL.inRoom(b, 'garden', r.id)).forEach(function (p) { add(plotEl(p, t)); });   // 이 층 자리의 시설만
       if (r.kind === 'mine') b.tunnels.filter(BL.inRoom(b, 'mine', r.id)).forEach(function (tn) { add(tunEl(tn, t)); });
       if (r.kind === 'water') b.waters.filter(BL.inRoom(b, 'water', r.id)).forEach(function (w) { add(waterEl(w, t)); });
+      flush();
     }
     bar(sv, b, r, t, open);
   }
