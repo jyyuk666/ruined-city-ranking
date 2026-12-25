@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261225-222138';</script>
+<script>window.BUILD_ID='20261225-225317';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3722,6 +3722,36 @@ body.attacking #controls { filter: blur(2.5px) saturate(.6); transition: filter 
 html.cv-shown #controls { position: relative; z-index: 2; background: transparent; border-top-color: transparent; opacity: .5; filter: blur(1.2px) saturate(.7); }
 html.cv-shown #numpad, html.cv-shown #combo, html.cv-shown #dpad { background: rgba(14, 12, 10, .28); border-color: rgba(255, 255, 255, .12); box-shadow: none; }
 html.cv-shown .key { background: rgba(30, 30, 30, .42); }
+
+/* ---------- 증축 = 같은 층 옆 구역 (배치도) ---------- */
+.bs-hot.side { border-left: 3px dashed rgba(255,215,94,.75); border-radius: 0 8px 8px 0; }
+.bs-hot.side.on { border-left-style: solid; }
+.bs-hot.build { background: repeating-linear-gradient(-45deg, rgba(255,196,0,.26) 0 18px, rgba(0,0,0,.34) 18px 36px); }
+.bs-zlab { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 14px; border-radius: 12px; background: rgba(0,0,0,.76); border: 2px solid rgba(255,215,94,.55); color: #fff3da; white-space: nowrap; pointer-events: none; box-shadow: 0 2px 8px rgba(0,0,0,.6); }
+.bs-zlab b { font-size: 22px; font-weight: 900; line-height: 1.1; }
+.bs-zlab em { font-style: normal; font-size: 14px; font-weight: 900; color: #cdb48a; }
+.bs-zlab em.has { color: #fff; background: #ff6b4a; padding: 0 8px; border-radius: 999px; }
+.bs-zlab em.cons { color: #ffe08a; }
+.bs-hot.on .bs-zlab { border-color: #ffd75e; background: rgba(58,42,6,.92); }
+#bs-screen.room .bs-zlab { opacity: 0; }
+/* 구역이 여럿인 층: 자물쇠는 작게(「🔒 0 / 4」만) 각 구역 오른쪽 아래 */
+.bs-hot.zoned .bs-locks { top: auto; bottom: 4px; right: 6px; transform: none; padding: 2px 8px; gap: 4px; }
+.bs-hot.zoned .bs-lk-row { display: none; }
+.bs-hot.zoned .bs-locks b { font-size: 14px; }
+@media (max-height: 520px) { .bs-zlab b { font-size: 16px; } .bs-zlab em { font-size: 11px; } .bs-zlab { padding: 3px 9px; top: 4px; } }
+
+/* ---------- 구역 화면: 같은 층 옆 구역으로 가는 화살표 (할 일이 있으면 빨간 점이 깜빡여요) ---------- */
+.bs-zone { position: absolute; z-index: 3; top: 50%; transform: translateY(-50%); width: 62px; height: 150px; border-radius: 16px; border: 3px solid #5fe0c9; background: rgba(6,20,18,.86); color: #9ff3e3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 6px 18px rgba(0,0,0,.6); cursor: pointer; font-family: inherit; padding: 0; }
+.bs-zone.next { right: 10px; }
+.bs-zone.prev { left: 10px; top: auto; bottom: 12px; transform: none; height: 118px; }
+.bs-zone b { font-size: 30px; line-height: 1; }
+.bs-zone small { font-size: 15px; font-weight: 900; writing-mode: vertical-rl; letter-spacing: 2px; max-height: 92px; overflow: hidden; white-space: nowrap; }
+.bs-zone.prev small { max-height: 64px; }
+.bs-zone:hover { filter: brightness(1.15); }
+.bs-zone.lock { border-color: #ffc35a; color: #ffe08a; background: rgba(30,20,4,.86); }
+.bs-zdot { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; border-radius: 50%; background: #ff3b2f; border: 2px solid #fff; box-shadow: 0 0 10px #ff3b2f; animation: bsZdot 1s ease-in-out infinite; }
+@keyframes bsZdot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.8); } }
+#bs-screen.deco .bs-zone { display: none; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -15297,7 +15327,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       { id: 'b2-mine', floor: 'B2', floorName: '지하 2층', name: '채광장', kind: 'mine' }
     ],
     start: 'b1-shelter',
-    // 증축: 지상 3층 공사장에서 시설 종류를 골라요 → 공사 시간이 지나면 고른 시설 바로 위에 같은 시설 층이 생겨요
+    // 증축: 지상 3층 공사장에서 시설 종류를 골라요 → 공사 시간이 지나면 고른 시설과 같은 층 옆에 같은 시설 구역이 하나 더 생겨요 (위로 쌓지 않아요)
     //  · 할 수 있는 증축 수 = 랭킹 등급(브론즈 1 · 실버 2 · 골드 3 · 다이아 4 · 전설 5) · 한 번에 한 곳만 공사
     //  · n 번째 증축 비용 = 스팸 3n + 수리 부품 2n · 공사 시간 = 20분 × n (경제 밸런스: 층 하나 = 시설 10칸이라 값어치가 커요)
     extend: {
@@ -15385,10 +15415,10 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   var XK = {}; CONFIG.extend.kinds.forEach(function (k) { XK[k.kind] = k; });
   var LIST_OF = { garden: 'plots', mine: 'tunnels', water: 'waters' }, SLOTS_OF = { garden: 'plotSlots', mine: 'mineSlots', water: 'waterSlots' };
   var KIND_OF_LIST = { plots: 'garden', tunnels: 'mine', waters: 'water' };
-  // 증축 층 정의 (저장마다 달라요 · norm 이 ROOM 에 넣어요)
+  // 증축 구역 정의 (저장마다 달라요 · norm 이 ROOM 에 넣어요) · 같은 층 옆 구역: 층 이름은 원래 시설 층 그대로 · 이름 = 「채광장 2」 · side = 옆으로 몇 번째(원래 구역 0)
   function extDef(e, order) {
     var k = XK[e.kind], base = ROOM[k.base];
-    return { id: e.id, floor: '+' + order, floorName: '증축 ' + order + '층', name: k.name + ' ' + (e.n + 1), kind: e.kind, art: base.art || base.id, base: k.base, off: e.n, ext: true, end: e.end };
+    return { id: e.id, floor: base.floor, floorName: base.floorName, name: k.name + ' ' + (e.n + 1), kind: e.kind, art: base.art || base.id, base: k.base, off: e.n, side: e.n, ext: true, end: e.end, order: order };
   }
   var FURN = {}; CONFIG.furniture.forEach(function (f) { FURN[f.id] = f; });
   var TIER = {}; CONFIG.tiers.forEach(function (t, i) { TIER[t.id] = i; });
@@ -15432,16 +15462,16 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function baseOf(save) { return norm(save && save.base); }
   function extOf(b, id) { return (b.ext || []).filter(function (e) { return e.id === id; })[0]; }
   function roomOpen(b, id, now) { var r = ROOM[id]; if (!r) return false; if (!r.ext) return true; var e = extOf(b, id); return !!e && e.end <= (now || Date.now()); }
-  // 층 순서 (위 → 아래): 공사장 · (텃밭 증축들 · 텃밭) · (정수 증축들 · 정수) · (셸터 증축들 · 셸터) · (채광 증축들 · 채광장) · 증축은 새것이 더 위에
-  function roomsOf(b) {
-    var out = [];
-    CONFIG.rooms.forEach(function (r) {
+  // 층마다 구역 (왼쪽 → 오른쪽): 원래 시설 구역 · 증축 구역 1 · 2 … (같은 층 옆으로) · floorsOf = [[구역, …], …] 위층부터
+  function floorsOf(b) {
+    return CONFIG.rooms.map(function (r) {
       var k = CONFIG.extend.kinds.filter(function (x) { return x.base === r.id; })[0];
-      if (k) (b.ext || []).filter(function (e) { return e.kind === k.kind; }).slice().reverse().forEach(function (e) { out.push(ROOM[e.id]); });
-      out.push(r);
+      return [r].concat(k ? (b.ext || []).filter(function (e) { return e.kind === k.kind; }).sort(function (a, c) { return a.n - c.n; }).map(function (e) { return ROOM[e.id]; }) : []);
     });
-    return out;
   }
+  function roomsOf(b) { var out = []; floorsOf(b).forEach(function (f) { out = out.concat(f); }); return out; }
+  // 이 구역과 같은 층의 구역들 (옆 구역으로 가는 화살표용)
+  function zonesOf(b, roomId) { var r = ROOM[roomId]; if (!r) return []; var key = r.base || r.id; return floorsOf(b).filter(function (f) { return f[0].id === key; })[0] || [r]; }
   // 시설 자리: 한 층 10칸 · 증축 층마다 10칸 더 (자리 번호 = 층 순번 × 10 + 칸)
   function perFloor(kind) { return CONFIG[SLOTS_OF[kind]].length; }
   function capOf(b, kind) { return perFloor(kind) * (1 + (b.ext || []).filter(function (e) { return e.kind === kind; }).length); }
@@ -15917,7 +15947,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
   function todo(save, now) { var o = floorTodo(save, now), n = 0; Object.keys(o).forEach(function (k) { n += o[k]; }); return n; }
 
-  var api = { produce: produce, left: left, fullOf: fullOf, doneAt: doneAt, drop: function (L, it) { drop(L, it); }, cropsOf: cropsOf, canGrow: canGrow, tierFor: tierFor, roomsOf: roomsOf, capOf: capOf, perFloor: perFloor, floorOff: floorOff, roomOfSlot: roomOfSlot, inRoom: inRoom, extLimit: extLimit, extBusy: extBusy, extNextCost: extNextCost, extNextTime: extNextTime, gradeLevel: gradeLevel, build: build, finishBuild: finishBuild, floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costKeys: costKeys, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
+  var api = { produce: produce, left: left, fullOf: fullOf, doneAt: doneAt, drop: function (L, it) { drop(L, it); }, cropsOf: cropsOf, canGrow: canGrow, tierFor: tierFor, roomsOf: roomsOf, floorsOf: floorsOf, zonesOf: zonesOf, capOf: capOf, perFloor: perFloor, floorOff: floorOff, roomOfSlot: roomOfSlot, inRoom: inRoom, extLimit: extLimit, extBusy: extBusy, extNextCost: extNextCost, extNextTime: extNextTime, gradeLevel: gradeLevel, build: build, finishBuild: finishBuild, floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costKeys: costKeys, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
     craft: craft, canPlace: canPlace, place: place, move: move, transform: transform, fscale: fscale, frot: frot, support: support, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
     plotCost: plotCost, addPlot: addPlot, plotStage: plotStage, plotLeft: plotLeft, plant: plant, harvest: harvest, upgradePlot: upgradePlot,
     openTunnel: openTunnel, tunnelCost: tunnelCost, waterCost: waterCost, upcoming: upcoming, merge: merge, fillCost: fillCost, moveSlot: moveSlot, mergeable: mergeable, mergePick: mergePick, mergeBusy: mergeBusy, MERGE_KIND: { plot: 'tiers', tunnel: 'tunnels', water: 'waterTiers' }, harvestAll: harvestAll, plantAll: plantAll, mineAll: mineAll, waterAll: waterAll, sell: sell, sellValue: sellValue, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
@@ -15965,7 +15995,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       '<div class="bs-top"><button type="button" class="bs-back" id="bs-back">← 메인</button><div class="bs-title"><b>내 거점</b><small>구월철도역</small></div><div class="bs-res" id="bs-res"></div><button type="button" class="bs-noti" id="bs-noti"></button></div>' +
       '<div class="bs-ask hidden" id="bs-ask"><div class="bs-ask-box"><b id="bs-ask-t"></b><p id="bs-ask-p"></p><div><button type="button" class="bs-btn" id="bs-ask-no">취소</button><button type="button" class="bs-btn main" id="bs-ask-yes">⬆ 합치기</button></div></div></div>' +
       '<div class="bs-left" id="bs-left"><div class="bs-over" id="bs-over" role="img" aria-label="거점 전체 단면"><div class="bs-ovin" id="bs-ovin"></div></div></div>' +
-      '<div class="bs-right"><div class="bs-view" id="bs-view"><img class="bs-bgblur" id="bs-bgblur" alt=""><button type="button" class="bs-tomap" id="bs-tomap" aria-label="배치도로"><b>◀</b><small>배치도</small></button><div class="bs-space" id="bs-space"><img class="bs-bg" id="bs-bg" alt=""><div class="bs-layer" id="bs-layer"></div></div><div class="bs-name" id="bs-name"></div></div><div class="bs-bar" id="bs-bar"></div></div>' +
+      '<div class="bs-right"><div class="bs-view" id="bs-view"><img class="bs-bgblur" id="bs-bgblur" alt=""><button type="button" class="bs-tomap" id="bs-tomap" aria-label="배치도로"><b>◀</b><small>배치도</small></button><div id="bs-zones"></div><div class="bs-space" id="bs-space"><img class="bs-bg" id="bs-bg" alt=""><div class="bs-layer" id="bs-layer"></div></div><div class="bs-name" id="bs-name"></div></div><div class="bs-bar" id="bs-bar"></div></div>' +
       '<div class="bs-msg" id="bs-msg" role="status"></div>' +
       '<div class="bs-pop hidden" id="bs-pop"></div>';
     stage.appendChild(root);
@@ -15998,27 +16028,32 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     $('#bs-res').innerHTML = FD.map(function (k) { var im = window.SHOP_ART && SHOP_ART['food-' + k]; return '<span class="fd" data-bfood="' + k + '" title="' + esc(BL.NAMES[k]) + ' (거점 비용)">' + (im ? '<img alt="' + esc(BL.NAMES[k]) + '" src="' + im + '">' : esc(BL.NAMES[k])) + '<b>' + ((sv.food || {})[k] || 0) + '</b></span>'; }).join('') +
       '<span title="수리 부품 (보급작전 상자)">⚙<b>' + BL.partsTotal(sv) + '</b></span>' +
       '<span class="pts" id="bs-pts" title="식량 교환 포인트 (채집하면 자동 적립 · 상점에서 식량 구매)"><i>P</i><b>' + (sv.points || 0) + '</b></span>';
-    // 단면: 층마다 단면 그림의 그 층 띠를 잘라 위에서부터 쌓아요 · 증축 층 = 고른 시설 띠를 그 시설 바로 위에 한 번 더 (공사 중이면 🚧)
+    // 단면: 층마다 단면 그림의 그 층 띠를 잘라 위에서부터 쌓아요 · 증축 구역 = 같은 층 띠를 옆으로 나눠요 (공사 중이면 🚧)
     //  CUT = 단면 그림에서 층 띠 (세로 %) · HOT = 누르는 칸 (그림 %)
     var CUT = { 'f3-site': [0, 21.9], 'f1-garden': [21.9, 41.5], 'b1-water': [41.5, 62.1], 'b1-shelter': [62.1, 80.1], 'b2-mine': [80.1, 100] };
     var HOT = { 'f3-site': [3, 4, 88.4, 20.6], 'f1-garden': [3, 23.2, 88.4, 40], 'b1-water': [3, 43, 88.4, 60.8], 'b1-shelter': [3, 63.4, 88.4, 78.8], 'b2-mine': [3, 81.5, 88.4, 97.5] };
     var tlist = BL.todoList(sv, t), ov = $('#bs-over'), oin = $('#bs-ovin'), H0 = ov.clientHeight || 600, y = 0, rooms = BL.roomsOf(b), img = ART['bg-overview'] || '';
     oin.innerHTML = '';
     var raidLive = {}; try { var RS = window.RaidUI && RaidUI.server.state(); Object.keys(RS ? RS.sessions : {}).forEach(function (k) { var x = RS.sessions[k]; if (x.def === RaidUI.ME && !x.done && x.exp > Date.now()) { var rr = x.attempt ? x.attempt.room : x.room; raidLive[rr || '?'] = x.attempt ? x.attempt.slot : -1; } }); } catch (er) { raidLive = {}; }
-    rooms.forEach(function (rm) {
-      var key = rm.base || rm.id, c = CUT[key], h = HOT[key], bh = (c[1] - c[0]) / 100 * H0, open = BL.roomOpen(b, rm.id, t);
-      var band = document.createElement('div'); band.className = 'bs-band' + (rm.ext ? ' ext' : '') + (rm.ext && !open ? ' build' : ''); band.dataset.band = rm.id;
+    // 증축은 같은 층 옆으로: 층 띠 하나를 구역 수만큼 가로로 나눠요 (원래 구역 · 증축 2 · 3 …)
+    BL.floorsOf(b).forEach(function (zones) {
+      var r0 = zones[0], key = r0.id, c = CUT[key], h = HOT[key], bh = (c[1] - c[0]) / 100 * H0, nz = zones.length, zw = (h[2] - h[0]) / nz;
+      var band = document.createElement('div'); band.className = 'bs-band' + (nz > 1 ? ' zones' : ''); band.dataset.band = key;
       band.style.top = y + 'px'; band.style.height = bh + 'px'; band.style.backgroundImage = 'url("' + img + '")'; band.style.backgroundSize = '100% ' + H0 + 'px'; band.style.backgroundPosition = '0 ' + (-c[0] / 100 * H0) + 'px';
-      if (rm.ext && !open) band.innerHTML = '<span class="bs-cons">🚧 증축 공사 중 · ' + mmss(Math.max(0, rm.end - t)) + '</span>';
       oin.appendChild(band);
-      var tl = tlist[rm.id] || [], tn = tl.reduce(function (a2, x) { return a2 + x[1]; }, 0), e = document.createElement('button'); e.type = 'button';
-      e.className = 'bs-hot' + (rm.id === st.room ? ' on' : '') + (open ? '' : ' lock') + (rm.ext ? ' ext' : '') + (rm.kind === 'site' ? ' site' : '');
-      e.dataset.room = rm.id; e.style.left = h[0] + '%'; e.style.width = (h[2] - h[0]) + '%'; e.style.top = (y + (h[1] - c[0]) / 100 * H0) + 'px'; e.style.height = ((h[3] - h[1]) / 100 * H0) + 'px';
-      e.setAttribute('aria-label', rm.floorName + ' ' + rname(b, rm) + (open ? '' : ' (공사 중)'));
-      e.innerHTML = '<span class="bs-lab"><span class="bs-nm">' + (open ? '' : '<u>🚧</u>') + '<small>' + esc(rm.floorName) + '</small><b>' + esc(rname(b, rm)) + '</b></span>' +
-        '<span class="bs-td' + (tn ? ' has' : '') + '"><em>할 일 <b>' + tn + '</b></em>' + (tl.length ? tl.map(function (x) { return '<span>' + esc(x[0]) + ' ' + x[1] + '</span>'; }).join('') : '<span>없음</span>') + '</span></span>';
-      if (rm.kind !== 'site' && open) { var lk = lockChip(sv, rm.id, raidLive); if (lk) e.appendChild(lk); }   // 자물쇠 현황 (거점 잠입)
-      oin.appendChild(e); y += bh;
+      zones.forEach(function (rm, zi) {
+        var open = BL.roomOpen(b, rm.id, t), side = zi > 0;
+        var tl = tlist[rm.id] || [], tn = tl.reduce(function (a2, x) { return a2 + x[1]; }, 0), e = document.createElement('button'); e.type = 'button';
+        e.className = 'bs-hot' + (rm.id === st.room ? ' on' : '') + (open ? '' : ' lock') + (rm.ext ? ' ext' : '') + (side ? ' side' : '') + (nz > 1 ? ' zoned' : '') + (rm.ext && !open ? ' build' : '') + (rm.kind === 'site' ? ' site' : '');
+        e.dataset.room = rm.id; e.dataset.zi = zi; e.dataset.nz = nz; e.dataset.h0 = h[0]; e.dataset.h2 = h[2]; e.style.left = (h[0] + zw * zi) + '%'; e.style.width = zw + '%'; e.style.top = (y + (h[1] - c[0]) / 100 * H0) + 'px'; e.style.height = ((h[3] - h[1]) / 100 * H0) + 'px';
+        e.setAttribute('aria-label', rm.floorName + ' ' + rname(b, rm) + (open ? '' : ' (공사 중)'));
+        if (!side) e.innerHTML = '<span class="bs-lab"><span class="bs-nm">' + (open ? '' : '<u>🚧</u>') + '<small>' + esc(rm.floorName) + '</small><b>' + esc(rname(b, rm)) + '</b></span>' +
+          '<span class="bs-td' + (tn ? ' has' : '') + '"><em>할 일 <b>' + tn + '</b></em>' + (tl.length ? tl.map(function (x) { return '<span>' + esc(x[0]) + ' ' + x[1] + '</span>'; }).join('') : '<span>없음</span>') + '</span></span>';
+        else e.innerHTML = '<span class="bs-zlab"><b>' + esc(rname(b, rm)) + '</b>' + (open ? '<em class="' + (tn ? 'has' : '') + '">할 일 ' + tn + '</em>' : '<em class="cons">🚧 공사 중 · ' + mmss(Math.max(0, rm.end - t)) + '</em>') + '</span>';
+        if (rm.kind !== 'site' && open) { var lk = lockChip(sv, rm.id, raidLive); if (lk) e.appendChild(lk); }   // 자물쇠 현황 (거점 잠입)
+        oin.appendChild(e);
+      });
+      y += bh;
     });
     oin.style.height = y + 'px'; ov.classList.toggle('tall', y > H0 + 2);
     root.style.setProperty('--bs-map-w', Math.max(600, root.clientWidth - 24) + 'px');
@@ -16026,14 +16061,22 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     root.classList.toggle('map', st.mode === 'map'); root.classList.toggle('room', st.mode !== 'map');
     layout();
     // 층 이름표: 모두 배치도 왼쪽 끝에 한 줄로 맞춰요 (건물 밖 하늘 · 땅 위로 나가도 돼요) · 폭도 똑같이
-    var hots = ov.querySelectorAll('.bs-hot'), wmax = 0;
+    var hots = ov.querySelectorAll('.bs-hot:not(.side)'), wmax = 0;
     Array.prototype.forEach.call(hots, function (e) { var lb = e.querySelector('.bs-lab'); lb.style.minWidth = ''; wmax = Math.max(wmax, lb.offsetWidth); });
     Array.prototype.forEach.call(hots, function (e) { var lb = e.querySelector('.bs-lab'); lb.style.left = (10 - e.offsetLeft) + 'px'; lb.style.minWidth = wmax + 'px'; });
+    // 구역이 여럿인 층: 왼쪽 이름표 오른쪽부터 남은 폭을 구역 수만큼 나눠요 (첫 구역은 이름표 밑까지 포함)
+    var OW = ov.clientWidth || 1, Lp = (10 + wmax + 8) / OW * 100;
+    Array.prototype.forEach.call(ov.querySelectorAll('.bs-hot.zoned'), function (e) {
+      var zi = +e.dataset.zi, nz = +e.dataset.nz, h0 = +e.dataset.h0, h2 = +e.dataset.h2, L0 = Math.min(Math.max(Lp, h0), h2 - 10 * nz), w = (h2 - L0) / nz;
+      if (zi === 0) { e.style.left = h0 + '%'; e.style.width = (L0 + w - h0) + '%'; } else { e.style.left = (L0 + w * zi) + '%'; e.style.width = w + '%'; }
+      if (zi === 0) { var lb = e.querySelector('.bs-lab'); if (lb) lb.style.left = (10 - e.offsetLeft) + 'px'; }
+    });
     // 공간 화면
     var open = BL.roomOpen(b, r.id, now()), tone = b.rooms[r.id].tone;
     var bg = $('#bs-bg'), want = ART['bg-' + (r.art || r.id)] || ''; if (bg.getAttribute('src') !== want) { bg.src = want; $('#bs-bgblur').src = want; }
     bg.className = 'bs-bg tone-' + tone + (open ? '' : ' locked');
     $('#bs-name').innerHTML = '<b>' + esc(r.floorName) + ' · ' + esc(rname(b, r)) + '</b>' + (st.deco ? '<em>꾸미기 중</em>' : '');
+    zoneArrows(sv, b, r, t);
     var L = $('#bs-layer'); L.innerHTML = ''; L.classList.toggle('deco', st.deco);
     if (r.kind === 'site') { L.innerHTML = siteHtml(sv, b); }
     else if (!open) { L.innerHTML = lockHtml(sv, b, r); }
@@ -16046,6 +16089,18 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       if (r.kind === 'water') b.waters.filter(BL.inRoom(b, 'water', r.id)).forEach(function (w) { L.appendChild(waterEl(w, t)); });
     }
     bar(sv, b, r, t, open);
+  }
+  // 같은 층 옆 구역 화살표: 왼쪽 구역 ◀ (배치도 버튼 아래) · 오른쪽 구역 ▶ · 그 구역에 할 일이 있으면 빨간 점 깜빡
+  function zoneArrows(sv, b, r, t) {
+    var box = $('#bs-zones'); if (!box) return;
+    var zs = BL.zonesOf(b, r.id), i = zs.map(function (z) { return z.id; }).indexOf(r.id), ft = BL.floorTodo(sv, t), h = '';
+    var one = function (z, dir) {
+      var open = BL.roomOpen(b, z.id, t), n = open ? ft[z.id] || 0 : 0;
+      return '<button type="button" class="bs-zone ' + dir + (open ? '' : ' lock') + '" data-zone="' + z.id + '" aria-label="' + esc((dir === 'next' ? '오른쪽' : '왼쪽') + ' 구역 ' + rname(b, z) + (open ? '' : ' (공사 중)') + (n ? ' · 할 일 ' + n : '')) + '">' +
+        (dir === 'prev' ? '<b>◀</b>' : '') + '<small>' + (open ? '' : '🚧') + esc(rname(b, z)) + '</small>' + (dir === 'next' ? '<b>▶</b>' : '') + (n ? '<i class="bs-zdot" data-zdot="' + n + '"></i>' : '') + '</button>';
+    };
+    if (zs.length > 1 && i >= 0) { if (i > 0) h += one(zs[i - 1], 'prev'); if (i < zs.length - 1) h += one(zs[i + 1], 'next'); }
+    if (box.innerHTML !== h) box.innerHTML = h;
   }
   function roomInfo(sv, b, rm, t) {   // 배치도 옆 한 줄 상태
     if (rm.kind === 'site') return '증축 ' + b.ext.length + ' / ' + BL.extLimit(sv);
@@ -16145,7 +16200,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   // 공사 중인 증축 층
   function lockHtml(sv, b, r) {
     var t = now();
-    return '<div class="bs-lock"><b>🚧 ' + esc(r.name) + ' 증축 공사 중</b><p>' + mmss(Math.max(0, r.end - t)) + ' 뒤에 <b>' + esc(BL.ROOM[r.base].name) + '</b> 바로 위에 새 층이 생겨요</p></div>';
+    return '<div class="bs-lock"><b>🚧 ' + esc(r.name) + ' 증축 공사 중</b><p>' + mmss(Math.max(0, r.end - t)) + ' 뒤에 <b>' + esc(BL.ROOM[r.base].name) + '</b> 옆에 새 구역이 생겨요 (같은 층)</p></div>';
   }
   // 지상 3층 증축 공사장: 어떤 시설로 증축할지 골라요
   function siteHtml(sv, b) {
@@ -16156,8 +16211,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     else if (used >= lim) h += '<p>지금 등급으로 할 수 있는 증축을 다 했어요 · 랭킹 등급이 오르면 더 할 수 있어요 (브론즈 1 · 실버 2 · 골드 3 · 다이아 4 · 전설 5)</p>';
     else {
       var lk = Object.keys(BL.lack(sv, c)).length > 0;
-      h += '<p>증축할 시설을 골라요 · 공사 ' + mins + '분 뒤 고른 시설 바로 위에 같은 시설 층이 생겨요</p><div class="bs-cost">' + costPills(sv, c) + '</div><div class="bs-kinds">' +
-        C.extend.kinds.map(function (k) { return '<button type="button" class="bs-kind" data-build="' + k.kind + '"' + (lk ? ' disabled' : '') + '><img alt="" src="' + (ART['bg-' + (BL.ROOM[k.base].art || k.base)] || '') + '"><b>' + esc(k.name) + '</b><small>' + esc(BL.ROOM[k.base].floorName) + ' 위에</small></button>'; }).join('') + '</div>' +
+      h += '<p>증축할 시설을 골라요 · 공사 ' + mins + '분 뒤 고른 시설과 같은 층 옆에 같은 시설 구역이 생겨요</p><div class="bs-cost">' + costPills(sv, c) + '</div><div class="bs-kinds">' +
+        C.extend.kinds.map(function (k) { return '<button type="button" class="bs-kind" data-build="' + k.kind + '"' + (lk ? ' disabled' : '') + '><img alt="" src="' + (ART['bg-' + (BL.ROOM[k.base].art || k.base)] || '') + '"><b>' + esc(k.name) + '</b><small>' + esc(BL.ROOM[k.base].floorName) + ' 옆에</small></button>'; }).join('') + '</div>' +
         (lk ? '<small class="bad">' + esc(BL.lackMsg(sv, c)) + ' · 식량은 상점(채집 포인트로 구매) · 경기에서, 부품은 잔해 수색 보급 상자에서</small>' : '');
     }
     return h + '</div>';
@@ -16170,7 +16225,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   // ---------- 아래 작업 줄 ----------
   function bar(sv, b, r, t, open) {
     var B = $('#bs-bar'), h = '';
-    if (r.kind === 'site') { h = '<div class="bs-hint">증축할 시설을 고르면 공사가 시작돼요 · 공사가 끝나면 배치도에서 고른 시설 바로 위에 새 층이 보여요</div>'; if (B._h !== h) { B.innerHTML = h; B._h = h; } return; }
+    if (r.kind === 'site') { h = '<div class="bs-hint">증축할 시설을 고르면 공사가 시작돼요 · 공사가 끝나면 배치도에서 고른 시설 옆에 새 구역이 보여요 · 그 구역에서 화살표로 옆 구역으로 가요</div>'; if (B._h !== h) { B.innerHTML = h; B._h = h; } return; }
     if (!open) { h = '<div class="bs-hint">증축 공사 중이에요 · 끝나면 이 층을 쓸 수 있어요</div>'; if (B._h !== h) { B.innerHTML = h; B._h = h; } return; }
     if (r.kind === 'water') { st.deco = false; h += waterBar(sv, b, t); }   // 정수 시설에는 꾸미기 없음 (설비만)
     else if (r.kind === 'room') {
@@ -16264,6 +16319,11 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (free >= C.merge || !isFree(x)) return '같은 ' + ti + '단계 4개 → ' + (ti + 1) + '단계';
     return ti + '단계 ' + free + '/' + C.merge + ' · 모자란 ' + (C.merge - free) + '개 ' + BL.costText(BL.fillCost(b, kind, x[key], C.merge - free));
   }
+  // 옆 구역으로 갈 때 화면이 그 방향에서 미끄러져 들어와요
+  function slideIn(dir) {
+    var sp = $('#bs-space'); if (!sp || !sp.animate) return;
+    try { sp.animate([{ transform: 'translateX(' + (dir * 18) + '%)', opacity: 0.3 }, { transform: 'none', opacity: 1 }], { duration: 260, easing: 'cubic-bezier(.2,.8,.3,1)' }); } catch (e) { /* 무시 */ }
+  }
   function gather(kind, pk, done) {   // 나머지 3개가 첫 번째 자리로 날아가며 작아져요
     var to = $(MSEL[kind] + pk.keep + '"]'); if (!to) { done(); return; }
     st.anim = true;   // 연출 동안 1초마다 다시 그리지 않게
@@ -16344,6 +16404,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (!tg && !st.deco && st.mode === 'room' && e.target.closest('#bs-space') && (st.selPlot || st.selTun || st.selW || st.mcand)) { st.selPlot = st.selTun = st.selW = null; st.mcand = null; render(); return; }   // 빈 곳 톡 = 선택 해제
     if (!tg || !root.contains(tg)) return;
     var d = tg.dataset, b, t = now();
+    if (d.zone) { st.mcand = null; $('#bs-msg').classList.remove('show'); st.mode = 'room'; var dir = tg.classList.contains('next') ? 1 : -1; st.room = d.zone; st.sel = st.selPlot = st.selTun = st.selW = null; if (!BL.roomOpen(base(), d.zone) || !/room|water/.test(BL.ROOM[d.zone].kind)) st.deco = false; render(); slideIn(dir); return; }
     if (d.room) { st.mcand = null; $('#bs-msg').classList.remove('show'); var fromMap = st.mode === 'map' && tg.classList.contains('bs-hot'); st.mode = 'room'; st.room = d.room; st.sel = st.selPlot = st.selTun = st.selW = null; if (!BL.roomOpen(base(), d.room) || !/room|water/.test(BL.ROOM[d.room].kind)) st.deco = false; render(); if (fromMap) zoomFrom(tg); return; }
     if (tg.id === 'bs-deco') { st.deco = !st.deco; st.sel = null; render(); return; }
     if (d.tone) { act(null, function (s) { return BL.setTone(s, st.room, d.tone); }); return; }
