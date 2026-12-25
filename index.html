@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261225-233827';</script>
+<script>window.BUILD_ID='20261226-004859';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -16101,16 +16101,27 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     bg.className = 'bs-bg tone-' + tone + (open ? '' : ' locked');
     $('#bs-name').innerHTML = '<b>' + esc(r.floorName) + ' · ' + esc(rname(b, r)) + '</b>' + (st.deco ? '<em>꾸미기 중</em>' : '');
     zoneArrows(sv, b, r, t);
-    var L = $('#bs-layer'); L.innerHTML = ''; L.classList.toggle('deco', st.deco);
+    // 1초마다 다시 그려도 같은 시설 · 가구는 그대로 두고(그림을 새로 안 읽어요) 바뀐 것만 바꿔요 → 휴대폰에서 그림이 깜박이지 않고, 반짝 연출도 다시 시작되지 않아요
+    var L = $('#bs-layer'), keyOf = function (c) { var d = c.dataset || {}; return d.tun ? 't:' + d.tun : d.water ? 'w:' + d.water : d.plot ? 'p:' + d.plot : d.uid ? 'f:' + d.uid : null; }, old = {};
+    Array.prototype.forEach.call(L.children, function (c) { var k = keyOf(c); if (k) old[k] = c; });
+    L.innerHTML = ''; L.classList.toggle('deco', st.deco);
+    var add = function (e) {
+      var k = keyOf(e), o = k && old[k];
+      if (o) {
+        if (o.outerHTML === e.outerHTML) { L.appendChild(o); return; }
+        Array.prototype.forEach.call(e.querySelectorAll('img'), function (im) { var src = im.getAttribute('src'); var oi = Array.prototype.filter.call(o.querySelectorAll('img'), function (x) { return x.getAttribute('src') === src && !x._used; })[0]; if (oi) { oi._used = 1; oi.className = im.className; if (im.getAttribute('alt') != null) oi.setAttribute('alt', im.getAttribute('alt')); im.parentNode.replaceChild(oi, im); } });
+      }
+      L.appendChild(e);
+    };
     if (r.kind === 'site') { L.innerHTML = siteHtml(sv, b); }
     else if (!open) { L.innerHTML = lockHtml(sv, b, r); }
     else {
       var all = b.rooms[r.id].items, byU = {}; all.forEach(function (o) { byU[o.uid] = o; });
       var zY = function (o, g) { var u = o.on && byU[o.on]; return u && (g || 0) < 20 ? zY(u, (g || 0) + 1) + 0.01 : o.y; };   // 위에 얹힌 가구는 아래 가구 바로 앞에 그려요
-      all.slice().sort(function (a, c) { var la = BL.FURN[a.id].layer, lc = BL.FURN[c.id].layer; var o = { floor: 0, wall: 1, item: 2 }; return o[la] - o[lc] || zY(a) - zY(c) || (a.on === c.uid ? 1 : c.on === a.uid ? -1 : 0); }).forEach(function (it) { L.appendChild(furnEl(it)); });
-      if (r.kind === 'garden') b.plots.filter(BL.inRoom(b, 'garden', r.id)).forEach(function (p) { L.appendChild(plotEl(p, t)); });   // 이 층 자리의 시설만
-      if (r.kind === 'mine') b.tunnels.filter(BL.inRoom(b, 'mine', r.id)).forEach(function (tn) { L.appendChild(tunEl(tn, t)); });
-      if (r.kind === 'water') b.waters.filter(BL.inRoom(b, 'water', r.id)).forEach(function (w) { L.appendChild(waterEl(w, t)); });
+      all.slice().sort(function (a, c) { var la = BL.FURN[a.id].layer, lc = BL.FURN[c.id].layer; var o = { floor: 0, wall: 1, item: 2 }; return o[la] - o[lc] || zY(a) - zY(c) || (a.on === c.uid ? 1 : c.on === a.uid ? -1 : 0); }).forEach(function (it) { add(furnEl(it)); });
+      if (r.kind === 'garden') b.plots.filter(BL.inRoom(b, 'garden', r.id)).forEach(function (p) { add(plotEl(p, t)); });   // 이 층 자리의 시설만
+      if (r.kind === 'mine') b.tunnels.filter(BL.inRoom(b, 'mine', r.id)).forEach(function (tn) { add(tunEl(tn, t)); });
+      if (r.kind === 'water') b.waters.filter(BL.inRoom(b, 'water', r.id)).forEach(function (w) { add(waterEl(w, t)); });
     }
     bar(sv, b, r, t, open);
   }
@@ -16193,7 +16204,12 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   var FAC_AR = 512 / 576;
   function tunTier(tn) { return C.tunnelOrder.indexOf(tn.type) + 1; }
   function watTier(w) { return C.waterTiers.map(function (x) { return x.id; }).indexOf(w.tier) + 1; }
-  function candCls(kind, x) { var m = st.mcand; return m && m.kind === kind ? (m.keep === x.id ? ' m-keep' : m.ok.indexOf(x.id) >= 0 ? ' m-ok' : m.busy.indexOf(x.id) >= 0 ? ' m-busy' : '') : ''; }
+  // 합칠 후보 반짝임: 확인 창이 떠 있을 때만 · 창 없이 안내만 띄운 경우(작업 중 · 회수 대기)는 2.5초 뒤 저절로 꺼져요 (계속 깜박이지 않게)
+  function candCls(kind, x) {
+    if (st.mcand && !st.mcand.at) st.mcand.at = Date.now();
+    var askOn = !!(root && root.querySelector('#bs-ask') && !root.querySelector('#bs-ask').classList.contains('hidden'));
+    if (st.mcand && !askOn && Date.now() - st.mcand.at > 2500) st.mcand = null;
+    var m = st.mcand; return m && m.kind === kind ? (m.keep === x.id ? ' m-keep' : m.ok.indexOf(x.id) >= 0 ? ' m-ok' : m.busy.indexOf(x.id) >= 0 ? ' m-busy' : '') : ''; }
   function tunEl(tn, t) {
     var sl = C.mineSlots[tn.slot % C.mineSlots.length], w = C.mineW, h = w * FAC_AR, stg = BL.tunnelStage(tn, t), e = document.createElement('div');
     e.className = 'bs-tun t' + tunTier(tn) + (st.selTun === tn.id ? ' sel' : '') + (st.pop === tn.id ? ' bs-pop' : '') + ' s-' + stg + candCls('tunnel', tn); e.dataset.tun = tn.id;
@@ -16310,7 +16326,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var same = L.filter(function (o) { return o[key] === tier; }), free = same.filter(function (o) { return kind === 'tunnel' ? !o.at : o.step === 'idle'; });
     var bz = BL.mergeBusy(b, kind, tier, t);
     st.mcand = { kind: kind, keep: id, ok: free.filter(function (o) { return o.id !== id; }).map(function (o) { return o.id; }), busy: same.filter(function (o) { return free.indexOf(o) < 0; }).map(function (o) { return o.id; }) };
-    if (free.indexOf(x) < 0) { render(); say(g === 'ready' || g === 'done' || g === 'rain' ? (kind === 'tunnel' ? '먼저 철광석을 회수해요' : g === 'rain' ? '빗물이 다 찼어요 · 정수를 마치고 정화수를 받은 뒤 합쳐요' : '먼저 정화수를 받아요') + ' · 쉬는 시설만 합칠 수 있어요' : '작업 중이에요 · 끝나고 회수한 뒤 합칠 수 있어요', 'bad'); return; }
+    if (free.indexOf(x) < 0) { st.mcand.at = Date.now(); render(); setTimeout(function () { if (st.mcand && st.mcand.keep === id && $('#bs-ask').classList.contains('hidden')) { st.mcand = null; render(); } }, 2600); say(g === 'ready' || g === 'done' || g === 'rain' ? (kind === 'tunnel' ? '먼저 철광석을 회수해요' : g === 'rain' ? '빗물이 다 찼어요 · 정수를 마치고 정화수를 받은 뒤 합쳐요' : '먼저 정화수를 받아요') + ' · 쉬는 시설만 합칠 수 있어요' : '작업 중이에요 · 끝나고 회수한 뒤 합칠 수 있어요', 'bad'); return; }
     if (free.length < C.merge) { askFill(kind, tier, x, free, bz); return; }
     askMerge(kind, tier, id);
   }
