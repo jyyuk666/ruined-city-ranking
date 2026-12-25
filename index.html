@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261226-004859';</script>
+<script>window.BUILD_ID='20261226-005947';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3784,6 +3784,9 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
 .bs-td.zones span.bs-zt { font-weight: 900; }
 .bs-td span.bs-zt.has { color: #fff; }
 .bs-td span.bs-zt.has::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #ff3b2f; vertical-align: 1px; animation: bsZdot 1s ease-in-out infinite; }
+/* 자물쇠 줄은 이름판 아래 왼쪽 끝 · 배치도 버튼은 그 아래 (◀ 화살표와 안 겹치게) */
+.bs-tomap { top: 124px; height: 108px; gap: 6px; } .bs-tomap b { font-size: 32px; } .bs-tomap small { font-size: 18px; letter-spacing: 1px; }
+.rd-lockbtn { height: 46px; gap: 6px; padding: 0 10px 0 6px; } .rd-lkrow i { width: 30px; height: 34px; } .rd-lkrow i img { width: 32px; height: 32px; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -17337,10 +17340,10 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
     // 자물쇠 칸 6개를 그림으로 (잠김 = 그 색 자물쇠 · 열림 = 열린 자물쇠 · 빈 칸 = 점선) · 같은 층 옆 구역은 자물쇠를 함께 써요
     var RA = window.RAID_ART || {}, zn = 1; try { zn = BaseLogic.zonesOf(BaseLogic.baseOf(bag.load()), room).length; } catch (er) { zn = 1; }
     var ico = fl.slots.map(function (x) { var im = x.lock ? RA[(x.open ? 'lock-open-' : 'lock-closed-') + x.lock] : ''; return '<i class="' + (x.lock ? (x.open ? 'op' : 'cl') : 'em') + (x.busy ? ' busy' : '') + '">' + (im ? '<img alt="" src="' + im + '">' : '') + '</i>'; }).join('');
-    var bh = '<span class="rd-lkrow">' + ico + '</span><b>' + fl.locked + '<small>/' + C.maxLocked + '</small></b>' + (zn > 1 ? '<span class="rd-lkzone">구역 ' + zn + '곳 함께</span>' : '') + (hot ? '<em>여는 중!</em>' : '');
+    var bh = '<span class="rd-lkrow">' + ico + '</span><b>' + fl.locked + '<small>/' + C.maxLocked + '</small></b>' + (hot ? '<em>여는 중!</em>' : '');
     if (btn._h !== bh) { btn.innerHTML = bh; btn._h = bh; }
-    // 자리: 이름판 바로 오른쪽 (같은 줄 · 맨 위)
-    try { var nm = document.getElementById('bs-name'), z = btn.offsetWidth ? btn.getBoundingClientRect().width / btn.offsetWidth : 1; if (nm && z > 0) { var nr = nm.getBoundingClientRect(); btn.style.left = Math.round(nr.right / z + 10) + 'px'; btn.style.top = Math.round(nr.top / z + (nr.height / z - btn.offsetHeight) / 2) + 'px'; } } catch (er) { /* 무시 */ }
+    // 자리: 이름판 바로 아래 왼쪽 끝 (오른쪽 위 버튼들을 안 가리게)
+    try { var nm = document.getElementById('bs-name'), z = btn.offsetWidth ? btn.getBoundingClientRect().width / btn.offsetWidth : 1; if (nm && z > 0) { var nr = nm.getBoundingClientRect(); btn.style.left = Math.round(nr.left / z) + 'px'; btn.style.top = Math.round(nr.bottom / z + 6) + 'px'; } } catch (er) { /* 무시 */ }
     btn.setAttribute('aria-label', '자물쇠 ' + fl.locked + ' / ' + C.maxLocked + ' 잠김' + (zn > 1 ? ' · 같은 층 구역 ' + zn + '곳 함께 보호' : '') + (hot ? ' · 여는 중' : '')); btn.classList.toggle('alarm', hot);
     P.classList.toggle('hidden', !def.open); if (!def.open) return;
     var inv = sn.mine.locks, sel = def.pickSlot != null ? fl.slots[def.pickSlot] : null;
