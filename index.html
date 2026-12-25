@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261225-225317';</script>
+<script>window.BUILD_ID='20261225-231807';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3752,6 +3752,29 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
 .bs-zdot { position: absolute; top: -8px; right: -8px; width: 20px; height: 20px; border-radius: 50%; background: #ff3b2f; border: 2px solid #fff; box-shadow: 0 0 10px #ff3b2f; animation: bsZdot 1s ease-in-out infinite; }
 @keyframes bsZdot { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .25; transform: scale(.8); } }
 #bs-screen.deco .bs-zone { display: none; }
+
+/* ---------- 구역 화면 왼쪽 위: 이름판(금속 간판) · 자물쇠 칸 그림 · 배치도 버튼은 위로 · 옆 구역 화살표는 양쪽 같은 높이 ---------- */
+.bs-name b { position: relative; padding: 7px 22px; border-radius: 6px; font-family: 'Black Han Sans', sans-serif; font-weight: 400; font-size: 21px; letter-spacing: .5px; color: #fff1d6; text-shadow: 0 2px 0 #000;
+  background: linear-gradient(#6b5a42, #3d3122 48%, #2a2117 52%, #463827); border: 2px solid #1a120a; box-shadow: inset 0 1px 0 rgba(255,235,190,.35), inset 0 -2px 0 rgba(0,0,0,.4), 0 4px 10px rgba(0,0,0,.6); }
+.bs-name b::before, .bs-name b::after { content: ''; position: absolute; top: 50%; width: 7px; height: 7px; margin-top: -3.5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #f3dfb0, #8a6a3a 60%, #3a2a14); box-shadow: 0 1px 1px #000; }
+.bs-name b::before { left: 7px; } .bs-name b::after { right: 7px; }
+.rd-lockbtn { display: flex; align-items: center; gap: 8px; height: 50px; padding: 0 12px 0 8px; border-radius: 12px; border: 2px solid #8a6a3a; background: linear-gradient(#2c2117, #17100a); box-shadow: 0 4px 12px rgba(0,0,0,.6); }
+.rd-lkrow { display: flex; gap: 3px; }
+.rd-lkrow i { position: relative; width: 32px; height: 36px; border-radius: 7px; display: grid; place-items: center; background: rgba(0,0,0,.35); border: 1px solid rgba(255,215,94,.25); }
+.rd-lkrow i.em { border: 1px dashed rgba(255,255,255,.28); background: transparent; }
+.rd-lkrow i img { width: 34px; height: 34px; object-fit: contain; filter: drop-shadow(0 2px 2px #000); }
+.rd-lkrow i.op img { opacity: .45; filter: grayscale(.4); }
+.rd-lkrow i.busy { border-color: #ff6b4a; box-shadow: 0 0 8px #ff6b4a; }
+.rd-lockbtn > b { font-family: 'Black Han Sans', sans-serif; font-weight: 400; font-size: 24px; color: #ffd75e; line-height: 1; } .rd-lockbtn > b small { font-size: 15px; color: #c9bba2; }
+.rd-lkzone { font-size: 12px; font-weight: 900; color: #9ff3e3; white-space: nowrap; }
+.bs-tomap { top: 118px; transform: none; height: 104px; }
+.bs-tomap small { letter-spacing: 1px; }
+.bs-zone.prev { left: 10px; top: 50%; bottom: auto; transform: translateY(-50%); height: 150px; }
+.bs-zone.prev small { max-height: 92px; }
+.rd-lockbtn { top: 152px; }
+@media (max-height: 520px) { .rd-lockbtn { top: 152px; height: 44px; padding: 0 8px 0 6px; } }
+.bs-tomap { top: 140px; height: 92px; }
+.bs-tomap { gap: 3px; } .bs-tomap b { font-size: 26px; } .bs-tomap small { font-size: 15px; letter-spacing: 0; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -16034,7 +16057,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var HOT = { 'f3-site': [3, 4, 88.4, 20.6], 'f1-garden': [3, 23.2, 88.4, 40], 'b1-water': [3, 43, 88.4, 60.8], 'b1-shelter': [3, 63.4, 88.4, 78.8], 'b2-mine': [3, 81.5, 88.4, 97.5] };
     var tlist = BL.todoList(sv, t), ov = $('#bs-over'), oin = $('#bs-ovin'), H0 = ov.clientHeight || 600, y = 0, rooms = BL.roomsOf(b), img = ART['bg-overview'] || '';
     oin.innerHTML = '';
-    var raidLive = {}; try { var RS = window.RaidUI && RaidUI.server.state(); Object.keys(RS ? RS.sessions : {}).forEach(function (k) { var x = RS.sessions[k]; if (x.def === RaidUI.ME && !x.done && x.exp > Date.now()) { var rr = x.attempt ? x.attempt.room : x.room; raidLive[rr || '?'] = x.attempt ? x.attempt.slot : -1; } }); } catch (er) { raidLive = {}; }
+    var raidLive = {}; try { var RS = window.RaidUI && RaidUI.server.state(); Object.keys(RS ? RS.sessions : {}).forEach(function (k) { var x = RS.sessions[k]; if (x.def === RaidUI.ME && !x.done && x.exp > Date.now()) { var rr = x.attempt ? x.attempt.room : x.room; if (rr && window.RaidLogic) rr = RaidLogic.lockRoom(sv, rr); raidLive[rr || '?'] = x.attempt ? x.attempt.slot : -1; } }); } catch (er) { raidLive = {}; }
     // 증축은 같은 층 옆으로: 층 띠 하나를 구역 수만큼 가로로 나눠요 (원래 구역 · 증축 2 · 3 …)
     BL.floorsOf(b).forEach(function (zones) {
       var r0 = zones[0], key = r0.id, c = CUT[key], h = HOT[key], bh = (c[1] - c[0]) / 100 * H0, nz = zones.length, zw = (h[2] - h[0]) / nz;
@@ -16050,7 +16073,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
         if (!side) e.innerHTML = '<span class="bs-lab"><span class="bs-nm">' + (open ? '' : '<u>🚧</u>') + '<small>' + esc(rm.floorName) + '</small><b>' + esc(rname(b, rm)) + '</b></span>' +
           '<span class="bs-td' + (tn ? ' has' : '') + '"><em>할 일 <b>' + tn + '</b></em>' + (tl.length ? tl.map(function (x) { return '<span>' + esc(x[0]) + ' ' + x[1] + '</span>'; }).join('') : '<span>없음</span>') + '</span></span>';
         else e.innerHTML = '<span class="bs-zlab"><b>' + esc(rname(b, rm)) + '</b>' + (open ? '<em class="' + (tn ? 'has' : '') + '">할 일 ' + tn + '</em>' : '<em class="cons">🚧 공사 중 · ' + mmss(Math.max(0, rm.end - t)) + '</em>') + '</span>';
-        if (rm.kind !== 'site' && open) { var lk = lockChip(sv, rm.id, raidLive); if (lk) e.appendChild(lk); }   // 자물쇠 현황 (거점 잠입)
+        if (rm.kind !== 'site' && open && !side) { var lk = lockChip(sv, rm.id, raidLive); if (lk) e.appendChild(lk); }   // 자물쇠 현황 (거점 잠입) · 같은 층 옆 구역은 자물쇠를 함께 써서 층에 한 번만
         oin.appendChild(e);
       });
       y += bh;
@@ -16755,17 +16778,38 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   function need(lockId, keyId) { return Math.ceil(LOCK[lockId].need / KEY[keyId].str); }
 
   // ---------- 가방 속 열쇠 · 자물쇠 (save.raid) ----------
+  // 증축 구역(같은 층 옆 구역)은 원래 시설 구역과 자물쇠를 함께 써요: 자물쇠 칸 = 층(원래 구역 id) 하나
+  var KIND_BASE = { garden: 'f1-garden', water: 'b1-water', room: 'b1-shelter', mine: 'b2-mine' };
+  function lockRoom(save, room) {
+    var ex = save && save.base && Array.isArray(save.base.ext) ? save.base.ext : [];
+    for (var i = 0; i < ex.length; i++) if (ex[i] && ex[i].id === room) return KIND_BASE[ex[i].kind] || room;
+    return room;
+  }
   function inv(save) {
     var r = save.raid = save.raid && typeof save.raid === 'object' ? save.raid : {};
     r.keys = r.keys || {}; r.locks = r.locks || {}; r.slots = r.slots || {};
     CONFIG.keys.forEach(function (k) { r.keys[k.id] = int(r.keys[k.id]); }); CONFIG.locks.forEach(function (l) { r.locks[l.id] = int(r.locks[l.id]); });
+    // 예전 판: 증축 구역에 따로 달았던 자물쇠 → 원래 구역 빈 칸으로 옮겨요 · 자리가 없으면 가방(자물쇠 보유)으로 돌려줘요
+    Object.keys(r.slots).forEach(function (k) {
+      var to = lockRoom(save, k); if (to === k) return;
+      var src = Array.isArray(r.slots[k]) ? r.slots[k] : [], dst = Array.isArray(r.slots[to]) ? r.slots[to] : (r.slots[to] = []);
+      src.forEach(function (x) {
+        if (!x || !LOCK[x.lock]) return;
+        var j = -1; for (var q = 0; q < CONFIG.slotsPerFloor; q++) if (!(dst[q] && LOCK[dst[q].lock])) { j = q; break; }
+        var closed = dst.filter(function (y) { return y && LOCK[y.lock] && !y.open; }).length;
+        if (j >= 0 && (x.open || closed < CONFIG.maxLocked)) dst[j] = { lock: x.lock, open: !!x.open, ver: int(x.ver) + 1 }; else r.locks[x.lock] = int(r.locks[x.lock]) + 1;
+      });
+      delete r.slots[k];
+    });
     return r;
   }
   function slotsOf(save, room) {
+    room = lockRoom(save, room);
     var r = inv(save), L = Array.isArray(r.slots[room]) ? r.slots[room] : [];
     var o = []; for (var i = 0; i < CONFIG.slotsPerFloor; i++) { var x = L[i] || {}; o.push({ lock: LOCK[x.lock] ? x.lock : null, open: !!(x.lock && x.open), ver: int(x.ver) }); }
     r.slots[room] = o; return o;
   }
+  function sameLock(save, a, b) { return a != null && b != null && lockRoom(save, a) === lockRoom(save, b); }
   function closedCount(L) { return L.filter(function (x) { return x.lock && !x.open; }).length; }
   // 상점: 열쇠 · 자물쇠 사기 (가방 저장에서 · 음식 결제) sel = { 'key-red': 2, 'lock-blue': 1 }
   function itemOf(id) { var m = /^(key|lock)-(\w+)$/.exec(id || ''); if (!m) return null; var c = m[1] === 'key' ? KEY[m[2]] : LOCK[m[2]]; return c ? { kind: m[1], c: c } : null; }
@@ -16843,8 +16887,8 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       var t = now(), b = BL.baseOf(sv), live = Object.keys(st.sessions).map(function (k) { return st.sessions[k]; }).filter(function (x) { return x.def === def && !x.done && x.exp > t; });
       var fl = floors(sv).map(function (r) {
         var L = slotsOf(sv, r.id);
-        return { room: r.id, name: r.name, floorName: r.floorName, kind: r.kind, slots: L.map(function (x, i) { var a = live.filter(function (s) { return s.attempt && s.attempt.room === r.id && s.attempt.slot === i; })[0]; return { i: i, lock: x.lock, open: x.open, ver: x.ver, busy: !!a }; }),
-          locked: closedCount(L), intruders: live.filter(function (s) { return s.room === r.id || (s.attempt && s.attempt.room === r.id); }).length, loot: lootOf(sv, b, r.id, t) };
+        return { room: r.id, name: r.name, floorName: r.floorName, kind: r.kind, slots: L.map(function (x, i) { var a = live.filter(function (s) { return s.attempt && sameLock(sv, s.attempt.room, r.id) && s.attempt.slot === i; })[0]; return { i: i, lock: x.lock, open: x.open, ver: x.ver, busy: !!a }; }),
+          locked: closedCount(L), lockRoom: lockRoom(sv, r.id), intruders: live.filter(function (s) { return s.room === r.id || (s.attempt && sameLock(sv, s.attempt.room, r.id)); }).length, loot: lootOf(sv, b, r.id, t) };
       });
       var me = viewer ? io.get(viewer) : null;
       return { ok: true, def: def, name: io.name(def), grade: grade(sv), ratio: ratioOf(sv), robbedToday: dayCount(st, 'def', def, t) >= CONFIG.defenderDaily, floors: fl,
@@ -16929,7 +16973,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
         var wasClosed = s0.lock && !s0.open; if (!wasClosed && closedCount(L) >= CONFIG.maxLocked) return fail('max', '한 층에 잠긴 칸은 ' + CONFIG.maxLocked + '개까지예요');
         r.locks[lockId] -= 1; s0.lock = lockId; s0.open = false; s0.ver++; tx.touch(def);
         var canceled = [];   // 이 칸을 여는 중이던 시도는 취소 (지금 넣던 열쇠는 소모 전이라 그대로 · 앞에서 쓴 열쇠는 이미 쓴 것)
-        Object.keys(st.sessions).forEach(function (k) { var x = st.sessions[k]; if (x.def === def && x.attempt && x.attempt.room === room && x.attempt.slot === slot) { canceled.push({ sid: x.sid, aid: x.attempt.aid, key: x.attempt.key, n: x.attempt.cur ? 1 : 0, used: x.attempt.used, prog: x.attempt.prog }); st.done = st.done || {}; st.done[x.attempt.aid] = { ok: true, result: 'cancel', msg: '방어자가 자물쇠를 새로 달아서 시도가 취소됐어요 · 넣던 열쇠는 돌려받았어요', lock: lockId, room: room, slot: slot, used: x.attempt.used }; x.attempt = null; } });
+        Object.keys(st.sessions).forEach(function (k) { var x = st.sessions[k]; if (x.def === def && x.attempt && sameLock(sv, x.attempt.room, room) && x.attempt.slot === slot) { canceled.push({ sid: x.sid, aid: x.attempt.aid, key: x.attempt.key, n: x.attempt.cur ? 1 : 0, used: x.attempt.used, prog: x.attempt.prog }); st.done = st.done || {}; st.done[x.attempt.aid] = { ok: true, result: 'cancel', msg: '방어자가 자물쇠를 새로 달아서 시도가 취소됐어요 · 넣던 열쇠는 돌려받았어요', lock: lockId, room: room, slot: slot, used: x.attempt.used }; x.attempt = null; } });
         if (st.done) { var dk = Object.keys(st.done); if (dk.length > 200) dk.slice(0, dk.length - 200).forEach(function (k) { delete st.done[k]; }); }
         tx.events.push({ type: 'install', def: def, room: room, slot: slot, lock: lockId, ver: s0.ver, canceled: canceled.map(function (c) { return c.sid; }) });
         return { ok: true, slot: clone(s0), canceled: canceled, replaced: wasClosed };
@@ -16970,7 +17014,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     return { CONFIG: CONFIG, on: on, listTargets: listTargets, enter: enter, leave: leave, snapshot: snapshot, startOpen: startOpen, nextKey: nextKey, stopOpen: stopOpen, resolve: resolve, install: install, confirm: confirm,
       state: function () { return S(); }, day: function () { return kstDay(now()); } };
   }
-  var api = { CONFIG: CONFIG, KEY: KEY, LOCK: LOCK, kstDay: kstDay, need: need, inv: inv, slotsOf: slotsOf, closedCount: closedCount, itemOf: itemOf, buyCost: buyCost, buy: buy, createServer: createServer };
+  var api = { CONFIG: CONFIG, KEY: KEY, LOCK: LOCK, kstDay: kstDay, need: need, inv: inv, slotsOf: slotsOf, lockRoom: lockRoom, closedCount: closedCount, itemOf: itemOf, buyCost: buyCost, buy: buy, createServer: createServer };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.RaidLogic = api;
 })(this);
 
@@ -17272,8 +17316,13 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
     } else al.classList.add('hidden');
     var btn = e.querySelector('#rd-lockbtn'), P = e.querySelector('#rd-dpanel');
     btn.classList.toggle('hidden', !fl); if (!fl) { P.classList.add('hidden'); return; }
-    var hot = ss.some(function (x) { return x.attempt && x.attempt.room === room; });
-    btn.innerHTML = '🔒 자물쇠 <b>' + fl.locked + ' / ' + C.maxLocked + '</b>' + (hot ? ' <em>여는 중!</em>' : ''); btn.classList.toggle('alarm', hot);
+    var mySv = bag.load(), hot = ss.some(function (x) { return x.attempt && RL.lockRoom(mySv, x.attempt.room) === RL.lockRoom(mySv, room); });   // 같은 층 옆 구역에서 여는 중이어도
+    // 자물쇠 칸 6개를 그림으로 (잠김 = 그 색 자물쇠 · 열림 = 열린 자물쇠 · 빈 칸 = 점선) · 같은 층 옆 구역은 자물쇠를 함께 써요
+    var RA = window.RAID_ART || {}, zn = 1; try { zn = BaseLogic.zonesOf(BaseLogic.baseOf(bag.load()), room).length; } catch (er) { zn = 1; }
+    var ico = fl.slots.map(function (x) { var im = x.lock ? RA[(x.open ? 'lock-open-' : 'lock-closed-') + x.lock] : ''; return '<i class="' + (x.lock ? (x.open ? 'op' : 'cl') : 'em') + (x.busy ? ' busy' : '') + '">' + (im ? '<img alt="" src="' + im + '">' : '') + '</i>'; }).join('');
+    var bh = '<span class="rd-lkrow">' + ico + '</span><b>' + fl.locked + '<small>/' + C.maxLocked + '</small></b>' + (zn > 1 ? '<span class="rd-lkzone">구역 ' + zn + '곳 함께</span>' : '') + (hot ? '<em>여는 중!</em>' : '');
+    if (btn._h !== bh) { btn.innerHTML = bh; btn._h = bh; }
+    btn.setAttribute('aria-label', '자물쇠 ' + fl.locked + ' / ' + C.maxLocked + ' 잠김' + (zn > 1 ? ' · 같은 층 구역 ' + zn + '곳 함께 보호' : '') + (hot ? ' · 여는 중' : '')); btn.classList.toggle('alarm', hot);
     P.classList.toggle('hidden', !def.open); if (!def.open) return;
     var inv = sn.mine.locks, sel = def.pickSlot != null ? fl.slots[def.pickSlot] : null;
     var h = '<div class="rd-dhead"><b>' + esc(fl.floorName + ' · ' + fl.name) + ' 자물쇠</b><small>칸 6개 중 잠긴 칸 ' + C.maxLocked + '개까지 · 잠입 중에도 바로 달 수 있어요</small><button type="button" class="rd-x" id="rd-dclose">✕</button></div>' +
