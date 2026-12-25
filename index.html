@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261225-123052';</script>
+<script>window.BUILD_ID='20261225-125453';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3710,6 +3710,7 @@ button.mm-todo-count:hover { filter: brightness(1.15); }
 #cv-ov:not(.shown) { background: transparent; }
 #cv-ov .cv-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; opacity: 0; transition: opacity .18s; }
 #cv-ov.shown .cv-video { opacity: 1; }
+#cv-ov .cv-video.cv-next { opacity: 0 !important; }   /* 다음 영상은 실제로 나오기 전까지 숨기고, 앞 영상 마지막 장면을 보여 줘요 */
 /* 공격하는 동안 아래 콤보 자판이 잠깐 흐려져요 (2D 연출 때) */
 body.attacking #controls { filter: blur(2.5px) saturate(.6); transition: filter .25s, opacity .25s; }
 #controls { transition: filter .25s, opacity .25s, background-color .25s; }
@@ -9661,6 +9662,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
 //  자리는 main.js 가 mount(창 요소) · layout({x,y,w,h}) 로 정해요 · 건너뛰기 없이 끝까지 재생
 //  ComboVideo.play(path, { onStart, onEnd, onFail }) → true 면 영상으로 진행 · false 면 바로 기존 2D 연출로
 //   - onEnd: 끝까지 봤을 때 (또는 오래 멈춤 · 다른 앱으로 나감) · 딱 한 번만 불러요
+//   - keep: true 면 끝난 뒤 마지막 장면을 그대로 띄워 둬요 (KO → 승리 영상 → 결과 화면이 게임 장면으로 잠깐 돌아가지 않게) · 다음 play() 나 stop() 때 내려가요
 //   - onFail: 영상이 시작도 못 했을 때(파일 없음 · 재생 오류 · 너무 오래 기다림) · 딱 한 번만
 //  소리: 먼저 소리 켠 채로 재생 → 거부되면(아이폰에서 상대 공격처럼 손가락이 안 닿은 순간) 소리 없이 다시 재생하고,
 //        영상에서 뽑아 둔 소리 파일(assets/videos/audio)을 Web Audio 로 맞춰 틀어요 · 소리 끄기를 따라요
@@ -9773,17 +9775,20 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     build();
     h = h || {};
     var v = el(p, 'auto'), me = { p: p, v: v, h: h, started: false, ended: false, side: false, src: null, timers: [] };
+    var prev = held; held = null;
     cur = me;
-    Array.prototype.forEach.call(ov.querySelectorAll('video'), function (x) { if (x !== v) ov.removeChild(x); });
+    // 띄워 둔 앞 영상의 마지막 장면은 새 영상이 실제로 나오기 시작할 때 내려요 (사이에 게임 장면이 비치지 않게)
+    Array.prototype.forEach.call(ov.querySelectorAll('video'), function (x) { if (x !== v && (!prev || x !== prev.v)) ov.removeChild(x); });
+    v.classList.add('cv-next');
     ov.appendChild(v);
-    ov.classList.add('on'); ov.classList.remove('shown');
+    ov.classList.add('on'); if (!prev) ov.classList.remove('shown');
     document.documentElement.classList.add('cv-playing');
     try { v.currentTime = 0; } catch (e) { /* 무시 */ }
     v.muted = muted(); v.volume = 1;
     log.push(p + ':play');
     v.onplaying = function () {
       if (cur !== me) return;
-      if (!me.started) { me.started = true; ov.classList.add('shown'); document.documentElement.classList.add('cv-shown'); log.push(p + ':playing' + (me.side ? ':muted' : '')); if (h.onStart) try { h.onStart(); } catch (e) { /* 무시 */ } }
+      if (!me.started) { me.started = true; v.classList.remove('cv-next'); setTimeout(function () { if (cur === me || held === me) dropOthers(v); }, 260); ov.classList.add('shown'); document.documentElement.classList.add('cv-shown'); log.push(p + ':playing' + (me.side ? ':muted' : '')); if (h.onStart) try { h.onStart(); } catch (e) { /* 무시 */ } }
       clearT('stall'); if (me.side) sideStart();
     };
     v.onwaiting = function () { if (cur !== me || !me.started) return; sideStop(); setT('stall', function () { finish('stall'); }, STALL_MS); };
@@ -9803,32 +9808,40 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     tryPlay(false);
     return true;
   }
+  function dropOthers(v) { if (!ov) return; Array.prototype.forEach.call(ov.querySelectorAll('video'), function (x) { if (x !== v) ov.removeChild(x); }); }
   function setT(k, fn, ms) { if (!cur) return; clearT(k); cur.timers[k] = setTimeout(fn, ms); }
   function clearT(k) { if (cur && cur.timers[k]) { clearTimeout(cur.timers[k]); cur.timers[k] = 0; } }
-  function close() {
+  var held = null;   // 끝난 뒤 마지막 장면을 띄워 둔 영상
+  function close(keep) {
     var me = cur; if (!me) return null;
     Object.keys(me.timers).forEach(clearT);
     sideStop();
     me.v.onplaying = me.v.onwaiting = me.v.onended = null;
     try { me.v.pause(); } catch (e) { /* 무시 */ }
     cur = null;
+    if (keep && me.started) { held = me; document.documentElement.classList.remove('cv-playing'); log.push(me.p + ':hold'); return me; }
+    unhold();
     if (ov) ov.classList.remove('on', 'shown');
     document.documentElement.classList.remove('cv-playing', 'cv-shown');
     return me;
   }
+  function unhold() { if (held) { log.push(held.p + ':unhold'); held = null; } }
   function finish(why) {
     var me = cur; if (!me || me.ended) return; me.ended = true;
-    log.push(me.p + ':end:' + why); close();
+    log.push(me.p + ':end:' + why); close(!!me.h.keep);
     if (me.h.onEnd) me.h.onEnd(why);
   }
   function fail(why) {
     var me = cur; if (!me || me.ended) return;
     if (me.started) { finish('broken-' + why); return; }   // 이미 보던 중이면 다시 2D 로 되돌리지 않고 끝내요
-    me.ended = true; log.push(me.p + ':fail:' + why); close();
+    me.ended = true; log.push(me.p + ':fail:' + why); close(); dropOthers(null);
     if (why !== 'timeout') bad[me.p] = true;
     if (me.h.onFail) me.h.onFail(why);
   }
-  function stop() { var me = close(); if (me) { me.ended = true; log.push(me.p + ':stop'); } }
+  function stop() {
+    var me = close(); if (me) { me.ended = true; log.push(me.p + ':stop'); }
+    if (held) { unhold(); if (ov) ov.classList.remove('on', 'shown'); document.documentElement.classList.remove('cv-playing', 'cv-shown'); }
+  }
   // 다른 앱으로 나가면 영상도 끝내요 (돌아왔을 때 게임이 이어지게)
   document.addEventListener('visibilitychange', function () { if (document.hidden && cur) { if (cur.started) finish('hidden'); else fail('hidden'); } });
 
@@ -9836,6 +9849,7 @@ window.FLAME_SFX = {"draw": "data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAAD
     play: play, stop: stop, preload: preload, can: can, mount: mount, layout: layout,
     playing: function () { return !!cur; },
     showing: function () { return !!(cur && cur.started); },
+    holding: function () { return !!held; },
     enabled: function () { return on; },
     debug: {
       log: function () { return log.slice(); },
@@ -10538,6 +10552,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     var goVideo = function () {
       if (gen !== state.gen || state.screen !== (ev.ko ? 'ending' : 'attack')) return;
       if (!CV.play(videoPath(ev), {
+        keep: !!ev.ko,   // KO 영상은 끝난 장면을 띄워 둔 채 다음(라운드 점수 · 승리 영상)으로 · 서 있는 대치 그림으로 잠깐 돌아가지 않게
         onStart: function () { state.videoOn = true; updatePaused(); },
         onEnd: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) videoStrike(ev); },
         onFail: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) play2D(); }
@@ -10570,9 +10585,9 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     vibrate(ev.defender === 'me' ? 45 : 20);
     state.flameInfo = null;
     if (ev.ko) {
-      showBanner('K.O.!', 'ko');
       A.music('off'); A.battleStop && A.battleStop();
       endRound(ev.attacker, true);
+      if (!(state.series && state.series.winner)) showBanner('K.O.!', 'ko');   // 마지막 판이면 배너 없이 바로 승리 영상으로
     } else endAttackScene();
   }
 
@@ -10959,11 +10974,12 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       // 최종 승패: 이긴 쪽 승리 영상 → 결과 화면 (못 틀면 팡파레 + 결과 화면 그대로)
       var gen = state.gen;
       var ok = window.ComboVideo.play(vp, {
+        keep: true,   // 승리 영상 마지막 장면을 결과 화면 뒤에 그대로 (다시 하기 · 나가기 때 내려가요)
         onStart: function () { state.videoOn = true; updatePaused(); },
         onEnd: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) showResult(); },
         onFail: function () { state.videoOn = false; updatePaused(); if (gen !== state.gen) return; if (winnerId === 'me') A.sfx.victory(); later(showResult, 250); }
       });
-      if (!ok) { if (winnerId === 'me') A.sfx.victory(); showResult(); }
+      if (!ok) { window.ComboVideo.stop(); if (winnerId === 'me') A.sfx.victory(); showResult(); }
     }, afterCut ? 250 : RESULT_DELAY);
     else if (sr.winner) later(showResult, afterCut ? 250 : RESULT_DELAY);
     else {
