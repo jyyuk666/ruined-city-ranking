@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261226-005947';</script>
+<script>window.BUILD_ID='20261226-011003';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3787,6 +3787,10 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
 /* 자물쇠 줄은 이름판 아래 왼쪽 끝 · 배치도 버튼은 그 아래 (◀ 화살표와 안 겹치게) */
 .bs-tomap { top: 124px; height: 108px; gap: 6px; } .bs-tomap b { font-size: 32px; } .bs-tomap small { font-size: 18px; letter-spacing: 1px; }
 .rd-lockbtn { height: 46px; gap: 6px; padding: 0 10px 0 6px; } .rd-lkrow i { width: 30px; height: 34px; } .rd-lkrow i img { width: 32px; height: 32px; }
+/* 자물쇠 줄: 구역 화면 안 · 이름판 오른쪽 같은 줄 */
+#bs-view .rd-lockbtn { position: absolute; z-index: 4; }
+/* 배치도 버튼: 아래 ◀ 구역 화살표와 같은 크기 · 같은 모양 */
+.bs-tomap { top: 70px; width: 62px; height: 150px; gap: 6px; border-radius: 16px; } .bs-tomap b { font-size: 30px; } .bs-tomap small { font-size: 15px; letter-spacing: 2px; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -17334,7 +17338,7 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
           (a && a.room !== room ? '<button type="button" class="rd-go" data-goroom="' + esc(a.room) + '">그 층으로</button>' : ''); }).join('');
       al.classList.remove('hidden');
     } else al.classList.add('hidden');
-    var btn = e.querySelector('#rd-lockbtn'), P = e.querySelector('#rd-dpanel');
+    var btn = document.getElementById('rd-lockbtn'), P = e.querySelector('#rd-dpanel');
     btn.classList.toggle('hidden', !fl); if (!fl) { P.classList.add('hidden'); return; }
     var mySv = bag.load(), hot = ss.some(function (x) { return x.attempt && RL.lockRoom(mySv, x.attempt.room) === RL.lockRoom(mySv, room); });   // 같은 층 옆 구역에서 여는 중이어도
     // 자물쇠 칸 6개를 그림으로 (잠김 = 그 색 자물쇠 · 열림 = 열린 자물쇠 · 빈 칸 = 점선) · 같은 층 옆 구역은 자물쇠를 함께 써요
@@ -17342,8 +17346,12 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
     var ico = fl.slots.map(function (x) { var im = x.lock ? RA[(x.open ? 'lock-open-' : 'lock-closed-') + x.lock] : ''; return '<i class="' + (x.lock ? (x.open ? 'op' : 'cl') : 'em') + (x.busy ? ' busy' : '') + '">' + (im ? '<img alt="" src="' + im + '">' : '') + '</i>'; }).join('');
     var bh = '<span class="rd-lkrow">' + ico + '</span><b>' + fl.locked + '<small>/' + C.maxLocked + '</small></b>' + (hot ? '<em>여는 중!</em>' : '');
     if (btn._h !== bh) { btn.innerHTML = bh; btn._h = bh; }
-    // 자리: 이름판 바로 아래 왼쪽 끝 (오른쪽 위 버튼들을 안 가리게)
-    try { var nm = document.getElementById('bs-name'), z = btn.offsetWidth ? btn.getBoundingClientRect().width / btn.offsetWidth : 1; if (nm && z > 0) { var nr = nm.getBoundingClientRect(); btn.style.left = Math.round(nr.left / z) + 'px'; btn.style.top = Math.round(nr.bottom / z + 6) + 'px'; } } catch (er) { /* 무시 */ }
+    // 자리: 구역 화면(#bs-view) 안 · 이름판 바로 오른쪽 같은 줄 (같은 좌표계라 휴대폰 확대 · 축소와 상관없이 딱 붙어요)
+    try {
+      var view = document.getElementById('bs-view'), nm = document.getElementById('bs-name');
+      if (view && btn.parentNode !== view) { view.appendChild(btn); if (!btn._ck) { btn._ck = 1; btn.addEventListener('click', defClick); } }
+      if (nm) { btn.style.left = Math.round(nm.offsetLeft + nm.offsetWidth + 10) + 'px'; btn.style.top = Math.round(nm.offsetTop + (nm.offsetHeight - btn.offsetHeight) / 2) + 'px'; }
+    } catch (er) { /* 무시 */ }
     btn.setAttribute('aria-label', '자물쇠 ' + fl.locked + ' / ' + C.maxLocked + ' 잠김' + (zn > 1 ? ' · 같은 층 구역 ' + zn + '곳 함께 보호' : '') + (hot ? ' · 여는 중' : '')); btn.classList.toggle('alarm', hot);
     P.classList.toggle('hidden', !def.open); if (!def.open) return;
     var inv = sn.mine.locks, sel = def.pickSlot != null ? fl.slots[def.pickSlot] : null;
