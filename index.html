@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261225-125453';</script>
+<script>window.BUILD_ID='20261225-131910';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -15800,13 +15800,27 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   }
   // ids: [처음 고른 시설, 나머지 3개] (없으면 쉬는 것 중 앞에서) · 확정 때 다시 검사: 서로 다른 4개 · 있는 시설 · 같은 종류 · 같은 단계 · 모두 쉬는 중 · 자리 유효
   //  결과는 처음 고른 시설 자리에 다음 단계 1개 · 나머지 3개 자리는 비워요 (다른 시설은 안 움직여요) · 한 번의 저장으로
-  function merge(save, kind, tier, ids) {
+  // 모자란 같은 단계 시설을 빵으로 채우는 값: 새로 놓는 값(지금 수 n → 빵 n, n+1, …)을 1단계 기준으로 · 2단계 1개 = 1단계 4개
+  //  자리가 꽉 찬 채 단계가 섞여 있으면 4개를 모을 방법이 없어서 (예: 1단계 3 · 2단계 3 · 3단계 4) 업그레이드가 막히는 걸 풀어요
+  function fillCost(b, kind, tier, missing) {
+    var M = MERGE[kind]; if (!M || !(missing > 0)) return {};
+    var k = M.order().indexOf(tier); if (k < 0) return {};
+    var n = b[M.list].length, pieces = missing * Math.pow(CONFIG.merge, k), bread = 0;
+    for (var j = 0; j < pieces; j++) bread += Math.max(1, n + j);
+    return { bread: bread };
+  }
+  // opt.fill: 같은 단계 쉬는 시설이 4개보다 적으면 모자란 만큼 빵(fillCost)을 내고 업그레이드 (고른 시설 1개는 꼭 있어야 해요)
+  function merge(save, kind, tier, ids, opt) {
     return tx(save, function (s, b) {
       var M = MERGE[kind]; if (!M) return fail('id', '합칠 수 없어요');
       var ord = M.order(), i = ord.indexOf(tier); if (i < 0) return fail('id', '모르는 등급이에요'); if (i >= ord.length - 1) return fail('max', '가장 높은 단계예요 (더 합칠 수 없어요)');
-      var L = b[M.list];
+      var L = b[M.list], fill = !!(opt && opt.fill), spent = {};
+      if (fill) {
+        if (!Array.isArray(ids) || !ids.length || ids.length > CONFIG.merge) return fail('few', '업그레이드할 시설을 골라야 해요');
+        if (ids.length === CONFIG.merge) fill = false;
+      }
       if (!ids) { var pk = mergePick(b, kind, tier); if (!pk) return fail('few', M.name(tier) + ' ' + CONFIG.merge + '개가 쉬고 있어야 합쳐요 (지금 ' + L.filter(function (x) { return x[M.key] === tier && M.free(x); }).length + '개)'); ids = [pk.keep].concat(pk.gone); }
-      if (!Array.isArray(ids) || ids.length !== CONFIG.merge) return fail('few', CONFIG.merge + '개를 골라야 해요');
+      if (!Array.isArray(ids) || (!fill && ids.length !== CONFIG.merge)) return fail('few', CONFIG.merge + '개를 골라야 해요');
       var uniq = {}; for (var u = 0; u < ids.length; u++) { if (uniq[ids[u]]) return fail('dupid', '같은 시설을 두 번 고를 수 없어요'); uniq[ids[u]] = 1; }
       var got = ids.map(function (id) { return L.filter(function (x) { return x.id === id; })[0]; });
       if (got.some(function (x) { return !x; })) return fail('gone', '없는 시설이 섞였어요');
@@ -15814,10 +15828,17 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
       if (got.some(function (x) { return !M.free(x); })) return fail('busy', '작업 중이거나 회수할 것이 남은 시설은 합칠 수 없어요 · 끝나면 먼저 회수해요');
       var keep = got[0], n = capOf(b, KIND_OF_LIST[M.list]);
       if (!(keep.slot >= 0 && keep.slot < n) || L.some(function (x) { return x !== keep && x.slot === keep.slot; })) return fail('slot', '결과를 놓을 자리가 올바르지 않아요');
+      if (fill) {
+        // 쉬는 같은 단계가 더 있는데 안 고른 채 빵으로 채우는 건 막아요 (있는 것부터 써요)
+        var freeN = L.filter(function (x) { return x[M.key] === tier && M.free(x); }).length;
+        if (freeN > ids.length) return fail('more', '쉬는 같은 단계 시설이 더 있어요 · 그것부터 함께 합쳐요');
+        spent = fillCost(b, kind, tier, CONFIG.merge - ids.length);
+        if (!pay(s, spent)) return fail('poor', lackMsg(s, spent));
+      }
       keep[M.key] = ord[i + 1];
       if (kind === 'water') { keep.step = 'idle'; keep.at = null; } else if (kind === 'tunnel') keep.at = null;
       b[M.list] = L.filter(function (x) { return ids.indexOf(x.id) < 1; });   // 처음 고른 것만 남기고 나머지 3개 빼기 (자리는 빈 채로)
-      return { ok: true, kept: keep, removed: ids.slice(1), name: M.name(ord[i + 1]) };
+      return { ok: true, kept: keep, removed: ids.slice(1), name: M.name(ord[i + 1]), filled: fill ? CONFIG.merge - ids.length : 0, spent: spent };
     });
   }
   // ---------- 시설 자리 옮기기 (길게 눌러 끌기): 빈 자리면 옮기고 · 같은 종류가 있으면 서로 바꿔요 ----------
@@ -15895,7 +15916,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
   var api = { produce: produce, left: left, fullOf: fullOf, doneAt: doneAt, drop: function (L, it) { drop(L, it); }, cropsOf: cropsOf, canGrow: canGrow, tierFor: tierFor, roomsOf: roomsOf, capOf: capOf, perFloor: perFloor, floorOff: floorOff, roomOfSlot: roomOfSlot, inRoom: inRoom, extLimit: extLimit, extBusy: extBusy, extNextCost: extNextCost, extNextTime: extNextTime, gradeLevel: gradeLevel, build: build, finishBuild: finishBuild, floorTodo: floorTodo, todoList: todoList, CONFIG: CONFIG, ROOM: ROOM, FURN: FURN, NAMES: NAMES, norm: norm, baseOf: baseOf, roomOpen: roomOpen, lack: lack, partsTotal: partsTotal, costText: costText, costKeys: costKeys, costPts: costPts, rate: rate, convertAll: function (save) { return tx(save, function () { return { ok: true }; }); }, lackMsg: lackMsg,
     craft: craft, canPlace: canPlace, place: place, move: move, transform: transform, fscale: fscale, frot: frot, support: support, store: store, freeSpot: freeSpot, setTone: setTone, rest: rest,
     plotCost: plotCost, addPlot: addPlot, plotStage: plotStage, plotLeft: plotLeft, plant: plant, harvest: harvest, upgradePlot: upgradePlot,
-    openTunnel: openTunnel, tunnelCost: tunnelCost, waterCost: waterCost, upcoming: upcoming, merge: merge, moveSlot: moveSlot, mergeable: mergeable, mergePick: mergePick, mergeBusy: mergeBusy, MERGE_KIND: { plot: 'tiers', tunnel: 'tunnels', water: 'waterTiers' }, harvestAll: harvestAll, plantAll: plantAll, mineAll: mineAll, waterAll: waterAll, sell: sell, sellValue: sellValue, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
+    openTunnel: openTunnel, tunnelCost: tunnelCost, waterCost: waterCost, upcoming: upcoming, merge: merge, fillCost: fillCost, moveSlot: moveSlot, mergeable: mergeable, mergePick: mergePick, mergeBusy: mergeBusy, MERGE_KIND: { plot: 'tiers', tunnel: 'tunnels', water: 'waterTiers' }, harvestAll: harvestAll, plantAll: plantAll, mineAll: mineAll, waterAll: waterAll, sell: sell, sellValue: sellValue, tunnelStage: tunnelStage, tunnelLeft: tunnelLeft, startMine: startMine, collectMine: collectMine,
     waterStage: waterStage, waterLeft: waterLeft, installWater: installWater, waterNext: waterNext, todo: todo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.BaseLogic = api;
 })(this);
@@ -16192,7 +16213,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     $('#bs-ask-p').innerHTML = '재료: 같은 ' + (i + 1) + '단계 <b>' + C.merge + '개 소모</b> (반짝이는 것 · 금테가 처음 고른 시설)<br>' +
       '결과: <b>' + esc(g.nextName) + ' · ' + (i + 2) + '단계</b> · 처음 고른 자리에 놓이고 나머지 3자리는 비어요<br>' +
       '회당 ' + y[0] + ': ' + C.merge + '개 × ' + y[1][i] + ' = <b>' + (C.merge * y[1][i]) + '개</b> → <b>' + y[1][i + 1] + '개</b> (다음 작업부터)<br><em>합치면 되돌릴 수 없어요</em>';
-    $('#bs-ask').classList.remove('hidden');
+    $('#bs-ask').classList.remove('hidden'); $('#bs-ask-yes').disabled = false; $('#bs-ask-yes').textContent = '⬆ 합치기';
     $('#bs-ask-yes').onclick = function () {
       $('#bs-ask').classList.add('hidden'); st.mcand = null;
       gather(kind, pk, function () { act('merge:' + kind + ':' + ids.join(','), function (s) { return BL.merge(s, kind, tier, ids); }, function (r) { st.selPlot = st.selTun = st.selW = null; say(C.merge + '개를 합쳐 ' + r.name + '이(가) 되었어요!', 'ok'); st.pop = r.kept.id; }); });
@@ -16207,8 +16228,37 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var bz = BL.mergeBusy(b, kind, tier, t);
     st.mcand = { kind: kind, keep: id, ok: free.filter(function (o) { return o.id !== id; }).map(function (o) { return o.id; }), busy: same.filter(function (o) { return free.indexOf(o) < 0; }).map(function (o) { return o.id; }) };
     if (free.indexOf(x) < 0) { render(); say(g === 'ready' || g === 'done' || g === 'rain' ? (kind === 'tunnel' ? '먼저 철광석을 회수해요' : g === 'rain' ? '빗물이 다 찼어요 · 정수를 마치고 정화수를 받은 뒤 합쳐요' : '먼저 정화수를 받아요') + ' · 쉬는 시설만 합칠 수 있어요' : '작업 중이에요 · 끝나고 회수한 뒤 합칠 수 있어요', 'bad'); return; }
-    if (free.length < C.merge) { render(); say('같은 단계 쉬는 시설 ' + free.length + ' / ' + C.merge + '개' + (bz.working ? ' · 작업 중 ' + bz.working : '') + (bz.ready ? ' · 회수 대기 ' + bz.ready + ' (먼저 회수)' : '') + (L.length < (kind === 'tunnel' ? C.mineSlots : C.waterSlots).length ? ' · 새로 ' + (kind === 'tunnel' ? '굴을 파서' : '설비를 놓아서') + ' 채워요' : ''), 'bad'); return; }
+    if (free.length < C.merge) { askFill(kind, tier, x, free, bz); return; }
     askMerge(kind, tier, id);
+  }
+  // 같은 단계 쉬는 시설이 4개보다 적을 때: 모자란 만큼 빵으로 채워 업그레이드 (자리가 꽉 차 단계가 섞여도 막히지 않게)
+  function askFill(kind, tier, x, free, bz) {
+    var b = base(), miss = C.merge - free.length, cost = BL.fillCost(b, kind, tier, miss), poor = Object.keys(BL.lack(save(), cost)).length;
+    var y = yieldsOf(kind), i = BL.mergeable(b, kind).map(function (g) { return g.tier; }).indexOf(tier), g = BL.mergeable(b, kind)[i];
+    var others = free.filter(function (o) { return o !== x; }).sort(function (a, c) { return Math.abs(a.slot - x.slot) - Math.abs(c.slot - x.slot) || a.slot - c.slot; });
+    var ids = [x.id].concat(others.map(function (o) { return o.id; }));
+    st.mcand.ok = others.map(function (o) { return o.id; }); render();
+    var note = (bz.working ? '작업 중 ' + bz.working + '개' : '') + (bz.ready ? (bz.working ? ' · ' : '') + '회수 대기 ' + bz.ready + '개' : '');
+    $('#bs-ask-t').textContent = g.name + ' → ' + g.nextName + '(' + (i + 2) + '단계)로 업그레이드할까요?';
+    $('#bs-ask-p').innerHTML = '같은 ' + (i + 1) + '단계 쉬는 시설이 <b>' + free.length + ' / ' + C.merge + '개</b>예요' + (note ? ' (' + note + ' · 끝나고 회수하면 함께 쓸 수 있어요)' : '') + '<br>' +
+      '모자란 <b>' + miss + '개</b>는 <b>' + esc(BL.costText(cost)) + '</b>로 채워요 (새로 ' + (kind === 'tunnel' ? '파는' : '놓는') + ' 값과 같아요)' + (poor ? '<br><em>' + esc(BL.lackMsg(save(), cost)) + '</em>' : '') + '<br>' +
+      '결과: <b>' + esc(g.nextName) + ' · ' + (i + 2) + '단계</b> · 고른 자리에 놓이고' + (others.length ? ' 함께 쓴 ' + others.length + '자리는 비어요' : '요') + '<br>' +
+      '회당 ' + y[0] + ': <b>' + y[1][i] + '개 → ' + y[1][i + 1] + '개</b> (다음 작업부터)<br><em>되돌릴 수 없어요</em>';
+    $('#bs-ask').classList.remove('hidden');
+    $('#bs-ask-yes').disabled = !!poor; $('#bs-ask-yes').textContent = '⬆ 업그레이드';
+    $('#bs-ask-yes').onclick = function () {
+      if (poor) return;
+      $('#bs-ask').classList.add('hidden'); st.mcand = null; $('#bs-ask-yes').disabled = false;
+      var pk = { keep: x.id, gone: ids.slice(1) };
+      gather(kind, pk, function () { act('merge:' + kind + ':' + ids.join(',') + ':fill', function (s) { return BL.merge(s, kind, tier, ids, { fill: true }); }, function (r) { st.selPlot = st.selTun = st.selW = null; say(r.name + '(으)로 업그레이드했어요!' + (r.filled ? ' · ' + BL.costText(r.spent) + ' 사용' : ''), 'ok'); st.pop = r.kept.id; }); });
+    };
+    $('#bs-ask-no').onclick = function () { $('#bs-ask').classList.add('hidden'); st.mcand = null; $('#bs-ask-yes').disabled = false; render(); };
+  }
+  // 업그레이드 버튼 작은 글씨: 쉬는 같은 단계가 4개면 「같은 1단계 4개 → 2단계」 · 모자라면 「1단계 3/4 · 모자란 1개 빵 10」
+  function upText(b, kind, x, ti, key, isFree) {
+    var L = kind === 'tunnel' ? b.tunnels : b.waters, free = L.filter(function (o) { return o[key] === x[key] && isFree(o); }).length;
+    if (free >= C.merge || !isFree(x)) return '같은 ' + ti + '단계 4개 → ' + (ti + 1) + '단계';
+    return ti + '단계 ' + free + '/' + C.merge + ' · 모자란 ' + (C.merge - free) + '개 ' + BL.costText(BL.fillCost(b, kind, x[key], C.merge - free));
   }
   function gather(kind, pk, done) {   // 나머지 3개가 첫 번째 자리로 날아가며 작아져요
     var to = $(MSEL[kind] + pk.keep + '"]'); if (!to) { done(); return; }
@@ -16258,7 +16308,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (!tn) { if (!mrT) h += '<span class="bs-hint">' + (b.tunnels.length ? '한 번 톡 = 상세 · 두 번 톡 = 채광 시작 / 회수 · 1초 꾹 = 옮기기 · [⬆ 업그레이드] 같은 단계 4개 → 다음 단계' : '빈 채광장이에요 · 첫 목재 굴은 무료로 열 수 있어요') + '</span>'; }
     else {
       var stg = BL.tunnelStage(tn, t), T = C.tunnels[tn.type], ti = tunTier(tn); h += '<span class="bs-sel">' + ti + '단계 · ' + esc(T.name) + ' · 회당 철광석 ' + T.ore + '</span>';
-      if (ti < C.tunnelOrder.length) h += '<button type="button" class="bs-btn up" data-up="tunnel:' + tn.id + '">⬆ 업그레이드 <small>같은 ' + ti + '단계 4개 → ' + (ti + 1) + '단계</small></button>'; else h += '<span class="bs-hint">최고 단계(3단계)예요</span>';
+      if (ti < C.tunnelOrder.length) h += '<button type="button" class="bs-btn up" data-up="tunnel:' + tn.id + '">⬆ 업그레이드 <small>' + upText(b, 'tunnel', tn, ti, 'type', function (o) { return !o.at; }) + '</small></button>'; else h += '<span class="bs-hint">최고 단계(3단계)예요</span>';
       h += stg === 'idle' ? '<button type="button" class="bs-btn main" data-mine="' + tn.id + '">⛏ 채광 시작 <small>' + (T.cycle / MIN) + '분 · 철광석 ' + T.ore + '개</small></button>'
         : stg === 'ready' ? '<button type="button" class="bs-btn main" data-collect="' + tn.id + '">🪨 철광석 ' + T.ore + '개 회수</button>'
         : '<span class="bs-hint">채광 중 · ' + mmss(BL.tunnelLeft(tn, t)) + ' 남음</span>';
@@ -16275,7 +16325,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     if (!w) { if (!mrW) h += '<span class="bs-hint">' + (b.waters.length ? '한 번 톡 = 상세 · 두 번 톡 = 빗물 모으기 → 정수 → 물 받기 · 1초 꾹 = 옮기기 · [⬆ 업그레이드] 같은 단계 4개 → 다음 단계' : '정수 설비가 없어요 · [🔧 설비 추가]로 놓아요') + '</span>'; }   // 합치기 줄이 있으면 안내는 접어요 (위쪽 줄이 시설을 덜 가리게)
     else {
       var stg = BL.waterStage(w, t), wt = watTier(w);
-      if (wt < C.waterTiers.length) h += '<button type="button" class="bs-btn up" data-up="water:' + w.id + '">⬆ 업그레이드 <small>같은 ' + wt + '단계 4개 → ' + (wt + 1) + '단계</small></button>'; else h += '<span class="bs-hint">최고 단계(3단계)예요</span>';
+      if (wt < C.waterTiers.length) h += '<button type="button" class="bs-btn up" data-up="water:' + w.id + '">⬆ 업그레이드 <small>' + upText(b, 'water', w, wt, 'tier', function (o) { return o.step === 'idle'; }) + '</small></button>'; else h += '<span class="bs-hint">최고 단계(3단계)예요</span>';
       if (stg === 'idle') h += '<button type="button" class="bs-btn main" data-wnext="' + w.id + '">🌧 빗물 모으기 <small>' + (C.water.collect / MIN) + '분</small></button>';
       else if (stg === 'rain') h += '<button type="button" class="bs-btn main" data-wnext="' + w.id + '">⚗ 정수 시작 <small>' + (C.water.purify / MIN) + '분</small></button>';
       else if (stg === 'done') h += '<button type="button" class="bs-btn main" data-wnext="' + w.id + '">💧 정화수 ' + wy(w) + '개 받기</button>';
