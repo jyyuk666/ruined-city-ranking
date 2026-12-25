@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261224-202033';</script>
+<script>window.BUILD_ID='20261225-123052';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -5134,7 +5134,7 @@ window.COMBO_BGM = {
   }
 
   // 짧은 소리 파일 한 번 틀기 (가위바위보 룰렛 효과음 등 · 효과음 버스를 지나서 소리 끄기를 따라요)
-  var clips = {}, clipSrc = {};
+  var clips = {}, clipSrc = {}, clipEnd = {};
   // 미리 풀어 두기: 처음 틀 때 디코딩을 기다리느라 늦거나 놓치지 않게
   function preloadClip(key, dataUri) {
     init(); if (!ctx || !dataUri || clips[key]) return;
@@ -5161,7 +5161,8 @@ window.COMBO_BGM = {
     var go = function (buf) {
       try { if (clipSrc[key]) { clipSrc[key].stop(); clipSrc[key].disconnect(); } } catch (e) { /* 무시 */ }
       var s = ctx.createBufferSource(), g = ctx.createGain(); g.gain.value = vol == null ? 1 : vol; s.buffer = buf; s.connect(g); g.connect(sfxBus); s.start(); clipSrc[key] = s;
-      s.onended = function () { if (clipSrc[key] === s) clipSrc[key] = null; };
+      clipEnd[key] = ctx.currentTime + buf.duration;
+      s.onended = function () { if (clipSrc[key] === s) { clipSrc[key] = null; clipEnd[key] = 0; } };
     };
     if (clips[key] && clips[key] !== 'loading') { go(clips[key]); clipLog.push(key + ':webaudio'); return true; }
     if (clips[key] === 'loading') return playTag(key, dataUri, vol);   // 아직 푸는 중이면 <audio> 로 바로
@@ -5169,9 +5170,17 @@ window.COMBO_BGM = {
     try { var p = ctx.decodeAudioData(b64ToBuf(dataUri), function (b) { clips[key] = b; go(b); clipLog.push(key + ':webaudio'); }, function () { clips[key] = null; clipBad[key] = true; playTag(key, dataUri, vol); }); if (p && p.catch) p.catch(function () { clips[key] = null; }); } catch (e) { clips[key] = null; clipBad[key] = true; return playTag(key, dataUri, vol); }
     return true;
   }
+  // 이 소리가 앞으로 몇 초 더 나는지 (안 나고 있으면 0) · 기술 영상은 불꽃 선 소리가 끝난 뒤에 시작해요
+  function clipLeft(key) {
+    try {
+      if (clipSrc[key] && ctx && clipEnd[key]) return Math.max(0, clipEnd[key] - ctx.currentTime);
+      var a = tagEls[key]; if (a && !a.paused && !a.ended && isFinite(a.duration)) return Math.max(0, a.duration - a.currentTime);
+    } catch (e) { /* 무시 */ }
+    return 0;
+  }
   function stopClip(key) { try { if (clipSrc[key]) { clipSrc[key].stop(); clipSrc[key] = null; } } catch (e) { /* 무시 */ } try { if (tagEls[key]) tagEls[key].pause(); } catch (e) { /* 무시 */ } }
   window.ComboAudio = {
-    playClip: playClip, stopClip: stopClip, preloadClip: preloadClip, _clipLog: function () { return clipLog.slice(-20); }, _clipCount: function () { return Object.keys(clipSrc).filter(function (k) { return clipSrc[k]; }).length; },
+    playClip: playClip, stopClip: stopClip, clipLeft: clipLeft, preloadClip: preloadClip, _clipLog: function () { return clipLog.slice(-20); }, _clipCount: function () { return Object.keys(clipSrc).filter(function (k) { return clipSrc[k]; }).length; },
     unlock: unlock,
     music: setMusic,
     battleStart: battleStart,
@@ -10525,12 +10534,19 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     };
     // 3D 기술 영상이 있으면 영상으로 (효과음 · 외침 · 자막이 영상 안에 있어요) · 못 틀면 기존 2D 3컷으로
     var CV = window.ComboVideo, gen = state.gen;
-    if (CV && CV.play(videoPath(ev), {
-      onStart: function () { state.videoOn = true; updatePaused(); },
-      onEnd: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) videoStrike(ev); },
-      onFail: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) play2D(); }
-    })) return;
-    play2D();
+    if (!CV || !CV.can(videoPath(ev))) { play2D(); return; }
+    var goVideo = function () {
+      if (gen !== state.gen || state.screen !== (ev.ko ? 'ending' : 'attack')) return;
+      if (!CV.play(videoPath(ev), {
+        onStart: function () { state.videoOn = true; updatePaused(); },
+        onEnd: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) videoStrike(ev); },
+        onFail: function () { state.videoOn = false; updatePaused(); if (gen === state.gen) play2D(); }
+      })) play2D();
+    };
+    // 불꽃 선 효과음이 아직 나고 있으면 끝난 뒤에 영상을 틀어요 (영상이 시작되면 게임 소리를 잠깐 멈춰서, 그대로 틀면 효과음이 뚝 끊겨요)
+    var left = A.clipLeft ? A.clipLeft('flame-draw') : 0;
+    state.videoWait = left > 0.03 ? Math.round(left * 1000) + 40 : 0;
+    if (state.videoWait) later(goVideo, state.videoWait); else goVideo();
   }
 
   // ---------- 3D 기술 영상 (combo-video.js · assets/videos) ----------
