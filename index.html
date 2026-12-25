@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261225-231807';</script>
+<script>window.BUILD_ID='20261225-233827';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3775,6 +3775,15 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
 @media (max-height: 520px) { .rd-lockbtn { top: 152px; height: 44px; padding: 0 8px 0 6px; } }
 .bs-tomap { top: 140px; height: 92px; }
 .bs-tomap { gap: 3px; } .bs-tomap b { font-size: 26px; } .bs-tomap small { font-size: 15px; letter-spacing: 0; }
+
+/* 구역 화면 작업 줄: 고른 시설 상세 설명 · 사용법 안내 글은 없애요 (시설 그림 · 버튼만) */
+#bs-bar .bs-sel:not(.keep), #bs-bar .bs-hint { display: none !important; }
+/* 배치도 버튼: 이름판 아래 왼쪽 위 · 더 크게 */
+.bs-tomap { top: 70px; width: 84px; height: 160px; gap: 8px; } .bs-tomap b { font-size: 36px; } .bs-tomap small { font-size: 20px; letter-spacing: 3px; }
+/* 단면도: 같은 층 구역별 할 일 「1구역 (2)」 */
+.bs-td.zones span.bs-zt { font-weight: 900; }
+.bs-td span.bs-zt.has { color: #fff; }
+.bs-td span.bs-zt.has::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 5px; border-radius: 50%; background: #ff3b2f; vertical-align: 1px; animation: bsZdot 1s ease-in-out infinite; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -16058,25 +16067,24 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var tlist = BL.todoList(sv, t), ov = $('#bs-over'), oin = $('#bs-ovin'), H0 = ov.clientHeight || 600, y = 0, rooms = BL.roomsOf(b), img = ART['bg-overview'] || '';
     oin.innerHTML = '';
     var raidLive = {}; try { var RS = window.RaidUI && RaidUI.server.state(); Object.keys(RS ? RS.sessions : {}).forEach(function (k) { var x = RS.sessions[k]; if (x.def === RaidUI.ME && !x.done && x.exp > Date.now()) { var rr = x.attempt ? x.attempt.room : x.room; if (rr && window.RaidLogic) rr = RaidLogic.lockRoom(sv, rr); raidLive[rr || '?'] = x.attempt ? x.attempt.slot : -1; } }); } catch (er) { raidLive = {}; }
-    // 증축은 같은 층 옆으로: 층 띠 하나를 구역 수만큼 가로로 나눠요 (원래 구역 · 증축 2 · 3 …)
+    // 단면도는 층 5개 그대로 (증축 구역은 따로 그리지 않아요) · 같은 층에 구역이 여럿이면 할 일을 「1구역 (2) · 2구역 (3)」 처럼 나눠 보여 줘요 · 누르면 1구역으로
     BL.floorsOf(b).forEach(function (zones) {
-      var r0 = zones[0], key = r0.id, c = CUT[key], h = HOT[key], bh = (c[1] - c[0]) / 100 * H0, nz = zones.length, zw = (h[2] - h[0]) / nz;
-      var band = document.createElement('div'); band.className = 'bs-band' + (nz > 1 ? ' zones' : ''); band.dataset.band = key;
+      var rm = zones[0], key = rm.id, c = CUT[key], h = HOT[key], bh = (c[1] - c[0]) / 100 * H0, open = BL.roomOpen(b, rm.id, t), nz = zones.length;
+      var band = document.createElement('div'); band.className = 'bs-band'; band.dataset.band = key;
       band.style.top = y + 'px'; band.style.height = bh + 'px'; band.style.backgroundImage = 'url("' + img + '")'; band.style.backgroundSize = '100% ' + H0 + 'px'; band.style.backgroundPosition = '0 ' + (-c[0] / 100 * H0) + 'px';
       oin.appendChild(band);
-      zones.forEach(function (rm, zi) {
-        var open = BL.roomOpen(b, rm.id, t), side = zi > 0;
-        var tl = tlist[rm.id] || [], tn = tl.reduce(function (a2, x) { return a2 + x[1]; }, 0), e = document.createElement('button'); e.type = 'button';
-        e.className = 'bs-hot' + (rm.id === st.room ? ' on' : '') + (open ? '' : ' lock') + (rm.ext ? ' ext' : '') + (side ? ' side' : '') + (nz > 1 ? ' zoned' : '') + (rm.ext && !open ? ' build' : '') + (rm.kind === 'site' ? ' site' : '');
-        e.dataset.room = rm.id; e.dataset.zi = zi; e.dataset.nz = nz; e.dataset.h0 = h[0]; e.dataset.h2 = h[2]; e.style.left = (h[0] + zw * zi) + '%'; e.style.width = zw + '%'; e.style.top = (y + (h[1] - c[0]) / 100 * H0) + 'px'; e.style.height = ((h[3] - h[1]) / 100 * H0) + 'px';
-        e.setAttribute('aria-label', rm.floorName + ' ' + rname(b, rm) + (open ? '' : ' (공사 중)'));
-        if (!side) e.innerHTML = '<span class="bs-lab"><span class="bs-nm">' + (open ? '' : '<u>🚧</u>') + '<small>' + esc(rm.floorName) + '</small><b>' + esc(rname(b, rm)) + '</b></span>' +
-          '<span class="bs-td' + (tn ? ' has' : '') + '"><em>할 일 <b>' + tn + '</b></em>' + (tl.length ? tl.map(function (x) { return '<span>' + esc(x[0]) + ' ' + x[1] + '</span>'; }).join('') : '<span>없음</span>') + '</span></span>';
-        else e.innerHTML = '<span class="bs-zlab"><b>' + esc(rname(b, rm)) + '</b>' + (open ? '<em class="' + (tn ? 'has' : '') + '">할 일 ' + tn + '</em>' : '<em class="cons">🚧 공사 중 · ' + mmss(Math.max(0, rm.end - t)) + '</em>') + '</span>';
-        if (rm.kind !== 'site' && open && !side) { var lk = lockChip(sv, rm.id, raidLive); if (lk) e.appendChild(lk); }   // 자물쇠 현황 (거점 잠입) · 같은 층 옆 구역은 자물쇠를 함께 써서 층에 한 번만
-        oin.appendChild(e);
-      });
-      y += bh;
+      var zt = zones.map(function (z) { var L0 = tlist[z.id] || []; return { z: z, open: BL.roomOpen(b, z.id, t), list: L0, n: L0.reduce(function (a2, x) { return a2 + x[1]; }, 0) }; });
+      var tn = zt.reduce(function (a2, x) { return a2 + (x.open ? x.n : 0); }, 0), e = document.createElement('button'); e.type = 'button';
+      e.className = 'bs-hot' + (zones.some(function (z) { return z.id === st.room; }) ? ' on' : '') + (open ? '' : ' lock') + (rm.kind === 'site' ? ' site' : '') + (nz > 1 ? ' multi' : '');
+      e.dataset.room = rm.id; e.style.left = h[0] + '%'; e.style.width = (h[2] - h[0]) + '%'; e.style.top = (y + (h[1] - c[0]) / 100 * H0) + 'px'; e.style.height = ((h[3] - h[1]) / 100 * H0) + 'px';
+      e.setAttribute('aria-label', rm.floorName + ' ' + rname(b, rm) + (nz > 1 ? ' · 구역 ' + nz + '곳' : ''));
+      var td;
+      if (nz > 1) td = zt.map(function (x, zi) { return '<span class="bs-zt' + (x.open && x.n ? ' has' : '') + '">' + (zi + 1) + '구역 ' + (x.open ? '(' + x.n + ')' : '🚧 ' + mmss(Math.max(0, x.z.end - t))) + '</span>'; }).join('');
+      else td = zt[0].list.length ? zt[0].list.map(function (x) { return '<span>' + esc(x[0]) + ' ' + x[1] + '</span>'; }).join('') : '<span>없음</span>';
+      e.innerHTML = '<span class="bs-lab"><span class="bs-nm">' + (open ? '' : '<u>🚧</u>') + '<small>' + esc(rm.floorName) + '</small><b>' + esc(rname(b, rm)) + '</b></span>' +
+        '<span class="bs-td' + (tn ? ' has' : '') + (nz > 1 ? ' zones' : '') + '"><em>할 일 <b>' + tn + '</b></em>' + td + '</span></span>';
+      if (rm.kind !== 'site' && open) { var lk = lockChip(sv, rm.id, raidLive); if (lk) e.appendChild(lk); }   // 자물쇠 현황 (거점 잠입 · 같은 층 구역 함께)
+      oin.appendChild(e); y += bh;
     });
     oin.style.height = y + 'px'; ov.classList.toggle('tall', y > H0 + 2);
     root.style.setProperty('--bs-map-w', Math.max(600, root.clientWidth - 24) + 'px');
@@ -16084,16 +16092,9 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     root.classList.toggle('map', st.mode === 'map'); root.classList.toggle('room', st.mode !== 'map');
     layout();
     // 층 이름표: 모두 배치도 왼쪽 끝에 한 줄로 맞춰요 (건물 밖 하늘 · 땅 위로 나가도 돼요) · 폭도 똑같이
-    var hots = ov.querySelectorAll('.bs-hot:not(.side)'), wmax = 0;
+    var hots = ov.querySelectorAll('.bs-hot'), wmax = 0;
     Array.prototype.forEach.call(hots, function (e) { var lb = e.querySelector('.bs-lab'); lb.style.minWidth = ''; wmax = Math.max(wmax, lb.offsetWidth); });
     Array.prototype.forEach.call(hots, function (e) { var lb = e.querySelector('.bs-lab'); lb.style.left = (10 - e.offsetLeft) + 'px'; lb.style.minWidth = wmax + 'px'; });
-    // 구역이 여럿인 층: 왼쪽 이름표 오른쪽부터 남은 폭을 구역 수만큼 나눠요 (첫 구역은 이름표 밑까지 포함)
-    var OW = ov.clientWidth || 1, Lp = (10 + wmax + 8) / OW * 100;
-    Array.prototype.forEach.call(ov.querySelectorAll('.bs-hot.zoned'), function (e) {
-      var zi = +e.dataset.zi, nz = +e.dataset.nz, h0 = +e.dataset.h0, h2 = +e.dataset.h2, L0 = Math.min(Math.max(Lp, h0), h2 - 10 * nz), w = (h2 - L0) / nz;
-      if (zi === 0) { e.style.left = h0 + '%'; e.style.width = (L0 + w - h0) + '%'; } else { e.style.left = (L0 + w * zi) + '%'; e.style.width = w + '%'; }
-      if (zi === 0) { var lb = e.querySelector('.bs-lab'); if (lb) lb.style.left = (10 - e.offsetLeft) + 'px'; }
-    });
     // 공간 화면
     var open = BL.roomOpen(b, r.id, now()), tone = b.rooms[r.id].tone;
     var bg = $('#bs-bg'), want = ART['bg-' + (r.art || r.id)] || ''; if (bg.getAttribute('src') !== want) { bg.src = want; $('#bs-bgblur').src = want; }
@@ -16372,7 +16373,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     var nReady = b.plots.filter(function (x) { return BL.plotStage(x, t) === 'ready'; }).length, nEmpty = b.plots.filter(function (x) { return !x.crop; }).length;
     if (nReady) h += '<button type="button" class="bs-btn main all" data-all="harvest">🧺 모두 수확 <small>' + nReady + '칸</small></button>';
     if (!p) h += '<span class="bs-hint">' + (b.plots.length ? '밭통 한 번 톡 = 심기 · 두 번 톡 = 수확 · 1초 꾹 = 옮기기 · 빈 같은 밭통 4개 = 윗 등급' : '빈 텃밭이에요 · 밭통을 놓아 시작해요 (첫 밭통 무료)') + '</span></div>' +
-      (nEmpty && b.plots.length ? '<div class="bs-row"><span class="bs-sel">빈 밭 ' + nEmpty + '칸 모두 심기</span>' + Object.keys(C.crops).map(function (k) { var n = b.plots.filter(function (x) { return !x.crop && BL.canGrow(x, k); }).length;   // 그 작물을 심을 수 있는 빈 밭통 수 (밭통마다 심는 작물이 달라요)
+      (nEmpty && b.plots.length ? '<div class="bs-row"><span class="bs-sel keep">빈 밭 ' + nEmpty + '칸 모두 심기</span>' + Object.keys(C.crops).map(function (k) { var n = b.plots.filter(function (x) { return !x.crop && BL.canGrow(x, k); }).length;   // 그 작물을 심을 수 있는 빈 밭통 수 (밭통마다 심는 작물이 달라요)
         return '<button type="button" class="bs-btn all" data-all="plant:' + k + '"' + (n ? '' : ' disabled title="' + esc(BL.tierFor(k).name) + ' 이상에만 심어요"') + '><img alt="" src="' + (window.SHOP_ART && SHOP_ART['farm-' + k] || '') + '">' + C.crops[k].name + ' <small>' + (n ? n + '칸 · ' + (C.crops[k].grow / MIN) + '분' : esc(BL.tierFor(k).name.replace(' 밭통', '')) + ' 밭통부터') + '</small></button>'; }).join('') + '</div>' : '');
     else {
       var stg = BL.plotStage(p, t), ti = C.tiers.map(function (x) { return x.id; }).indexOf(p.tier), T = C.tiers[ti];
@@ -17322,6 +17323,8 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
     var ico = fl.slots.map(function (x) { var im = x.lock ? RA[(x.open ? 'lock-open-' : 'lock-closed-') + x.lock] : ''; return '<i class="' + (x.lock ? (x.open ? 'op' : 'cl') : 'em') + (x.busy ? ' busy' : '') + '">' + (im ? '<img alt="" src="' + im + '">' : '') + '</i>'; }).join('');
     var bh = '<span class="rd-lkrow">' + ico + '</span><b>' + fl.locked + '<small>/' + C.maxLocked + '</small></b>' + (zn > 1 ? '<span class="rd-lkzone">구역 ' + zn + '곳 함께</span>' : '') + (hot ? '<em>여는 중!</em>' : '');
     if (btn._h !== bh) { btn.innerHTML = bh; btn._h = bh; }
+    // 자리: 이름판 바로 오른쪽 (같은 줄 · 맨 위)
+    try { var nm = document.getElementById('bs-name'), z = btn.offsetWidth ? btn.getBoundingClientRect().width / btn.offsetWidth : 1; if (nm && z > 0) { var nr = nm.getBoundingClientRect(); btn.style.left = Math.round(nr.right / z + 10) + 'px'; btn.style.top = Math.round(nr.top / z + (nr.height / z - btn.offsetHeight) / 2) + 'px'; } } catch (er) { /* 무시 */ }
     btn.setAttribute('aria-label', '자물쇠 ' + fl.locked + ' / ' + C.maxLocked + ' 잠김' + (zn > 1 ? ' · 같은 층 구역 ' + zn + '곳 함께 보호' : '') + (hot ? ' · 여는 중' : '')); btn.classList.toggle('alarm', hot);
     P.classList.toggle('hidden', !def.open); if (!def.open) return;
     var inv = sn.mine.locks, sel = def.pickSlot != null ? fl.slots[def.pickSlot] : null;
