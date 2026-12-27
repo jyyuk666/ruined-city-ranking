@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261227-135903';</script>
+<script>window.BUILD_ID='20261227-145550';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3832,6 +3832,45 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
 .stake-tier:disabled { opacity: .4; cursor: default; }
 .pl-rpbet { font-weight: 900; }
 .mm-ev-row .mm-cpu { background: linear-gradient(#c9bbff, #8f7ae0); color: #14112a; }
+
+/* ---------- 고물 시세 그래프 (고물상 납품 화면) ---------- */
+.sh-mk-gbtn { flex: none; padding: 4px 14px; border-radius: 10px; font-size: 18px; font-weight: 900; color: #2a170a; background: linear-gradient(#ffd75e, #f0a51e); border: 2px solid #6d4a22; white-space: nowrap; cursor: pointer; }
+.sh-mk-m[data-mkchart] { cursor: pointer; }
+.sh-mkc-pop { position: absolute; inset: 0; z-index: 30; display: grid; place-items: center; background: rgba(0,0,0,.6); }
+.sh-mkc-pop.hidden { display: none; }
+.sh-mkc-box { width: min(1180px, 96%); height: 92%; display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; border-radius: 16px; background: #1f1710; border: 3px solid #7a5530; color: #efefef; box-shadow: 0 10px 40px rgba(0,0,0,.6); overflow: hidden; }
+.sh-mkc-head { display: flex; align-items: baseline; gap: 14px; }
+.sh-mkc-head b { font-family: "Black Han Sans", "Noto Sans KR", sans-serif; font-size: 30px; }
+.sh-mkc-head small { flex: 1; font-size: 16px; color: #c9b79a; }
+.sh-mkc-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sh-mkc-chips, .sh-mkc-rng { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.sh-mkc-chips { flex: 1; }
+.sh-mkc-bar button { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 16px; font-weight: 800; color: #efefef; background: #2e241a; border: 2px solid #4a3a28; cursor: pointer; }
+.sh-mkc-bar button.on { border-color: #f0c560; background: #4a3516; }
+.sh-mkc-bar button.off { color: #b9a88f; }
+.sh-mkc-bar button i, .sh-mkc-tip i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+.sh-mkc-chips .sep { font-size: 14px; color: #9c8c74; margin-left: 6px; }
+.sh-mkc-plot { position: relative; flex: 1; min-height: 0; }
+#mm-shop .sh-mkc-svg { display: block; width: 100%; height: 100%; touch-action: pan-y; stroke: none; stroke-width: 0; fill: initial; }
+#mm-shop .sh-mkc-svg text { stroke: none; }
+.sh-mkc-svg .grid { stroke: #3a2f24; stroke-width: 1; }
+.sh-mkc-svg .grid.v { stroke-dasharray: 2 4; }
+.sh-mkc-svg .base { stroke: #8a7a62; stroke-width: 1.5; stroke-dasharray: 6 4; }
+.sh-mkc-svg .ax { fill: #a89b88; font-size: 17px; font-weight: 700; }
+.sh-mkc-svg .ax.sub { font-size: 14px; }
+.sh-mkc-svg .ln { fill: none; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.sh-mkc-svg .dot { stroke: #1f1710; stroke-width: 2; }
+.sh-mkc-svg .lb { fill: #efefef; font-size: 17px; font-weight: 800; }
+.sh-mkc-svg .cross { stroke: #efefef; stroke-width: 1; opacity: .6; }
+.sh-mkc-tip { position: absolute; top: 6px; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; border-radius: 10px; background: rgba(20,14,9,.94); border: 1px solid #6d5a40; font-size: 15px; pointer-events: none; }
+.sh-mkc-tip b { font-size: 15px; color: #f0c560; }
+.sh-mkc-tip em { font-style: normal; font-weight: 900; }
+.sh-mkc-tw { overflow: auto; flex: 1; min-height: 0; }
+.sh-mkc-tbl { border-collapse: collapse; width: 100%; font-size: 15px; font-variant-numeric: tabular-nums; }
+.sh-mkc-tbl th, .sh-mkc-tbl td { padding: 4px 10px; border-bottom: 1px solid #3a2f24; text-align: right; white-space: nowrap; }
+.sh-mkc-tbl th:first-child, .sh-mkc-tbl td:first-child { text-align: left; }
+.sh-mkc-tbl thead th { position: sticky; top: 0; background: #2a1f15; }
+.sh-mkc-foot { font-size: 14px; color: #9c8c74; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -13843,7 +13882,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     if (st.mkBusy) return;
     if (!force && st.mk && st.mk.hour === SL.hourOf(Date.now())) return;
     st.mkBusy = true;
-    var done = function (r) { st.mkBusy = false; if (!r || !r.ok) r = localMarket(); st.mk = r.snap; st.mkUsed = r.used || {}; st.mkLocal = !!r.local; if (st.mode === 'rank' && !root.classList.contains('hidden')) render(); };
+    var done = function (r) { st.mkBusy = false; if (!r || !r.ok) r = localMarket(); st.mk = r.snap; st.mkUsed = r.used || {}; st.mkLocal = !!r.local; st.mkHist = r.hist || st.mkHist || [{ h: r.snap.hour, m: r.snap.mult }]; if (!root.querySelector('#shop-mkchart.hidden') && $('shop-mkchart')) drawChart(); if (st.mode === 'rank' && !root.classList.contains('hidden')) render(); };
     if (window.RaidUI && RaidUI.market) RaidUI.market().then(done, function () { done(null); }); else done(null);
   }
   function mkLeft(id) { var mk = st.mk; return mk ? Math.max(0, mk.cap - ((st.mkUsed || {})[id] || 0)) : 0; }
@@ -13857,7 +13896,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     var kindBox = function (id, open) {
       var j = SL.JUNK[id], m = mk.mult[id], tr = open ? mk.trend[id] : 0, left = mkLeft(id);
       return '<div class="sh-mk-kind' + (open ? '' : ' off') + '" data-mk="' + esc(id) + '"><div class="sh-mk-kh"><b>' + esc(j.name) + '</b>' +
-        (open ? '<span class="sh-mk-m' + (tr > 0 ? ' up' : tr < 0 ? ' down' : '') + '" title="시세 배수">×' + m.toFixed(2) + (tr > 0 ? ' ▲' : tr < 0 ? ' ▼' : '') + '</span>' : '<span class="sh-mk-m no">이번 주 납품 불가</span>') +
+        (open ? '<span class="sh-mk-m' + (tr > 0 ? ' up' : tr < 0 ? ' down' : '') + '" title="시세 그래프 보기" data-mkchart="' + esc(id) + '">×' + m.toFixed(2) + (tr > 0 ? ' ▲' : tr < 0 ? ' ▼' : '') + '</span>' : '<span class="sh-mk-m no">이번 주 납품 불가</span>') +
         '<small>전체 보유 ' + mk.supply[id] + '</small>' + (open ? '<small>이번 1시간 남은 양 ' + left + '</small>' : '') + '</div><div class="sh-mk-cards">' +
         MKG.map(function (g) {
           var k = id + ':' + g, n = have[k] || 0, rp = SL.deliverRP(id, g, m);
@@ -13865,7 +13904,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
         }).join('') + '</div></div>';
     };
     var others = SL.CONFIG.junk.map(function (j) { return j.id; }).filter(function (id) { return mk.kinds.indexOf(id) < 0; });
-    var L = '<div class="sh-mk-top">' + plate('고물상 · 이번 주 받는 고물 ' + mk.kinds.length + '가지') + '<span class="sh-mk-clock" id="shop-mk-clock">' + esc(mkClock()) + '</span></div>' +
+    var L = '<div class="sh-mk-top">' + plate('고물상 · 이번 주 받는 고물 ' + mk.kinds.length + '가지') + '<span class="sh-mk-clock" id="shop-mk-clock">' + esc(mkClock()) + '</span><button type="button" class="sh-mk-gbtn" data-mkchart="week" aria-label="시세 그래프 보기">📈 시세 그래프</button></div>' +
       '<div class="sh-mk-note">값 = 고물 값어치 × 시세 · 모두가 많이 가진 고물일수록 싸져요 (기준량 ' + mk.ref + ' · 생존자 ' + mk.users + '명' + (st.mkLocal ? ' · 서버 연결 안 됨: 이 기기 값' : '') + ')</div>' +
       '<div class="sh-mk-list" id="shop-mk-grid">' + mk.kinds.map(function (id) { return kindBox(id, true); }).join('') + '</div>' +
       plate('이번 주 납품 불가 · 만들어 두면 다른 주에 낼 수 있어요') + '<div class="sh-mk-list off">' + others.map(function (id) { return kindBox(id, false); }).join('') + '</div>';
@@ -13878,6 +13917,77 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       '<div class="sh-after">순위 ' + r0 + '위 → ' + r1 + '위</div>' +
       confirmBtn('납품하고 랭킹 포인트 받기', n > 0 && !over, !ks.length ? '' : !n ? '수량을 1개 이상 정해 주세요' : over, 'shop-go');
     return [L, R];
+  }
+  // ---------- 시세 그래프 (고물상 납품 화면 [📈 시세 그래프] · 시세 배수 칸을 눌러도 열려요) ----------
+  //  · 이번 주 5가지를 한 그래프에 (색은 이번 주 순서대로 고정) · 다른 고물은 하나씩 · 24시간 / 3일 / 7일
+  //  · 세로 = 시세 배수 (×1 = 보통 값 · 위로 갈수록 비싸요) · 눌러서(마우스를 올려서) 그 시간 값 보기 · 표로 보기
+  var MK_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b'];
+  var ch = { focus: 'week', range: 24, table: false, at: null };
+  function chartEl() {
+    var el = $('shop-mkchart'); if (el) return el;
+    el = document.createElement('div'); el.id = 'shop-mkchart'; el.className = 'sh-mkc-pop hidden'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', '고물 시세 그래프');
+    root.appendChild(el);
+    el.addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (e.target === el) { el.classList.add('hidden'); return; } if (!t) return;
+      if (t.dataset.mkx != null) { el.classList.add('hidden'); return; }
+      if (t.dataset.mkr) { ch.range = +t.dataset.mkr; ch.at = null; drawChart(); }
+      else if (t.dataset.mkf) { ch.focus = t.dataset.mkf; ch.at = null; drawChart(); }
+      else if (t.dataset.mkt != null) { ch.table = !ch.table; drawChart(); }
+    });
+    var pick = function (e) {
+      var svg = e.target.closest && e.target.closest('svg.sh-mkc-svg'); if (!svg) return;
+      var x; try { var pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; x = pt.matrixTransform(svg.getScreenCTM().inverse()).x; } catch (er) { var r = svg.getBoundingClientRect(); x = (e.clientX - r.left) / r.width * 900; }   // 상점이 확대·축소돼 있어도 그래프 좌표로
+      var g = ch.geo; if (!g) return; var h = Math.round(g.h0 + (x - g.L) / g.W * (g.h1 - g.h0)); h = Math.max(g.h0, Math.min(g.h1, h));
+      if (ch.at !== h) { ch.at = h; drawChart(true); }
+    };
+    el.addEventListener('pointermove', pick); el.addEventListener('pointerdown', pick);
+    el.addEventListener('pointerleave', function (e) { if (ch.at != null && e.pointerType === 'mouse') { ch.at = null; drawChart(true); } });   // 손가락은 뗀 뒤에도 값이 남아요
+    return el;
+  }
+  function openChart(focus) { ch.focus = focus && focus !== 'week' && SL.JUNK[focus] ? focus : 'week'; ch.at = null; ch.table = false; chartEl().classList.remove('hidden'); drawChart(); }
+  function hourText(h, short) { var d = new Date(h * 3600000 + 9 * 3600000), hh = d.getUTCHours(); return short ? (hh === 0 ? (d.getUTCMonth() + 1) + '/' + d.getUTCDate() : hh + '시') : (d.getUTCMonth() + 1) + '월 ' + d.getUTCDate() + '일 ' + hh + '시'; }
+  function drawChart(keepTable) {
+    var el = chartEl(), mk = st.mk; if (!mk) return;
+    var hist = (st.mkHist || []).slice().sort(function (a, b) { return a.h - b.h; }), h1 = mk.hour, h0 = h1 - ch.range + 1;
+    var rows = hist.filter(function (x) { return x.h >= h0 && x.h <= h1; });
+    var week = mk.kinds, ids = ch.focus === 'week' ? week : [ch.focus];
+    var colorOf = function (id) { var i = week.indexOf(id); return i >= 0 ? MK_COLORS[i] : '#d9c3a0'; };
+    var L = 60, R = 140, T = 18, B = 34, W = 900 - L - R, H = 380 - T - B, y0 = 0.4, y1 = 2.1;
+    ch.geo = { L: L, W: W, h0: h0, h1: h1 };
+    var X = function (h) { return L + (h1 === h0 ? W : (h - h0) / (h1 - h0) * W); }, Y = function (v) { return T + (y1 - v) / (y1 - y0) * H; };
+    var svg = '<svg class="sh-mkc-svg" viewBox="0 0 900 380" role="img" aria-label="시세 배수 그래프">';
+    [0.5, 1, 1.5, 2].forEach(function (v) { svg += '<line x1="' + L + '" x2="' + (L + W) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" class="' + (v === 1 ? 'base' : 'grid') + '"/><text x="' + (L - 8) + '" y="' + (Y(v) + 5) + '" class="ax" text-anchor="end">×' + v + '</text>'; });
+    svg += '<text x="' + (L + 6) + '" y="' + (Y(1) - 6) + '" class="ax sub">보통 값 ×1</text>';
+    var step = ch.range <= 24 ? 6 : ch.range <= 72 ? 12 : 24;
+    for (var hh = h1; hh >= h0; hh--) { var dh = new Date(hh * 3600000 + 9 * 3600000).getUTCHours(); if (dh % step === 0) svg += '<line x1="' + X(hh) + '" x2="' + X(hh) + '" y1="' + T + '" y2="' + (T + H) + '" class="grid v"/><text x="' + X(hh) + '" y="' + (T + H + 22) + '" class="ax" text-anchor="middle">' + hourText(hh, true) + '</text>'; }
+    var sim = rows.some(function (x) { return x.sim; }), ends = [];
+    ids.forEach(function (id) {
+      var pts = rows.filter(function (x) { return x.m && x.m[id] != null; }), d = '', prev = null;
+      pts.forEach(function (x) { d += (prev != null && x.h === prev + 1 ? 'L' : 'M') + X(x.h).toFixed(1) + ' ' + Y(x.m[id]).toFixed(1); prev = x.h; });
+      if (d) svg += '<path d="' + d + '" class="ln" stroke="' + colorOf(id) + '"/>';
+      var last = pts[pts.length - 1]; if (last) { svg += '<circle cx="' + X(last.h) + '" cy="' + Y(last.m[id]) + '" r="4" fill="' + colorOf(id) + '" class="dot"/>'; ends.push({ id: id, y: Y(last.m[id]), v: last.m[id] }); }
+    });
+    ends.sort(function (a, b) { return a.y - b.y; }); for (var i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 21) ends[i].y = ends[i - 1].y + 21;   // 끝 이름이 겹치지 않게
+    ends.forEach(function (e) { svg += '<rect x="' + (L + W + 8) + '" y="' + (e.y - 5) + '" width="10" height="10" rx="2" fill="' + colorOf(e.id) + '"/><text x="' + (L + W + 22) + '" y="' + (e.y + 5) + '" class="lb">' + esc(SL.JUNK[e.id].name) + ' ×' + e.v.toFixed(2) + '</text>'; });
+    var tip = '', tipSide = function () { return X(ch.at) > L + W / 2 ? 'left: 9%' : 'right: 17%'; };   // 짚은 곳 반대쪽에 (선을 가리지 않게)
+    if (ch.at != null) {
+      var row = rows.filter(function (x) { return x.h === ch.at; })[0];
+      svg += '<line x1="' + X(ch.at) + '" x2="' + X(ch.at) + '" y1="' + T + '" y2="' + (T + H) + '" class="cross"/>';
+      if (row) {
+        ids.forEach(function (id) { if (row.m[id] != null) svg += '<circle cx="' + X(ch.at) + '" cy="' + Y(row.m[id]) + '" r="5" fill="' + colorOf(id) + '" class="dot"/>'; });
+        tip = '<div class="sh-mkc-tip" style="' + tipSide() + '"><b>' + hourText(ch.at) + (row.sim ? ' · 시험 값' : '') + '</b>' + ids.slice().sort(function (a, b) { return (row.m[b] || 0) - (row.m[a] || 0); }).map(function (id) { return row.m[id] == null ? '' : '<span><i style="background:' + colorOf(id) + '"></i>' + esc(SL.JUNK[id].name) + ' <em>×' + row.m[id].toFixed(2) + '</em> · 보통 ' + SL.deliverRP(id, 'C', row.m[id]) + 'RP</span>'; }).join('') + '</div>';
+      } else tip = '<div class="sh-mkc-tip" style="' + tipSide() + '"><b>' + hourText(ch.at) + '</b><span>이 시간 기록이 없어요</span></div>';
+    }
+    svg += '</svg>';
+    var table = '<table class="sh-mkc-tbl"><thead><tr><th>시간</th>' + ids.map(function (id) { return '<th>' + esc(SL.JUNK[id].name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      rows.slice().reverse().slice(0, 48).map(function (x) { return '<tr><td>' + hourText(x.h) + (x.sim ? ' (시험)' : '') + '</td>' + ids.map(function (id) { return '<td>' + (x.m[id] != null ? '×' + x.m[id].toFixed(2) : '-') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table>';
+    var others = SL.CONFIG.junk.map(function (j) { return j.id; }).filter(function (id) { return week.indexOf(id) < 0; });
+    el.innerHTML = '<div class="sh-mkc-box"><div class="sh-mkc-head"><b>고물 시세 그래프</b><small>시세 배수 · 1시간마다 · 위로 갈수록 비싸게 받아요 · 다음 시세까지 ' + clockText((mk.next - Date.now()) / 1000) + '</small><button type="button" class="sh-x" data-mkx aria-label="그래프 닫기">×</button></div>' +
+      '<div class="sh-mkc-bar"><div class="sh-mkc-chips"><button type="button" data-mkf="week" class="' + (ch.focus === 'week' ? 'on' : '') + '">이번 주 5가지</button>' + week.map(function (id) { return '<button type="button" data-mkf="' + id + '" class="' + (ch.focus === id ? 'on' : '') + '"><i style="background:' + colorOf(id) + '"></i>' + esc(SL.JUNK[id].name) + '</button>'; }).join('') +
+      '<span class="sep">납품 불가</span>' + others.map(function (id) { return '<button type="button" data-mkf="' + id + '" class="off' + (ch.focus === id ? ' on' : '') + '">' + esc(SL.JUNK[id].name) + '</button>'; }).join('') + '</div>' +
+      '<div class="sh-mkc-rng">' + [[24, '24시간'], [72, '3일'], [168, '7일']].map(function (r) { return '<button type="button" data-mkr="' + r[0] + '" class="' + (ch.range === r[0] ? 'on' : '') + '">' + r[1] + '</button>'; }).join('') + '<button type="button" data-mkt class="' + (ch.table ? 'on' : '') + '">표로 보기</button></div></div>' +
+      (ch.table ? '<div class="sh-mkc-tw">' + table + '</div>' : '<div class="sh-mkc-plot">' + svg + tip + '</div>') +
+      '<div class="sh-mkc-foot">' + (rows.length < 2 ? '아직 기록이 적어요 · 1시간마다 한 점씩 늘어요 · ' : '') + (sim ? '시험 서버: 처음 연 시간 전의 기록은 흉내 값이에요 (표에 "시험") · ' : '') + '그래프를 누르면 그 시간 값이 보여요</div></div>';
   }
   setInterval(function () {
     if (st.mode !== 'rank' || root.classList.contains('hidden') || !st.mk) return;
@@ -14255,10 +14365,12 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   function setPartQty(pid, q) { if (!SL.PART[pid]) return; q = Math.max(0, Math.min(PART_MAX, Math.floor(+q) || 0)); if (q) st.partSel[pid] = q; else delete st.partSel[pid]; var keep = left.scrollTop; render(); left.scrollTop = keep; }
   function setMenu(m) { if (st.busy) return; if (m === 'build') { m = 'repair'; st.rtab = 'build'; } else if (m === 'repair') st.rtab = 'up'; st.rq = ''; st.menu = m; st.scat = 'all'; st.sel = {}; st.pct = null; st.repairSel = []; st.junkQty = 1; st.partSel = {}; closeBag(); render(); }   // 탭을 바꾸면 고른 것은 비워요 (섞이지 않게)
   root.addEventListener('click', function (e) {
-    var t = e.target.closest ? e.target.closest('button, [data-fix]') : null;
+    if (e.target.closest && e.target.closest('#shop-mkchart')) return;   // 시세 그래프 창은 따로 처리
+    var t = e.target.closest ? e.target.closest('button, [data-fix], [data-mkchart]') : null;
     if (!t || !root.contains(t)) { if (!e.target.closest || !e.target.closest('#shop-bagpop')) closeBag(); return; }
     if (t.id !== 'shop-bag' && !t.closest('#shop-bagpop')) closeBag();
     if (t.dataset.menu) return setMenu(t.dataset.menu);
+    if (t.dataset.mkchart) return openChart(t.dataset.mkchart);
     if (t.id === 'shop-close') return close();
     if (t.id === 'shop-bag') return toggleBag();
     if (t.id === 'shop-go') return onGo();
@@ -14355,7 +14467,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     if (mode === 'rank') mkLoad(true);
     say(mode === 'rank' ? '완성 고물을 납품해서 랭킹 포인트를 올려요 · 이번 주 받는 고물 5가지' : '어서 와요! 무엇을 거래할까요?');
   }
-  function close() { root.classList.add('hidden'); root.style.zIndex = ''; try { window.dispatchEvent(new Event('shop:close')); } catch (e) { /* 무시 */ } closeBag(); setTimeout(refreshDots, 0); if (window.FoodBag && window.FoodBag.reload) window.FoodBag.reload(); }
+  function close() { var mc0 = $('shop-mkchart'); if (mc0) mc0.classList.add('hidden'); root.classList.add('hidden'); root.style.zIndex = ''; try { window.dispatchEvent(new Event('shop:close')); } catch (e) { /* 무시 */ } closeBag(); setTimeout(refreshDots, 0); if (window.FoodBag && window.FoodBag.reload) window.FoodBag.reload(); }
   var openBtn = $('mm-shop-btn'); if (openBtn) openBtn.addEventListener('click', function () { open('shop'); });
   var rankBtn = $('mm-rank-btn'); if (rankBtn) rankBtn.addEventListener('click', function () { open('rank'); });
   // 수리 가능 고물 검색 · 나열 방식: 카드 칸만 다시 그려요 (검색창 글자·포커스 유지)
@@ -14364,7 +14476,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   root.addEventListener('change', function (e) { if (e.target.id === 'shop-rsort') { st.rsort = e.target.value; redrawGrid(); return; } });
   root.addEventListener('change', function (e) { var t = e.target; if (t.classList && t.classList.contains('sh-qin')) { var row = t.closest('.sh-part'); if (row) setPartQty(row.dataset.part, t.value); } });
   root.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('sh-qin')) e.target.blur(); });
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !root.classList.contains('hidden')) { if (!pop.classList.contains('hidden')) closeBag(); else close(); } });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !root.classList.contains('hidden')) { var mc = $('shop-mkchart'); if (mc && !mc.classList.contains('hidden')) { mc.classList.add('hidden'); return; } if (!pop.classList.contains('hidden')) closeBag(); else close(); } });
 
   // ---------- 빨간 점: 해야 할 일 · 끝난 일이 있는 메뉴 입구에 표시 · 다 하면 없어져요 ----------
   //  상점 입구 · 상점 [고물 조립·업그레이드] : 받을 작업(끝난 조립 · 업그레이드)이 있을 때만
@@ -14399,7 +14511,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     open: open, close: close, collect: collectFromTodo, jobText: function (w) { return (w.kind === 'build' ? '조립' : '업그레이드'); }, timeText: timeText, clockText: clockText, art: fixedArt, render: render, reload: function () { save = store.load(); render(); },
     state: function () {
       return { open: !root.classList.contains('hidden'), mode: st.mode, menu: st.menu, ptab: st.ptab, sel: JSON.parse(JSON.stringify(st.sel)), pct: st.pct, junk: st.junk, junkQty: st.junkQty, repairSel: st.repairSel.slice(), busy: st.busy, last: st.last, flying: st.flying || 0,
-        save: JSON.parse(JSON.stringify(save)), rank: SL.rankOf(save.rp), market: st.mk ? JSON.parse(JSON.stringify(st.mk)) : null, marketUsed: st.mkUsed || {}, marketLocal: !!st.mkLocal, preview: { farm: SL.previewFarm(st.sel), rp: st.mode === 'rank' ? SL.deliverPreview(st.sel, st.mk) : 0, cost: SL.previewFoodCost(st.sel) } };
+        save: JSON.parse(JSON.stringify(save)), rank: SL.rankOf(save.rp), market: st.mk ? JSON.parse(JSON.stringify(st.mk)) : null, marketHist: (st.mkHist || []).length, chart: $('shop-mkchart') && !$('shop-mkchart').classList.contains('hidden') ? { focus: ch.focus, range: ch.range, table: ch.table, at: ch.at } : null, marketUsed: st.mkUsed || {}, marketLocal: !!st.mkLocal, preview: { farm: SL.previewFarm(st.sel), rp: st.mode === 'rank' ? SL.deliverPreview(st.sel, st.mk) : 0, cost: SL.previewFoodCost(st.sel) } };
     }
   };
 })();
@@ -17245,13 +17357,18 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     // ---------- 고물상 시세 (1시간마다 모든 유저 보유량으로 다시 계산 · 그 시간 안에는 같은 값) ----------
     function marketOf(st) {
       var t = now(), h = SL.hourOf(t);
-      if (!st.market || st.market.hour !== h) st.market = SL.marketSnap(io.users().map(function (u) { return io.get(u); }), t, st.market);
+      if (!st.market || st.market.hour !== h) {
+        st.market = SL.marketSnap(io.users().map(function (u) { return io.get(u); }), t, st.market);
+        // 시세 기록 (그래프용): 1시간에 한 줄 · 최근 7일(168시간)만
+        st.mhist = (st.mhist || []).filter(function (x) { return x.h < h && x.h > h - 168; });
+        st.mhist.push({ h: h, m: clone(st.market.mult), s: clone(st.market.supply) });
+      }
       return st.market;
     }
     function market(uid) {
       var st = S(), snap = marketOf(st); io.setState(st);
       var me = uid ? io.get(uid) : null;
-      return { ok: true, snap: clone(snap), used: me ? clone(SL.usedThisHour(me, snap.hour)) : {} };
+      return { ok: true, snap: clone(snap), used: me ? clone(SL.usedThisHour(me, snap.hour)) : {}, hist: clone(st.mhist || []) };
     }
     function deliver(uid, sel, idem) {
       return run(idem && 'deliver:' + uid + ':' + idem, function (tx) {
@@ -17623,7 +17740,18 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
   }
   if (!hook()) document.addEventListener('DOMContentLoaded', hook);
   // 고물상: 시세 보기 · 납품 (서버 요청 흉내 · 실제 서버로 바꿀 자리)
-  function market() { ensureWorld(); return Net.call('market', [ME]); }
+  // 시험 서버를 처음 열면 시세 기록이 없어서, 지금 시세에서 거꾸로 지난 7일치를 흉내 값으로 채워 둬요 (sim: true · 그래프에 "시험 값"으로 표시)
+  function seedHist(snap) {
+    var st = W.state || {}; if (st.mhistSeeded || !snap) return false;
+    var h = snap.hour, cur = JSON.parse(JSON.stringify(snap.mult)), rows = [];
+    for (var k = h - 1; k > h - 168; k--) {
+      var m = {}; SL.CONFIG.junk.forEach(function (j) { var v = cur[j.id] + (Math.random() - 0.5) * 0.1 + (1 - cur[j.id]) * 0.03; cur[j.id] = Math.max(0.5, Math.min(2, v)); m[j.id] = Math.round(cur[j.id] * 100) / 100; });
+      rows.unshift({ h: k, m: m, sim: true });
+    }
+    st.mhist = rows.concat((st.mhist || []).filter(function (x) { return x.h >= h; })); st.mhistSeeded = true; W.state = st; saveW();
+    return true;
+  }
+  function market() { ensureWorld(); return Net.call('market', [ME]).then(function (r) { if (r && r.ok && seedHist(r.snap)) r.hist = JSON.parse(JSON.stringify(W.state.mhist)); return r; }); }
   function deliver(sel, idem) { ensureWorld(); return Net.call('deliver', [ME, sel, idem]); }
   window.RaidUI = { market: market, deliver: deliver, enter: enterTo, open: open, close: close, isOpen: isOpen, server: srv, net: Net, world: function () { return W; }, ensureWorld: ensureWorld, bot: botRaid, stopBot: stopBot, botState: function () { return bot ? { atk: bot.atk, sid: bot.sid, room: bot.room, log: bot.log.slice() } : null; },
     state: function () { return { view: st.view, sid: st.sid, def: st.def, room: st.room, slot: st.slot, key: st.key, anim: !!st.anim }; }, defRender: defRender, ME: ME };
