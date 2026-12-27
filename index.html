@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261227-154018';</script>
+<script>window.BUILD_ID='20261227-162445';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -13971,7 +13971,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     var week = mk.kinds, ids = ch.focus === 'week' ? week : [ch.focus];
     var colorOf = function (id) { var i = week.indexOf(id); return i >= 0 ? MK_COLORS[i] : '#d9c3a0'; };
     var v = function (x, id) { return x && x.m && x.m[id] != null ? valOf(id, g, x.m[id]) : null; };
-    var dAt = function (h, id) { var a = v(byH[h], id), b = v(byH[h - 1], id); return a == null || b == null ? null : a - b; };
+    var dAt = function (h, id) { var a = v(byH[h], id), b = v(byH[h - 1] || prevRow(h), id); return a == null || b == null ? null : a - b; };
     var lo = Infinity, hi = -Infinity; rows.forEach(function (x) { ids.forEach(function (id) { var q = v(x, id); if (q != null) { lo = Math.min(lo, q); hi = Math.max(hi, q); } }); });
     if (!isFinite(lo)) { lo = 0; hi = 10; }
     if (ids.length === 1) { var base = SL.itemValue(ids[0], g); lo = Math.min(lo, base); hi = Math.max(hi, base); }
@@ -14015,9 +14015,10 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       '<div class="sh-mkc-foot">' + (rows.length < 2 ? '아직 기록이 적어요 · 1시간마다 한 점씩 늘어요 · ' : '') + (sim ? '시험 서버: 처음 연 시간 전의 기록은 흉내 값이에요 (표에 "시험") · ' : '') + '그래프를 누르면 그 시간 값이 보여요</div></div>';
   }
   // 납품 화면 고물 줄: 지금 가치 (보통 1개 RP) + 1시간 전보다 ▲▼
+  function prevRow(h) { var p = null; (st.mkHist || []).forEach(function (x) { if (x.h < h && (!p || x.h > p.h)) p = x; }); return p; }
   function nowDelta(id, g) {
     var mk = st.mk; if (!mk) return null;
-    var prev = (st.mkHist || []).filter(function (x) { return x.h === mk.hour - 1; })[0];
+    var prev = prevRow(mk.hour);   // 1시간 전 기록 · 그 시간에 아무도 안 열었으면 그 앞의 마지막 기록
     return prev && prev.m && prev.m[id] != null ? valOf(id, g || 'C', mk.mult[id]) - valOf(id, g || 'C', prev.m[id]) : null;
   }
   setInterval(function () {
