@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261226-011919';</script>
+<script>window.BUILD_ID='20261227-135903';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3792,6 +3792,47 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
 /* 배치도 버튼: 아래 ◀ 구역 화살표와 같은 크기 · 같은 모양 */
 .bs-tomap { top: 70px; width: 62px; height: 150px; gap: 6px; border-radius: 16px; } .bs-tomap b { font-size: 30px; } .bs-tomap small { font-size: 15px; letter-spacing: 2px; }
 
+/* ---------- 고물상 납품 (랭킹 모드): 이번 주 받는 고물 5가지 · 종류마다 시세 배수 · 등급 카드 3장 ---------- */
+.sh-mk-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
+.sh-mk-top .sh-plate { align-self: auto; }
+.sh-mk-clock { font-size: 19px; font-weight: 800; color: #ffd98a; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sh-mk-note { flex: none; font-size: 17px; font-weight: 700; color: #e9d6b4; opacity: .9; }
+.sh-mk-list { display: flex; flex-direction: column; gap: 8px; flex: none; }
+.sh-mk-kind { display: grid; grid-template-columns: 230px 1fr; gap: 10px; align-items: stretch; padding: 6px 8px; border-radius: 12px; background: rgba(0,0,0,.28); border: 2px solid #6d4a22; }
+.sh-mk-kh { display: flex; flex-direction: column; justify-content: center; gap: 2px; min-width: 0; color: #f3e6cf; }
+.sh-mk-kh b { font-family: "Black Han Sans", "Noto Sans KR", sans-serif; font-size: 28px; line-height: 1.05; }
+.sh-mk-kh small { font-size: 15px; font-weight: 700; color: #d9c3a0; line-height: 1.2; }
+.sh-mk-m { align-self: flex-start; padding: 1px 12px; border-radius: 999px; font-size: 21px; font-weight: 900; color: #2a170a; background: #f0c560; font-variant-numeric: tabular-nums; }
+.sh-mk-m.up { background: #8ee07a; }
+.sh-mk-m.down { background: #ff9a7a; }
+.sh-mk-m.no { background: #6b5a48; color: #e8dccb; font-size: 17px; }
+.sh-mk-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; min-width: 0; }
+.sh-mk-cards .sh-card { flex-direction: row; gap: 8px; padding: 4px 8px; min-height: 84px; }
+.sh-mk-cards .sh-ph { flex: none; width: 64px; min-height: 0; }
+.sh-mk-cards .sh-ph img { max-height: 64px; }
+.sh-mk-cards .sh-nm { display: none; }
+.sh-mk-cards .sh-pill { padding: 1px 8px; font-size: 16px; }
+.sh-mk-cards .sh-pill em { font-size: 19px; }
+.sh-mk-cards .sh-card { flex-wrap: wrap; align-content: center; justify-content: center; }
+.sh-mk-cards .sh-grade { top: 2px; left: 2px; font-size: 12px; padding: 0 5px; border-width: 1px; }
+.sh-mk-list.off .sh-mk-kind { opacity: .62; }
+.sh-mk-list.off .sh-mk-cards .sh-card { min-height: 64px; }
+.sh-mk-list.off .sh-mk-cards .sh-ph img { max-height: 46px; }
+
+/* ---------- 매칭 화면: 랭킹 포인트 판돈 고르기 (작게 · 중간 · 크게 / 컴퓨터 대결) ---------- */
+.stake-tiers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(6px, calc(var(--vw) * 1), 12px); margin: clamp(4px, calc(var(--vh) * 1.4), 12px) 0; }
+.stake-tiers:has(.stake-tier.cpu:not([hidden])) { grid-template-columns: minmax(0, 320px); justify-content: center; }
+.stake-tier { appearance: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: clamp(6px, calc(var(--vh) * 1.6), 12px) 6px; border-radius: 14px; cursor: pointer;
+  background: #1d1b19; border: 2px solid #3a3733; color: #f3e6cf; font: inherit; }
+.stake-tier[hidden] { display: none; }
+.stake-tier b { font-size: clamp(13px, calc(var(--vh) * 3.6), 20px); font-weight: 900; }
+.stake-tier em { font-style: normal; font-size: clamp(16px, calc(var(--vh) * 5), 28px); font-weight: 900; color: var(--amber); }
+.stake-tier small { font-size: clamp(9px, calc(var(--vh) * 2.2), 12px); color: var(--muted); white-space: nowrap; }
+.stake-tier.on { border-color: var(--amber); background: #2c2212; box-shadow: 0 0 0 2px rgba(255,190,60,.35), 0 0 18px rgba(255,190,60,.35); }
+.stake-tier:disabled { opacity: .4; cursor: default; }
+.pl-rpbet { font-weight: 900; }
+.mm-ev-row .mm-cpu { background: linear-gradient(#c9bbff, #8f7ae0); color: #14112a; }
+
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
   <style>html.booting #app > :not(#login-screen) { visibility: hidden !important; } html.booting body { background: #0b0a09; } html.booting body::after { content: '불러오는 중…'; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #c9bba2; font: 700 16px sans-serif; letter-spacing: 1px; }</style>
@@ -3903,35 +3944,34 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
         <div class="kicker">폐허 도시 랭킹전 · 연습 경기</div>
         <h1>콤보 격투</h1>
         <p class="opening">마지막 열차가 떠난 지 오래다. 선로는 물에 잠겼고, 역의 시계는 멈췄다.<br>이제 이곳이 네 거점이다.</p>
-        <p class="lead">7칸 콤보를 입력해 공격! 콤보 <b>5번</b>을 먼저 적중시키면 그 라운드 <b>KO</b>.<br><b>3판 2선승</b> · 음식을 걸고 싸워서 이기면 상대 음식을 가져와요.</p>
+        <p class="lead">7칸 콤보를 입력해 공격! 콤보 <b>5번</b>을 먼저 적중시키면 그 라운드 <b>KO</b>.<br><b>3판 2선승</b> · 컴퓨터 대결은 20 RP 를 걸고, 이기면 +10 RP 예요.</p>
         <div class="diff" role="radiogroup" aria-label="상대 실력">
           <span class="diff-label">상대 실력</span>
           <button class="chip" data-diff="easy" role="radio" aria-checked="false">쉬움</button>
           <button class="chip on" data-diff="normal" role="radio" aria-checked="true">보통</button>
           <button class="chip" data-diff="hard" role="radio" aria-checked="false">어려움</button>
         </div>
-        <div class="btn-row"><button id="start-btn" class="btn primary">음식 걸고 매칭</button><button id="back-main-btn" class="btn">메인으로</button></div>
+        <div class="btn-row"><button id="start-btn" class="btn primary">컴퓨터 대결 시작 · 20 RP</button><button id="back-main-btn" class="btn">메인으로</button></div>
         <p class="hint">휴대폰: 화면의 숫자패드·방향키를 터치 &nbsp;|&nbsp; PC: 키보드 숫자키·방향키 (Enter로 시작)</p>
       </div>
     </div>
 
-    <!-- 매칭 화면: 음식 걸기 (내가 건 포인트만큼 상대도 같은 포인트의 음식을 걸어요) -->
+    <!-- 매칭 화면: 랭킹 포인트 걸기 (사람: 작게 20 · 중간 100 · 크게 500 / 컴퓨터: 20 걸고 이기면 +10) -->
     <div id="stake-screen" class="overlay hidden">
       <div class="panel stake-panel">
-        <div class="kicker">결투 매칭 · 음식 걸기</div>
-        <h2>무엇을 걸까요?</h2>
-        <p class="lead">내가 건 포인트만큼 상대도 같은 포인트의 음식을 걸어요. <b>3판 2선승</b>으로 이기면 상대 음식이 내 가방으로!</p>
-        <div class="stake-grid" id="stake-grid">
-          <div class="stake-item" data-stake="water"><b>물</b><small><span class="pt">1포인트</span> · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="물 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="물 하나 더 걸기">+</button></div></div>
-          <div class="stake-item" data-stake="bread"><b>빵</b><small><span class="pt">3포인트</span> · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="빵 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="빵 하나 더 걸기">+</button></div></div>
-          <div class="stake-item" data-stake="tuna"><b>참치캔</b><small><span class="pt">6포인트</span> · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="참치캔 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="참치캔 하나 더 걸기">+</button></div></div>
-          <div class="stake-item" data-stake="spam"><b>스팸</b><small><span class="pt">10포인트</span> · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="스팸 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="스팸 하나 더 걸기">+</button></div></div>
-          <div class="stake-item" data-stake="meat"><b>고기</b><small><span class="pt">20포인트</span> · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="고기 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="고기 하나 더 걸기">+</button></div></div>
+        <div class="kicker">결투 매칭 · 랭킹 포인트 걸기</div>
+        <h2>얼마를 걸까요?</h2>
+        <p class="lead">랭킹 포인트(RP)를 걸고 겨뤄요. <b>3판 2선승</b>으로 이기면 건 만큼 받고, 지면 잃어요.</p>
+        <div class="stake-tiers" id="stake-tiers">
+          <button type="button" class="stake-tier" data-tier="s"><b>작게</b><em>20 RP</em><small>누구나</small></button>
+          <button type="button" class="stake-tier" data-tier="m"><b>중간</b><em>100 RP</em><small>1,000 RP 이상</small></button>
+          <button type="button" class="stake-tier" data-tier="l"><b>크게</b><em>500 RP</em><small>5,000 RP 이상</small></button>
+          <button type="button" class="stake-tier cpu" data-tier="cpu"><b>컴퓨터 대결</b><em>20 RP</em><small>이기면 +10 · 지면 −20</small></button>
         </div>
         <div class="stake-vs">
-          <div class="side me"><small>내가 건 음식</small><b id="stake-mine">없음</b><span id="stake-mine-pts">0포인트</span></div>
+          <div class="side me"><small>내 랭킹 포인트</small><b id="stake-mine">0 RP</b><span id="stake-mine-pts">지면 0 RP</span></div>
           <span class="vs">VS</span>
-          <div class="side cpu"><small>상대가 건 음식</small><b id="stake-opp">없음</b><span id="stake-opp-pts">0포인트</span></div>
+          <div class="side cpu"><small>이기면</small><b id="stake-opp">+0 RP</b><span id="stake-opp-pts">0 RP</span></div>
         </div>
         <p class="hint" id="stake-msg"></p>
         <div class="btn-row"><button id="stake-go" class="btn primary">결투 시작</button><button id="stake-back" class="btn">뒤로</button></div>
@@ -4015,7 +4055,7 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
       </div>
     </div>
 
-    <!-- PvP 로비: ① 방 만들기 (먼저 떠요) → 음식 걸기 → ③ 매칭 대기 / ✕로 닫으면 ② 방 찾기 (이미 만들어진 방에 들어가기) -->
+    <!-- PvP 로비: ① 방 만들기 (먼저 떠요) → 랭킹 포인트 걸기 → ③ 매칭 대기 / ✕로 닫으면 ② 방 찾기 (이미 만들어진 방에 들어가기) -->
     <div id="pvp-lobby" class="overlay hidden">
       <div class="panel pvp-panel pl-panel" id="pl-create" role="dialog" aria-modal="true" aria-labelledby="pl-create-h">
         <button type="button" class="px-x in" id="pl-create-x" aria-label="방 만들기 닫고 방 찾기">✕</button>
@@ -4050,7 +4090,7 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
       </div>
     </div>
 
-    <!-- PvP: 음식을 걸면 상대를 찾고, 세 종목 중 하나를 무작위로 뽑아요 -->
+    <!-- PvP: 랭킹 포인트를 걸면 상대를 찾고, 세 종목 중 하나를 무작위로 뽑아요 -->
     <div id="pvp-match" class="overlay hidden" aria-live="polite">
       <div class="panel pvp-panel">
         <div class="kicker" id="pvp-kicker">결투장 입장 중…</div>
@@ -4177,23 +4217,23 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
           <button type="button" id="mm-shop-btn" class="mm-shop-btn" aria-label="생존자 상점 들어가기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1a1006" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9h16M10 20v-5h4v5"/></svg>상점 입장</button>
         </section>
 
-        <!-- 랭킹 포인트 구매 (상점 카드 바로 아래): 랭킹 포인트는 음식으로만 사요 -->
+        <!-- 고물상 납품 (상점 카드 바로 아래): 완성 고물을 납품해서 랭킹 포인트를 올려요 -->
         <section class="mm-rankcard" aria-label="랭킹 포인트">
-          <div class="mm-rankcard-head"><h2>랭킹 포인트</h2><small>음식으로만 구매</small></div>
+          <div class="mm-rankcard-head"><h2>랭킹 포인트</h2><small>고물 납품 · 대결</small></div>
           <div class="mm-rankcard-val"><b id="mm-rp">320</b><span>RP</span><em id="mm-rp-rank">-</em></div>
-          <button type="button" id="mm-rank-btn" class="mm-rank-btn" aria-label="랭킹 포인트 구매하기 (음식으로 교환)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14112a" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 20V14M10 20V10M15 20V6M20 20V3"/></svg>포인트 구매</button>
+          <button type="button" id="mm-rank-btn" class="mm-rank-btn" aria-label="고물상 납품 (완성 고물 → 랭킹 포인트)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#14112a" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 20V14M10 20V10M15 20V6M20 20V3"/></svg>고물 납품</button>
         </section>
 
         <!-- 랭킹전 종목 -->
         <section class="mm-events" aria-label="경기 모드">
-          <div class="mm-events-head"><h2>경기 모드</h2><small>연습하거나, 음식을 걸고 결투장</small></div>
+          <div class="mm-events-head"><h2>경기 모드</h2><small>연습하거나, 랭킹 포인트를 걸고 결투장</small></div>
           <div class="mm-ev open mm-mode-practice">
             <img data-art="combo" alt="옥상에서 격투하는 두 캐릭터">
-            <div class="mm-ev-in"><div><span class="mm-badge">혼자 연습 · 음식 걸기 없음</span><b>연습 게임</b><small>세 종목 중 하나를 골라 연습해요</small></div><button type="button" id="mm-practice" class="mm-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1a1006" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>종목 고르기</button></div>
+            <div class="mm-ev-in"><div><span class="mm-badge">혼자 연습 · 컴퓨터 대결 20 RP</span><b>연습 게임</b><small>세 종목 중 하나를 골라 연습해요</small></div><button type="button" id="mm-practice" class="mm-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1a1006" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>종목 고르기</button></div>
           </div>
           <div class="mm-ev open mm-mode-pvp">
             <img data-art="debris" alt="강 위 철골 시소 위에서 고물을 던지는 두 캐릭터">
-            <div class="mm-ev-in"><div><span class="mm-badge new">음식을 걸고 대결</span><b>결투장</b><small>매칭되면 세 종목 중 하나가 무작위로 배정!</small></div><button type="button" id="mm-pvp" class="mm-pvp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffd0b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>결투장 입장</button></div>
+            <div class="mm-ev-in"><div><span class="mm-badge new">랭킹 포인트 걸고 대결</span><b>결투장</b><small>매칭되면 세 종목 중 하나가 무작위로 배정!</small></div><button type="button" id="mm-pvp" class="mm-pvp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ffd0b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 17.5L3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2M9.5 17.5L21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2"/></svg>결투장 입장</button></div>
           </div>
           <!-- 승리 규칙 줄(콤보 3판 2선승 · 해저/잔해 3게임 2선승)은 뺐어요 -->
         </section>
@@ -4220,25 +4260,25 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
         </div>
         <div id="mm-practice-pop" class="mm-pop hidden" role="dialog" aria-modal="true" aria-labelledby="mm-practice-title">
           <div class="mm-pop-box">
-            <div class="mm-pop-head"><h2 id="mm-practice-title">연습 게임 · 종목 고르기</h2><small>음식을 걸지 않아요 · 끝날 때마다 선물 상자 (식량 또는 고물 · 종목마다 10번까지)</small><button type="button" class="mm-pop-x" id="mm-practice-close" aria-label="닫기">✕</button></div>
+            <div class="mm-pop-head"><h2 id="mm-practice-title">연습 게임 · 종목 고르기</h2><small>연습: 걸기 없음 · 선물 상자 (종목마다 10번) · 컴퓨터 대결: 20 RP 걸고 이기면 +10</small><button type="button" class="mm-pop-x" id="mm-practice-close" aria-label="닫기">✕</button></div>
             <div class="mm-pop-list">
           <div class="mm-ev pr-combo">
             <img data-art="combo" alt="옥상에서 격투하는 두 캐릭터">
             <span id="mm-record" class="mm-rec mm-rec-top">아직 기록이 없어요</span>
             <div class="mm-ev-in">
               <div><span class="mm-badge">종목 1 · 3판 2선승</span><b>콤보 격투</b><small>7칸 콤보를 먼저 완성해 공격!</small></div>
-              <div class="mm-ev-row"><button type="button" id="mm-play" class="mm-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1a1006" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>연습 시작</button></div>
+              <div class="mm-ev-row"><button type="button" id="mm-play" class="mm-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1a1006" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>연습 시작</button><button type="button" id="mm-cpu-combo" class="mm-play mm-cpu" aria-label="컴퓨터와 20 RP 걸고 대결">컴퓨터 대결 · 20 RP</button></div>
             </div>
           </div>
           <div class="mm-ev uw-open">
             <img data-art="underwater" alt="물속 난파선을 헤엄치는 두 캐릭터">
             <span id="mm-uw-record" class="mm-rec mm-rec-top">아직 기록이 없어요</span>
-            <div class="mm-ev-in"><div><span class="mm-badge">종목 2 · 3게임 2선승</span><b>해저 탈출</b><small>보물 5종을 모아 해안으로 먼저 복귀!</small></div><button type="button" id="mm-uw-play" class="mm-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1a1006" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>연습 시작</button></div>
+            <div class="mm-ev-in"><div><span class="mm-badge">종목 2 · 3게임 2선승</span><b>해저 탈출</b><small>보물 5종을 모아 해안으로 먼저 복귀!</small></div><div class="mm-ev-row"><button type="button" id="mm-uw-play" class="mm-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1a1006" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>연습 시작</button><button type="button" id="mm-cpu-uw" class="mm-play mm-cpu" aria-label="컴퓨터와 20 RP 걸고 대결">컴퓨터 대결 · 20 RP</button></div></div>
           </div>
           <div class="mm-ev db-open">
             <img data-art="debris" alt="강 위 철골 시소 위에서 고물을 던지는 두 캐릭터">
             <span id="mm-db-record" class="mm-rec mm-rec-top">아직 기록이 없어요</span>
-            <div class="mm-ev-in"><div><span class="mm-badge">종목 3 · 3게임 2선승</span><b>잔해 투척전</b><small>철골 시소 결투! 상대 더미를 무너뜨려 강에 빠뜨려라</small></div><button type="button" id="mm-db-play" class="mm-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1a1006" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>연습 시작</button></div>
+            <div class="mm-ev-in"><div><span class="mm-badge">종목 3 · 3게임 2선승</span><b>잔해 투척전</b><small>철골 시소 결투! 상대 더미를 무너뜨려 강에 빠뜨려라</small></div><div class="mm-ev-row"><button type="button" id="mm-db-play" class="mm-play"><svg width="16" height="16" viewBox="0 0 24 24" fill="#1a1006" aria-hidden="true"><path d="M6 4l14 8-14 8z"/></svg>연습 시작</button><button type="button" id="mm-cpu-db" class="mm-play mm-cpu" aria-label="컴퓨터와 20 RP 걸고 대결">컴퓨터 대결 · 20 RP</button></div></div>
           </div>
             </div>
           </div>
@@ -4249,7 +4289,7 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
           <header class="sh-head">
             <img class="sh-head-art" data-shop-art="header" alt="황혼의 폐역 승강장, 천막 아래 '생존자 상점' 간판과 털모자를 쓴 상인">
             <h2 id="shop-title" class="sr-only">생존자 상점</h2>
-            <div class="sh-modebar" id="shop-modebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V14M10 20V10M15 20V6M20 20V3"/></svg><b>랭킹 포인트 구매</b><span>랭킹 포인트는 음식으로만 살 수 있어요</span></div>
+            <div class="sh-modebar" id="shop-modebar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V14M10 20V10M15 20V6M20 20V3"/></svg><b>고물상 납품</b><span>완성 고물 → 랭킹 포인트 · 값은 1시간마다 바뀌어요</span></div>
             <div class="sh-stats">
               <div class="sh-stat" id="sh-stat-points"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22V9M12 9c-3 0-5-2-5-5 3 0 5 2 5 5zm0 0c3 0 5-2 5-5-3 0-5 2-5 5zm0 5c-3 0-5-2-5-5 3 0 5 2 5 5zm0 0c3 0 5-2 5-5-3 0-5 2-5 5z"/></svg><span>식량 교환 포인트</span><b id="shop-points">0</b></div>
               <div class="sh-stat" id="sh-stat-rp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V14M10 20V10M15 20V6M20 20V3"/></svg><span>랭킹 포인트</span><b id="shop-rp">0</b></div>
@@ -4290,7 +4330,7 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
             <section class="rk-me" aria-label="내 랭킹">
               <div class="rk-me-img"><img data-art="hero" alt="내 캐릭터"></div>
               <div class="rk-me-info" id="rk-me-info"></div>
-              <button type="button" class="rk-buy" id="rk-buy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V14M10 20V10M15 20V6M20 20V3"/></svg>랭킹 포인트 구매</button>
+              <button type="button" class="rk-buy" id="rk-buy"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V14M10 20V10M15 20V6M20 20V3"/></svg>고물 납품하러 가기</button>
             </section>
             <section class="rk-board" aria-label="전체 순위">
               <div class="rk-top3" id="rk-top3"></div>
@@ -4342,9 +4382,9 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
             </div>
             <div class="tw-col">
               <div class="tw-stake" id="db-stake">
-                <div class="tw-stake-head"><b>음식 걸고 매칭</b><small>이기면 상대가 건 음식이 내 가방에, 지면 내가 건 음식이 빠져요</small></div>
-                <div class="tw-stake-grid" id="db-stake-grid"></div>
-                <div class="tw-stake-vs"><span><small>내가 건 음식</small><b id="db-stake-mine">없음</b></span><i>VS</i><span><small>상대가 건 음식</small><b id="db-stake-opp">없음</b></span></div>
+                <div class="tw-stake-head"><b>컴퓨터 대결 · 랭킹 포인트 걸기</b><small>20 RP 를 걸어요 · 3게임 2선승으로 이기면 +10 RP, 지면 −20 RP</small></div>
+                <div class="tw-stake-grid" id="db-stake-grid" hidden></div>
+                <div class="tw-stake-vs"><span><small>내 랭킹 포인트</small><b id="db-stake-mine">0 RP</b></span><i>VS</i><span><small>이기면</small><b id="db-stake-opp">+10 RP</b></span></div>
                 <p class="tw-stake-msg" id="db-stake-msg"></p>
               </div>
               <div class="tw-lv" role="group" aria-label="상대 실력"><span>상대 실력</span><button type="button" data-lv="easy">쉬움</button><button type="button" data-lv="normal">보통</button><button type="button" data-lv="hard">어려움</button></div>
@@ -4358,7 +4398,7 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
             <h2 id="db-res-title">승리!</h2><p id="db-res-why"></p>
             <p class="tw-res-stake" id="db-res-stake" hidden></p>
             <div class="tw-res-stats" id="db-res-stats"></div>
-            <div class="tw-btns"><button type="button" class="tw-ghost" id="db-res-main">메인으로</button><button type="button" class="tw-rp" id="db-res-rp" hidden>랭킹 포인트 구매</button><button type="button" class="tw-go" id="db-again">다시 매칭</button></div>
+            <div class="tw-btns"><button type="button" class="tw-ghost" id="db-res-main">메인으로</button><button type="button" class="tw-rp" id="db-res-rp" hidden>고물 납품</button><button type="button" class="tw-go" id="db-again">다시 매칭</button></div>
           </div>
         </div>
       </div>
@@ -4426,18 +4466,17 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
         <div class="panel uw-panel">
           <div class="kicker">폐허 도시 랭킹전 · 두 번째 종목</div>
           <h2>해저 탈출</h2>
-          <!-- 맵 뽑기: 음식 걸고 매칭이 되면, 그림 한 장 안에서 네 맵 그림이 빠르게 바뀌다가 이번 맵에서 멈춰요 -->
+          <!-- 맵 뽑기: 매칭이 되면, 그림 한 장 안에서 네 맵 그림이 빠르게 바뀌다가 이번 맵에서 멈춰요 -->
           <div class="uw-roulette idle" id="uw-roulette" aria-label="맵 뽑기">
             <i id="uw-rimg" style="background-image:url(assets/underwater/maps-web/common-pier.jpg)"></i>
             <span class="uw-rq" aria-hidden="true">?</span>
             <b id="uw-rname">매칭되면 맵을 뽑아요</b>
           </div>
           <div class="uw-mapname" id="uw-mapname">이번 맵 · <b id="uw-mapname-t">? (매칭 뒤 뽑기)</b></div>
-          <!-- 음식 걸고 매칭 (콤보 격투와 같은 방식: 내가 건 포인트만큼 상대도 같은 포인트의 음식을 걸어요) -->
+          <!-- 컴퓨터 대결 판돈 (20 RP · 이기면 +10) -->
           <div class="uw-stake" id="uw-stake">
-            <div class="uw-stake-head"><b>음식 걸고 매칭</b><small>이기면 상대가 건 음식이 내 가방에, 지면 내가 건 음식이 빠져요</small></div>
-            <div class="uw-stake-grid" id="uw-stake-grid"><div class="uw-sitem" data-food="water"><b>물</b><small>1P · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="물 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="물 하나 더 걸기">+</button></div></div><div class="uw-sitem" data-food="bread"><b>빵</b><small>3P · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="빵 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="빵 하나 더 걸기">+</button></div></div><div class="uw-sitem" data-food="tuna"><b>참치캔</b><small>6P · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="참치캔 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="참치캔 하나 더 걸기">+</button></div></div><div class="uw-sitem" data-food="spam"><b>스팸</b><small>10P · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="스팸 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="스팸 하나 더 걸기">+</button></div></div><div class="uw-sitem" data-food="meat"><b>고기</b><small>20P · 보유 <em data-have>0</em></small><div class="stepper"><button type="button" data-d="-1" aria-label="고기 하나 빼기">&minus;</button><span data-n>0</span><button type="button" data-d="1" aria-label="고기 하나 더 걸기">+</button></div></div></div>
-            <div class="uw-stake-vs"><span class="me"><small>내가 건 음식</small><b id="uw-stake-mine">없음</b></span><i>VS</i><span class="cpu"><small>상대가 건 음식</small><b id="uw-stake-opp">없음</b></span><em id="uw-stake-pts">0포인트</em></div>
+            <div class="uw-stake-head"><b>컴퓨터 대결 · 랭킹 포인트 걸기</b><small>20 RP 를 걸어요 · 3게임 2선승으로 이기면 +10 RP, 지면 −20 RP</small></div>
+            <div class="uw-stake-vs"><span class="me"><small>내 랭킹 포인트</small><b id="uw-stake-mine">0 RP</b></span><i>VS</i><span class="cpu"><small>이기면</small><b id="uw-stake-opp">+10 RP</b></span><em id="uw-stake-pts">판돈 20 RP</em></div>
             <p class="uw-stake-msg" id="uw-stake-msg"></p>
           </div>
           <p class="lead">물 위에서 출발해 <b>아래로 잠수</b>! 보물상자를 지나가며 <b>목표 물건 5종</b>을 모두 찾고, <b>복귀 지점</b>에 먼저 도착하면 승리예요.</p>
@@ -8116,7 +8155,8 @@ window.UW_TEX = {
 // 생존자 상점 규칙 (상점_수정.pdf) — 화면 없이 계산·검증·저장만 해요. 브라우저(window.ShopLogic)와 node 테스트에서 같이 써요.
 //  · 음식 구매: 식량 교환 포인트 → 음식
 //  · 포인트 구매 > 식량 교환 포인트: 거점 파밍 물품 → 식량 교환 포인트
-//  · 포인트 구매 > 랭킹 포인트: 음식 → 랭킹 포인트(전체 순위에 반영)
+//  · 고물상 납품: 완성 고물 → 랭킹 포인트 (이번 주 받는 고물 5가지 · 값은 1시간마다 전체 보유량으로 바뀌어요) · 음식으로 바로 랭킹 포인트를 사는 건 없앴어요
+//  · 대결 판돈: 랭킹 포인트를 걸고 대결 (작게 20 · 중간 100 · 크게 500 · 바닥 300 · 같은 상대 하루 3판 · 컴퓨터는 20 걸고 이기면 10)
 //  · 고물 구매: 음식으로 고물을 사요 → 셸터에서 수리 → 무작위 3등급 수리품
 //  · 고물 수리: 같은 고물 · 같은 등급 4개 → 다음 등급 1개 (값어치만큼 시간이 걸려요) · 완성 고물 → 음식 판매
 // 거래는 늘 '저장된 최신 보유량·단가'로 다시 확인한 뒤, 빼는 것과 주는 것을 한 번에 저장해요.
@@ -8192,6 +8232,15 @@ window.UW_TEX = {
     testFill: { food: 50, farm: 50, parts: 50, repaired: 20 },   // 시험용 가방 채우기 (모자란 만큼만 채워요)  // 수리 시간 = 다음 등급 값어치 × 이 초 (예: 라디오 우수 98 → 4분 54초)
     // 처음 시작 값 (기존 저장이 있으면 기존 값을 그대로 쓰고, 없는 칸만 채워요)
     start: { points: 30, food: { water: 12, bread: 7, tuna: 4, spam: 3, meat: 2 }, farm: { potato: 12, purewater: 8, ore: 6, mushroom: 4 }, rp: 320 },
+    // 고물상 납품 (랭킹 포인트 올리기)
+    //   이번 주 받는 고물: 10가지 중 5가지 (매주 월요일 0시 · 한국 시간 · 지난주와 2가지 이상 달라요 · 모든 기기에서 같아요)
+    //   납품 RP = 등급 값어치 × 시세 배수 (올림 안 함 · 반올림) · 시세 배수 = 2 × 기준량 ÷ (기준량 + 전체 보유량), 0.5 ~ 2배
+    //   보유량 = 모든 유저의 완성 고물을 보통 개수로 센 것 (우수 1 = 보통 4 · 최상 1 = 보통 16) · 기준량 = 유저 수 × 3 (최소 20)
+    //   한 사람이 1시간에 한 종류를 납품할 수 있는 양 = 기준량의 25% (보통 개수 · 최상 1개는 늘 낼 수 있게 최소 16)
+    market: { weekly: 5, minChange: 2, units: { C: 1, B: 4, A: 16 }, refPerUser: 3, refMin: 20, multMin: 0.5, multMax: 2, capPct: 25, capMin: 16, firstWeek: 2869 },
+    // 대결 판돈 (랭킹 포인트): min = 걸 수 있는 내 최소 RP · floor = 걸고 나서 남아야 하는 RP · sameDaily = 같은 상대와 하루 판 수
+    wager: { tiers: [{ id: 's', name: '작게', rp: 20, min: 0 }, { id: 'm', name: '중간', rp: 100, min: 1000 }, { id: 'l', name: '크게', rp: 500, min: 5000 }], floor: 300, sameDaily: 3, cpu: { rp: 20, win: 10 } },
+    rpSeason: 2,          // 랭킹 포인트 새로 시작 (예전 저장의 RP 는 처음 값으로)
     percents: [25, 50, 75, 100],
     maxQty: 999,
     keepTx: 30            // 같은 거래 번호를 두 번 처리하지 않도록 최근 거래 번호를 이만큼 기억해요
@@ -8248,7 +8297,8 @@ window.UW_TEX = {
     o.points = typeof s.points === 'number' ? int(s.points) : S.points;
     o.food = {}; CONFIG.food.forEach(function (f) { o.food[f.id] = s.food ? int(s.food[f.id]) : S.food[f.id] || 0; });
     o.farm = {}; CONFIG.farm.forEach(function (f) { o.farm[f.id] = s.farm ? int(s.farm[f.id]) : S.farm[f.id] || 0; });
-    o.rp = typeof s.rp === 'number' ? int(s.rp) : S.rp;
+    o.rp = typeof s.rp === 'number' && s.rpSeason === CONFIG.rpSeason ? int(s.rp) : S.rp;   // 새 시즌: 예전 RP 는 처음 값으로
+    o.rpSeason = CONFIG.rpSeason;
     o.junk = Array.isArray(s.junk) ? s.junk.filter(function (j) { return j && JUNK[j.id]; }).map(function (j) { return { uid: j.uid, id: j.id }; }) : [];
     o.repaired = Array.isArray(s.repaired) ? s.repaired.filter(function (j) { return j && JUNK[j.id] && GRADE[j.grade]; }).map(function (j) { return { uid: j.uid, id: j.id, grade: j.grade }; }) : [];
     o.work = Array.isArray(s.work) ? s.work.filter(function (w) { return w && JUNK[w.id] && GRADE[w.grade] && w.end > 0; }).map(function (w) { return { uid: w.uid, id: w.id, grade: w.grade, start: +w.start || 0, end: +w.end, kind: w.kind === 'build' ? 'build' : 'up' }; }) : [];
@@ -8512,6 +8562,101 @@ window.UW_TEX = {
   }
 
   // ------------------------------------------------------------
+  // 고물상 납품 (랭킹 포인트) · 서버와 브라우저가 같이 써요
+  // ------------------------------------------------------------
+  var HOUR = 3600000, DAY = 24 * HOUR, KST = 9 * HOUR;
+  function hourOf(t) { return Math.floor((+t || Date.now()) / HOUR); }
+  function weekOf(t) { return Math.floor((Math.floor(((+t || Date.now()) + KST) / DAY) + 3) / 7); }   // 월요일 0시(한국 시간)에 바뀌어요
+  function weekStart(w) { return (w * 7 - 3) * DAY - KST; }
+  function seeded(n) { var x = (n * 2654435761 + 97) >>> 0; return function () { x = (x * 1103515245 + 12345) >>> 0; x ^= x >>> 15; return (x >>> 0) / 4294967296; }; }
+  function rawKinds(w) { var ids = CONFIG.junk.map(function (j) { return j.id; }), r = seeded(w), i, j, t; for (i = ids.length - 1; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = ids[i]; ids[i] = ids[j]; ids[j] = t; } return ids; }
+  var kindCache = {};
+  function weekKinds(w) {
+    var M = CONFIG.market; w = Math.floor(+w); if (kindCache[w]) return kindCache[w].slice();
+    var order = rawKinds(w), pick = order.slice(0, M.weekly);
+    if (w > M.firstWeek) {   // 지난주와 minChange 가지 이상 다르게 (지난주에 없던 것으로 바꿔요)
+      var prev = weekKinds(w - 1), same = pick.filter(function (id) { return prev.indexOf(id) >= 0; }), keep = M.weekly - M.minChange;
+      if (same.length > keep) {
+        var fresh = order.filter(function (id) { return prev.indexOf(id) < 0 && pick.indexOf(id) < 0; });
+        same.slice(keep).forEach(function (id) { var n = fresh.shift(); if (n) pick[pick.indexOf(id)] = n; });
+      }
+    }
+    pick.sort(function (a, b) { return CONFIG.junk.indexOf(JUNK[a]) - CONFIG.junk.indexOf(JUNK[b]); });
+    kindCache[w] = pick; return pick.slice();
+  }
+  function unitsOf(save) { var o = {}, U = CONFIG.market.units; (save && save.repaired || []).forEach(function (x) { if (JUNK[x.id] && U[x.grade]) o[x.id] = (o[x.id] || 0) + U[x.grade]; }); return o; }
+  function refOf(users) { var M = CONFIG.market; return Math.max(M.refMin, int(users) * M.refPerUser); }
+  function multOf(supply, ref) { var M = CONFIG.market, m = 2 * ref / (ref + Math.max(0, +supply || 0)); return Math.round(Math.max(M.multMin, Math.min(M.multMax, m)) * 100) / 100; }
+  function hourCap(ref) { var M = CONFIG.market; return Math.max(M.capMin, Math.ceil(ref * M.capPct / 100)); }
+  // 시세표 만들기 (서버가 1시간에 한 번): saves = 모든 유저 저장 · prev = 지난 시세표 (▲▼ 표시용)
+  function marketSnap(saves, t, prev) {
+    var h = hourOf(t), w = weekOf(t), sup = {}, users = 0;
+    CONFIG.junk.forEach(function (j) { sup[j.id] = 0; });
+    (saves || []).forEach(function (sv) { if (!sv) return; users++; var u = unitsOf(sv); Object.keys(u).forEach(function (k) { sup[k] += u[k]; }); });
+    var ref = refOf(users), mult = {}, trend = {};
+    CONFIG.junk.forEach(function (j) { mult[j.id] = multOf(sup[j.id], ref); var p = prev && prev.mult && prev.mult[j.id]; trend[j.id] = p == null ? 0 : mult[j.id] > p ? 1 : mult[j.id] < p ? -1 : 0; });
+    return { hour: h, week: w, kinds: weekKinds(w), users: users, ref: ref, cap: hourCap(ref), supply: sup, mult: mult, trend: trend, next: (h + 1) * HOUR, weekEnd: weekStart(w + 1) };
+  }
+  function deliverRP(id, grade, mult) { return Math.round(itemValue(id, grade) * (+mult || 0)); }
+  function usedThisHour(save, h) { var m = save.market; return m && m.hour === h ? m.used || {} : {}; }
+  function deliverPreview(sel, snap) { var t = 0; Object.keys(sel || {}).forEach(function (k) { var p = k.split(':'), n = int(sel[k]); if (n && snap && snap.mult[p[0]] != null) t += deliverRP(p[0], p[1], snap.mult[p[0]]) * n; }); return t; }
+  // 납품: sel = { '<고물 id>:<등급>': 개수 } · snap = 지금 시간의 시세표
+  function deliver(save, sel, snap, now) {
+    now = +now || Date.now();
+    if (!snap || snap.hour !== hourOf(now)) return fail('stale', '시세가 바뀌었어요 · 새 시세로 다시 확인해 주세요');
+    var s = clone(save), U = CONFIG.market.units, ks = Object.keys(sel || {}).filter(function (k) { return int(sel[k]) > 0; });
+    if (!ks.length) return fail('empty', '납품할 고물을 골라 주세요');
+    var used = clone(usedThisHour(s, snap.hour)), add = {}, got = 0, sold = {};
+    for (var i = 0; i < ks.length; i++) {
+      var p = ks[i].split(':'), id = p[0], g = p[1], n = int(sel[ks[i]]);
+      if (!JUNK[id] || !U[g]) return fail('item', '납품할 수 없는 물건이에요');
+      if (snap.kinds.indexOf(id) < 0) return fail('week', JUNK[id].name + '은(는) 이번 주 고물상이 받지 않아요');
+      var have = s.repaired.filter(function (x) { return x.id === id && x.grade === g; }).length;
+      if (n > have) return fail('stock', junkName(id, g) + '이(가) 모자라요 (보유 ' + have + '개)');
+      add[id] = (add[id] || 0) + n * U[g];
+      if ((used[id] || 0) + add[id] > snap.cap) return fail('cap', JUNK[id].name + '은(는) 이번 1시간에 보통 ' + snap.cap + '개만큼만 낼 수 있어요 (남은 양 ' + Math.max(0, snap.cap - (used[id] || 0)) + ')');
+    }
+    ks.forEach(function (k) {
+      var p = k.split(':'), n = int(sel[k]), left = n;
+      s.repaired = s.repaired.filter(function (x) { if (left > 0 && x.id === p[0] && x.grade === p[1]) { left--; return false; } return true; });
+      got += deliverRP(p[0], p[1], snap.mult[p[0]]) * n; sold[k] = n;
+    });
+    Object.keys(add).forEach(function (id) { used[id] = (used[id] || 0) + add[id]; });
+    var before = s.rp; s.rp += got; s.market = { hour: snap.hour, used: used };
+    return { ok: true, save: s, gained: { rp: got }, spent: { items: sold }, rank: { before: rankOf(before), after: rankOf(s.rp) } };
+  }
+
+  // ------------------------------------------------------------
+  // 대결 판돈 (랭킹 포인트)
+  // ------------------------------------------------------------
+  function kstDay(t) { return new Date((+t || Date.now()) + KST).toISOString().slice(0, 10); }
+  function vsToday(save, name, t) { var d = save && save.duels; return d && d.day === kstDay(t) ? int((d.vs || {})[name]) : 0; }
+  // 걸 수 있는 판돈 목록: ok = 걸 수 있는지 · why = 못 거는 까닭
+  function wagerTiers(rp) {
+    var W = CONFIG.wager; rp = int(rp);
+    return W.tiers.map(function (x) { var why = rp < x.min ? 'RP ' + x.min + ' 이상부터 걸 수 있어요' : rp - x.rp < W.floor ? '걸고 나서 ' + W.floor + ' RP 는 남아야 해요' : ''; return { id: x.id, name: x.name, rp: x.rp, min: x.min, ok: !why, why: why }; });
+  }
+  // 판돈 만들기: tier = 'cpu' 이면 컴퓨터 대결 (20 걸고 이기면 10)
+  function makeWager(save, tier, opp, t) {
+    var W = CONFIG.wager, rp = int(save && save.rp);
+    if (tier === 'cpu') { if (rp - W.cpu.rp < W.floor) return fail('floor', '랭킹 포인트가 ' + (W.floor + W.cpu.rp) + ' 이상 있어야 컴퓨터와 걸 수 있어요 (지금 ' + rp + ')'); return { ok: true, wager: { rp: W.cpu.rp, win: W.cpu.win, cpu: true, opp: opp || '컴퓨터', tier: 'cpu' } }; }
+    var x = wagerTiers(rp).filter(function (q) { return q.id === tier; })[0];
+    if (!x) return fail('tier', '판돈을 골라 주세요');
+    if (!x.ok) return fail('tier', x.name + '(' + x.rp + ' RP): ' + x.why);
+    if (opp && vsToday(save, opp, t) >= W.sameDaily) return fail('same', opp + ' 님과는 오늘 ' + W.sameDaily + '판을 다 했어요 · 내일 다시 겨뤄요');
+    return { ok: true, wager: { rp: x.rp, win: x.rp, cpu: false, opp: opp || '', tier: x.id } };
+  }
+  // 정산 (한 경기에 한 번): 이기면 +win, 지면 −rp · 사람 상대는 오늘 판 수를 셉어요
+  function settleWager(save, w, win, t) {
+    if (!w) return fail('none', '건 판돈이 없어요');
+    var s = clone(save), d = win ? int(w.win) : -int(w.rp), before = s.rp;
+    s.rp = Math.max(0, s.rp + d);
+    if (!w.cpu && w.opp) { var day = kstDay(t); if (!s.duels || s.duels.day !== day) s.duels = { day: day, vs: {} }; s.duels.vs[w.opp] = int(s.duels.vs[w.opp]) + 1; }
+    return { ok: true, save: s, gained: { rp: s.rp - before }, rank: { before: rankOf(before), after: rankOf(s.rp) } };
+  }
+  function wagerText(w) { return w ? w.rp + ' RP' + (w.cpu ? ' (이기면 +' + w.win + ')' : '') : '없음'; }
+
+  // ------------------------------------------------------------
   // 저장소: 거래할 때마다 저장된 최신 값으로 다시 확인 → 성공하면 한 번에 저장
   // ------------------------------------------------------------
   function makeStore(storage, key) {
@@ -8543,7 +8688,9 @@ window.UW_TEX = {
     previewFarm: previewFarm, previewFoodCost: previewFoodCost, previewRP: previewRP, junkCost: junkCost, foodValue: foodValue,
     valueToFood: valueToFood, repairReward: repairReward, rollGrade: rollGrade, rankOf: rankOf, leaderboard: leaderboard,
     sellFarm: sellFarm, buyFood: buyFood, foodToRP: foodToRP, buyJunk: buyJunk, buyParts: buyParts, partsCost: partsCost, partsValue: partsValue, foodShort: foodShort, partsReady: partsReady, repairJunk: repairJunk, sellRepaired: sellRepaired, nextGrade: nextGrade, itemValue: itemValue, repairSec: repairSec, repairedGroups: repairedGroups, startRepair: startRepair, startRepairs: startRepairs, junkName: junkName, buildable: buildable, assembleParts: assembleParts, buildSec: buildSec, todo: todo, bagStock: bagStock, sellPrice: sellPrice, sellPreview: sellPreview, sellBag: sellBag, collectRepair: collectRepair, tierOfRP: tierOfRP, benchSlots: benchSlots, speedUp: speedUp, testFill: testFill,
-    makeStore: makeStore
+    makeStore: makeStore,
+    hourOf: hourOf, weekOf: weekOf, weekStart: weekStart, weekKinds: weekKinds, unitsOf: unitsOf, refOf: refOf, multOf: multOf, hourCap: hourCap, marketSnap: marketSnap, deliverRP: deliverRP, deliverPreview: deliverPreview, usedThisHour: usedThisHour, deliver: deliver,
+    kstDay: kstDay, vsToday: vsToday, wagerTiers: wagerTiers, makeWager: makeWager, settleWager: settleWager, wagerText: wagerText
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.ShopLogic = api;
@@ -9207,10 +9354,10 @@ window.BOX_ART = {"cooler-normal-closed": "data:image/webp;base64,UklGRmpfAABXRU
   // 받은 초대
   function receiveInvite(from, pts) {
     if (isBlocked(from)) return false;
-    var p = profile(from), d = layer('soc-invite'); pts = pts || [2, 3, 4, 6, 7][hash(from) % 5];
+    var p = profile(from), d = layer('soc-invite'); pts = pts || [20, 20, 20, 100][hash(from) % 4];   // 판돈 (랭킹 포인트)
     d.innerHTML = '<div class="soc-card inv" role="alertdialog" aria-modal="true" aria-label="결투장 초대"><div class="soc-inv-h">⚔ 결투장 초대</div>' +
       '<div class="soc-top"><div class="soc-pic">' + (p.pic ? '<img src="' + p.pic + '" alt="">' : '') + '<i class="soc-on on"></i></div><div><b class="soc-name">' + esc(from) + '</b><small>Lv.' + p.lv + ' · 전체 ' + p.rank + '위' + (isFriend(from) ? ' · <em>친구</em>' : '') + '</small></div></div>' +
-      '<p class="soc-inv-t"><b>' + esc(from) + '</b> 님이 잠금 결투방으로 초대했어요<br>걸린 음식 <em>' + pts + '포인트</em> · 수락하면 같은 포인트를 내 가방에서 맞춰 걸어요</p>' +
+      '<p class="soc-inv-t"><b>' + esc(from) + '</b> 님이 잠금 결투방으로 초대했어요<br>판돈 <em>' + pts + ' RP</em> · 수락하면 같은 판돈을 걸어요 (이기면 +' + pts + ' · 지면 −' + pts + ')</p>' +
       '<div class="soc-btns"><button type="button" class="soc-b" data-no>거절</button><button type="button" class="soc-b go" data-yes>수락</button></div></div>';
     d.classList.remove('hidden'); d.dataset.from = from;
     d.querySelector('[data-no]').onclick = function () { hide(d); toast(from + ' 님의 초대를 거절했어요'); };
@@ -11129,78 +11276,59 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   }
 
   // ------------------------------------------------------------
-  // 음식 걸기 (매칭 화면) + 정산
+  // 랭킹 포인트 걸기 (매칭 화면) + 정산
+  //  · 사람(결투장): 작게 20 · 중간 100 (1,000 RP 이상) · 크게 500 (5,000 RP 이상) · 걸고 나서 300 RP 는 남아야 해요 · 같은 상대 하루 3판
+  //  · 컴퓨터(시작 화면에서 바로 하는 결투): 20 걸고 이기면 +10 · 지면 −20
   // ------------------------------------------------------------
-  var stakeSel = {};          // 매칭 화면에서 고른 내 음식
-  function stakeItems() { return Array.prototype.slice.call(document.querySelectorAll('#stake-grid .stake-item')); }
+  var stakeTier = 's';        // 매칭 화면에서 고른 판돈
+  function stakeBtns() { return Array.prototype.slice.call(document.querySelectorAll('#stake-tiers .stake-tier')); }
+  function cpuMode() { return state.mode !== 'pvp'; }
   function openStake() {
-    // 고른 것이 가방보다 많으면 줄이고, 아무것도 없으면 가장 싼 음식 1개를 기본으로 걸어 둬요
     freshBag();
-    L.FOODS.forEach(function (k) { stakeSel[k] = Math.min(stakeSel[k] || 0, bag.food[k] || 0); });
-    if (!L.stakeValue(stakeSel) && !(state.mode === 'pvp' && state.pvpRoom && !state.pvpRoom.mine)) {
-      for (var i = 0; i < L.FOODS.length; i++) { if ((bag.food[L.FOODS[i]] || 0) > 0) { stakeSel[L.FOODS[i]] = 1; break; } }
-    }
+    if (cpuMode()) stakeTier = 'cpu';
+    else if (stakeTier === 'cpu' || !tierOk(stakeTier)) stakeTier = 's';
     state.gen++;
     el.start.classList.add('hidden');
     el.result.classList.add('hidden');
     el.stake.classList.remove('hidden');
     var pv = state.mode === 'pvp';
-    el.stake.querySelector('.kicker').textContent = pv ? '결투장 · 음식 걸기' : '결투 매칭 · 음식 걸기';
-    el.stake.querySelector('.lead').innerHTML = pv ? '내가 건 포인트만큼 상대도 같은 포인트의 음식을 걸어요. 매칭되면 <b>세 종목 중 하나</b>가 무작위! 콤보 격투는 <b>3판 2선승</b>, 해저 탈출 · 잔해 투척전은 <b>3게임 2선승</b>이에요.' : '내가 건 포인트만큼 상대도 같은 포인트의 음식을 걸어요. <b>3판 2선승</b>으로 이기면 상대 음식이 내 가방으로!';
-    el.stakeGo.textContent = pv ? (state.pvpRoom ? (state.pvpRoom.mine ? '방 열고 상대 기다리기' : '입장해서 결투 시작') : '결투장 시작') : '결투 시작';
-    if (pv && state.pvpRoom && !state.pvpRoom.mine) el.stake.querySelector('.lead').innerHTML = '방장이 건 음식은 <b>' + L.stakeText(state.pvpRoom.food) + ' (' + state.pvpRoom.pts + '포인트)</b>예요. 같은 포인트로 맞춰 걸어야 들어갈 수 있어요. 매칭되면 <b>세 종목 중 하나</b>가 무작위!';
-    if (pv && state.pvpRoom) el.stake.querySelector('.kicker').textContent = state.pvpRoom.mine ? '결투장 · 내 방 「' + state.pvpRoom.title + '」 · 음식 걸기' : '결투장 · 「' + state.pvpRoom.title + '」 입장 · 음식 걸기';
+    el.stake.querySelector('.kicker').textContent = pv ? (state.pvpRoom ? '결투장 · 내 방 「' + state.pvpRoom.title + '」 · 랭킹 포인트 걸기' : '결투장 · 랭킹 포인트 걸기') : '컴퓨터 대결 · 랭킹 포인트 걸기';
+    el.stake.querySelector('.lead').innerHTML = pv ? '판돈을 정하면 들어오는 상대도 같은 판돈을 걸어요. 이기면 상대 판돈을 받고, 지면 내 판돈을 잃어요. 매칭되면 <b>세 종목 중 하나</b>가 무작위! (같은 상대와는 하루 3판까지)' : '컴퓨터와는 <b>20 RP</b>만 걸 수 있어요. <b>3판 2선승</b>으로 이기면 <b>+10 RP</b>, 지면 <b>−20 RP</b>예요.';
+    el.stakeGo.textContent = pv ? (state.pvpRoom ? '방 열고 상대 기다리기' : '결투장 시작') : '결투 시작';
     state.screen = 'stake';
     A.music('menu', 1);
     renderStake();
   }
+  function tierOk(t) { freshBag(); if (t === 'cpu') return SL.makeWager(bag, 'cpu').ok; var x = SL.wagerTiers(bag.rp).filter(function (q) { return q.id === t; })[0]; return !!(x && x.ok); }
   function renderStake() {
-    var mine = {}, any = false;
-    L.FOODS.forEach(function (k) { if (stakeSel[k] > 0) { mine[k] = stakeSel[k]; any = true; } });
-    var pts = L.stakeValue(mine), opp = L.matchStake(pts);
-    stakeItems().forEach(function (it) {
-      var k = it.dataset.stake, have = bag.food[k] || 0, n = stakeSel[k] || 0;
-      it.querySelector('[data-have]').textContent = have;
-      it.querySelector('[data-n]').textContent = n;
-      it.querySelector('[data-d="-1"]').disabled = n <= 0;
-      it.querySelector('[data-d="1"]').disabled = n >= have;
-      it.classList.toggle('on', n > 0);
-      it.classList.toggle('none', have <= 0);
+    freshBag();
+    var cpu = cpuMode(), tiers = SL.wagerTiers(bag.rp), W = SL.CONFIG.wager, mw = SL.makeWager(bag, stakeTier);
+    stakeBtns().forEach(function (b) {
+      var t = b.dataset.tier, x = tiers.filter(function (q) { return q.id === t; })[0];
+      b.hidden = cpu ? t !== 'cpu' : t === 'cpu';
+      var ok = t === 'cpu' ? SL.makeWager(bag, 'cpu').ok : !!(x && x.ok);
+      b.disabled = !ok; b.classList.toggle('on', t === stakeTier); b.setAttribute('aria-pressed', t === stakeTier ? 'true' : 'false');
+      b.title = ok ? '' : t === 'cpu' ? (W.floor + W.cpu.rp) + ' RP 이상 있어야 해요' : x.why;
     });
-    $('stake-mine').textContent = any ? L.stakeText(mine) : '없음';
-    $('stake-mine-pts').textContent = pts + '포인트';
-    var jr = state.mode === 'pvp' && state.pvpRoom && !state.pvpRoom.mine ? state.pvpRoom : null;
-    if (jr) opp = jr.food;
-    $('stake-opp').textContent = jr ? L.stakeText(jr.food) : any ? L.stakeText(opp) : '없음';
-    $('stake-opp-pts').textContent = (jr ? jr.pts : pts) + '포인트';
+    var w = mw.ok ? mw.wager : null;
+    $('stake-mine').textContent = bag.rp + ' RP';
+    $('stake-mine-pts').textContent = w ? '지면 ' + (bag.rp - w.rp) + ' RP (−' + w.rp + ')' : '-';
+    $('stake-opp').textContent = w ? '+' + w.win + ' RP' : '-';
+    $('stake-opp-pts').textContent = w ? '이기면 ' + (bag.rp + w.win) + ' RP' : '-';
     var msg = $('stake-msg');
-    if (!L.stakeValue(bag.food)) msg.textContent = '걸 음식이 없어요. 메인 화면의 식량 상점에서 식량을 교환해 오세요.';
-    else if (!any) msg.textContent = '걸 음식을 1개 이상 골라 주세요.';
-    else msg.textContent = '이기면 상대가 건 음식이 내 가방에 들어오고, 지면 내가 건 음식이 가방에서 빠져요.';
-    el.stakeGo.disabled = !L.canStake(bag.food, mine);
-    if (jr) {   /* 방에 들어갈 땐 방장과 같은 포인트를 걸어야 해요 */
-      if (pts !== jr.pts) { el.stakeGo.disabled = true; msg.textContent = '이 방은 ' + jr.pts + '포인트 방이에요. 같은 포인트로 맞춰 주세요 (지금 ' + pts + '포인트)'; }
-      else msg.textContent = '방장이 건 음식 ' + L.stakeText(jr.food) + '과 같은 ' + jr.pts + '포인트예요. 이기면 방장의 음식이 내 가방에!';
-    }
+    msg.textContent = w ? (cpu ? '컴퓨터 대결 · 20 RP 를 걸어요 · 걸고 나서 ' + W.floor + ' RP 는 남아요' : '판돈 ' + w.rp + ' RP · 걸고 나서 ' + W.floor + ' RP 는 꼭 남아야 해요') : mw.msg;
+    el.stakeGo.disabled = !w;
   }
-  stakeItems().forEach(function (it) {
-    Array.prototype.forEach.call(it.querySelectorAll('[data-d]'), function (b) {
-      b.addEventListener('click', function () {
-        var k = it.dataset.stake, n = (stakeSel[k] || 0) + Number(b.dataset.d);
-        stakeSel[k] = Math.max(0, Math.min(bag.food[k] || 0, n));
-        if (A.sfx.beep) A.sfx.beep();
-        renderStake();
-      });
-    });
+  stakeBtns().forEach(function (b) {
+    b.addEventListener('click', function () { if (b.disabled) return; stakeTier = b.dataset.tier; if (A.sfx.beep) A.sfx.beep(); renderStake(); });
   });
   function startSeries() {
-    if (state.mode === 'pvp') { /* 메인 PvP 매칭에서 정한 음식 그대로 */ }
+    if (state.mode === 'pvp') { /* 메인 PvP 매칭에서 정한 판돈 그대로 */ }
     else if (DEBUG.noStake || state.mode === 'practice') state.wager = null;
     else {
-      var mine = {};
-      L.FOODS.forEach(function (k) { if (stakeSel[k] > 0) mine[k] = stakeSel[k]; });
-      if (!L.canStake(bag.food, mine)) { openStake(); return; }
-      state.wager = { mine: mine, opp: L.matchStake(L.stakeValue(mine)) };
+      var mw = SL.makeWager(freshBag(), 'cpu', '컴퓨터');
+      if (!mw.ok) { openStake(); return; }
+      state.wager = mw.wager;
     }
     state.series = L.createSeries();
     resetForms();
@@ -11216,7 +11344,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   // ---- PvP 로비: 방 만들기(먼저) → 음식 걸기 → 매칭 대기 · ✕로 닫으면 방 찾기 ----
   var TITLE_KEY = 'pvp.roomTitle.v1', lobbyEl = $('pvp-lobby');
   var HOSTS = ['녹슨 칼날', '선로 위 까마귀', '폐허 사냥꾼', '통조림 왕', '밤의 정비공', '강변 떠돌이', '철골 곰', '빗물 수집가', '고철 상인', '터널 쥐'];
-  var ROOM_TITLES = ['한 판 붙자!', '초보 환영 · 가볍게', '고기 걸고 진검승부', '콤보 연습 상대 구함', '해저 좋아하는 사람', '잔해 던지기 고수만', '물 몇 병 걸고 놀아요', '오늘 밤 마지막 판', '이기면 스팸 줌', '빠른 매칭 ㄱㄱ'];
+  var ROOM_TITLES = ['한 판 붙자!', '초보 환영 · 가볍게', 'RP 걸고 진검승부', '콤보 연습 상대 구함', '해저 좋아하는 사람', '잔해 던지기 고수만', '랭킹 올리러 왔어요', '오늘 밤 마지막 판', '순위 뺏으러 감', '빠른 매칭 ㄱㄱ'];
   function defaultTitle() { var t = ''; try { t = localStorage.getItem(TITLE_KEY) || ''; } catch (e) { /* 무시 */ } return t || (window.AvatarUI ? AvatarUI.profile().name : '생존자 1호') + '의 결투방'; }
   function cleanTitle(v) { v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 24); return v || defaultTitle(); }
   function saveTitle(v) { try { localStorage.setItem(TITLE_KEY, v); } catch (e) { /* 무시 */ } }
@@ -11251,32 +11379,20 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   }
   function openCreate() { $('pl-lock').checked = !!state.pendingInvite; $('pl-title').value = defaultTitle(); lobbyShow('pl-create'); setTimeout(function () { $('pl-title').focus(); $('pl-title').select(); }, 30); }
   function makeRooms() {
-    var hs = HOSTS.slice().sort(function () { return Math.random() - .5; }), ts = ROOM_TITLES.slice().sort(function () { return Math.random() - .5; }), n = 4 + Math.floor(Math.random() * 3);
-    state.pvpRooms = []; for (var i = 0; i < n; i++) { var pts = [1, 2, 3, 4, 6, 7, 10, 13, 20, 26][Math.floor(Math.random() * 10)]; state.pvpRooms.push({ id: 'r' + i, locked: i > 0 && Math.random() < 0.3, title: ts[i], host: hs[i], lv: 2 + Math.floor(Math.random() * 18), wait: 5 + Math.floor(Math.random() * 170), pts: pts, food: L.matchStake(pts), prof: oppProfile(hs[i]) }); } state.pvpRooms.sort(function (a, b) { return (a.locked ? 1 : 0) - (b.locked ? 1 : 0); });   // 잠금 방은 목록 아래로
+    var hs = HOSTS.slice().sort(function () { return Math.random() - .5; }), ts = ROOM_TITLES.slice().sort(function () { return Math.random() - .5; }), n = 4 + Math.floor(Math.random() * 3), T = SL.CONFIG.wager.tiers;
+    state.pvpRooms = []; for (var i = 0; i < n; i++) { var tr = T[i < 2 ? 0 : [0, 0, 0, 1, 1, 2][Math.floor(Math.random() * 6)]];   /* 적어도 두 방은 작게(20) · 새로 온 사람도 들어갈 수 있게 */ state.pvpRooms.push({ id: 'r' + i, locked: i > 0 && Math.random() < 0.3, title: ts[i], host: hs[i], lv: 2 + Math.floor(Math.random() * 18), wait: 5 + Math.floor(Math.random() * 170), tier: tr.id, rp: tr.rp, prof: oppProfile(hs[i]) }); } state.pvpRooms.sort(function (a, b) { return (a.locked ? 1 : 0) - (b.locked ? 1 : 0); });   // 잠금 방은 목록 아래로
   }
-  // 방에 들어가려면 방장이 건 음식과 같은 포인트를 걸어야 해요: 내 가방에서 그 포인트를 딱 맞추는 조합(개수가 가장 적게)을 찾아요
-  function fillStake(pts) {
-    freshBag(); var best = [{}], i, v, n;
-    for (v = 1; v <= pts; v++) best[v] = null;
-    L.FOODS.forEach(function (k) {
-      var price = L.stakeValue((function () { var o = {}; o[k] = 1; return o; })()), have = bag.food[k] || 0;
-      for (n = 0; n < have; n++) for (v = pts; v >= price; v--) {
-        var prev = best[v - price]; if (!prev) continue; var cnt = Object.keys(prev).reduce(function (a, x) { return a + prev[x]; }, 0) + 1, cur = best[v];
-        if (!cur || cnt < Object.keys(cur).reduce(function (a, x) { return a + cur[x]; }, 0)) { var c = Object.assign({}, prev); c[k] = (c[k] || 0) + 1; best[v] = c; }
-      }
-    });
-    return best[pts] || null;
-  }
-  function foodChips(food) { return L.FOODS.filter(function (k) { return food[k]; }).map(function (k) { var im = window.SHOP_ART && window.SHOP_ART['food-' + k]; return '<span class="pl-food">' + (im ? '<img alt="" src="' + im + '">' : '') + L.stakeText((function () { var o = {}; o[k] = food[k]; return o; })()) + '</span>'; }).join(''); }
+  // 그 판돈을 지금 걸 수 있는지 (RP 조건 · 바닥 300 · 같은 상대 하루 3판)
+  function canJoin(tier, host) { return SL.makeWager(freshBag(), tier, host, Date.now()).ok; }
   function openList(refresh) {
     if (refresh || !state.pvpRooms) makeRooms();
-    // 내 음식으로 방장이 건 음식(포인트)을 맞출 수 없는 방은 목록에서 빼요
-    var open = state.pvpRooms.filter(function (r) { return !!fillStake(r.pts) && notBlocked(r.host); }), hidden = state.pvpRooms.length - open.length;
-    $('pl-rooms').innerHTML = (open.length ? '' : '<div class="pl-none">지금 들어갈 수 있는 방이 없어요 · 가진 음식이 방장이 건 음식보다 적어요<br>[새로고침]으로 다른 방을 찾거나 방을 만들어 보세요</div>') + open.map(function (r) {
+    // 내 랭킹 포인트로 걸 수 없는 판돈의 방 · 오늘 3판을 다 한 상대의 방은 목록에서 빼요
+    var open = state.pvpRooms.filter(function (r) { return canJoin(r.tier, r.host) && notBlocked(r.host); }), hidden = state.pvpRooms.length - open.length;
+    $('pl-rooms').innerHTML = (open.length ? '' : '<div class="pl-none">지금 들어갈 수 있는 방이 없어요 · 내 랭킹 포인트로 걸 수 없는 판돈이에요<br>[새로고침]으로 다른 방을 찾거나 방을 만들어 보세요</div>') + open.map(function (r) {
       var can = !r.locked;
       var pf = r.prof;
       return '<div class="pl-room' + (r.locked ? ' locked' : '') + '"><div class="pl-room-t"><b></b><small><button type="button" class="pl-host" data-user="' + r.host + '" aria-label="' + r.host + ' 정보 보기">' + r.host + '</button> · Lv.' + r.lv + ' · <span class="pl-rk">랭킹 전체 ' + SL.rankOf(pf.rp) + '위 · ' + pf.rp + ' RP</span> · 승률 ' + wrText(pf.w, pf.l) + ' · 대기 ' + (r.wait < 60 ? r.wait + '초' : Math.floor(r.wait / 60) + '분') + '</small>' +
-        '<div class="pl-room-bet"><em>방장이 건 음식</em>' + foodChips(r.food) + '<strong>' + r.pts + '포인트</strong></div></div>' +
+        '<div class="pl-room-bet"><em>판돈</em><span class="pl-food pl-rpbet">' + (SL.CONFIG.wager.tiers.filter(function (x) { return x.id === r.tier; })[0] || {}).name + '</span><strong>' + r.rp + ' RP</strong></div></div>' +
         '<span class="pl-room-s">' + (r.locked ? '🔒 잠금 · 초대만' : '대기 중 1/2') + '</span><button type="button" class="btn primary pl-join" data-room="' + r.id + '"' + (can ? '' : ' disabled title="잠금 방이에요 · 방장이 초대한 사람만 들어갈 수 있어요"') + '>' + (can ? '입장' : '🔒 잠김') + '</button></div>';
     }).join('');
     Array.prototype.forEach.call($('pl-rooms').querySelectorAll('.pl-room'), function (row, i) { row.querySelector('b').textContent = open[i].title; });   /* 방 제목은 글자 그대로 */
@@ -11286,9 +11402,9 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   $('pl-rooms').addEventListener('click', function (e) {
     var u = e.target.closest('[data-user]'); if (u) { if (window.Social) Social.showUser(u.dataset.user); return; }
     var b = e.target.closest('.pl-join'); if (!b) return; var r = state.pvpRooms.filter(function (x) { return x.id === b.dataset.room; })[0]; if (!r || r.locked) return;
-    var f = fillStake(r.pts); if (!f) return; A.sfx.beep && A.sfx.beep(); state.pvpRoom = { mine: false, title: r.title, host: r.host, lv: r.lv, pts: r.pts, food: r.food, prof: r.prof };
-    // 방에 들어갈 때는 음식 걸기 창 없이: 방장과 같은 포인트를 내 가방에서 맞춰 바로 대결 준비로
-    L.FOODS.forEach(function (k) { stakeSel[k] = f[k] || 0; }); state.pvpRoom.prefilled = true; lobbyHide(); pvpMatch();
+    if (!canJoin(r.tier, r.host)) return; A.sfx.beep && A.sfx.beep(); state.pvpRoom = { mine: false, title: r.title, host: r.host, lv: r.lv, tier: r.tier, rp: r.rp, prof: r.prof };
+    // 방에 들어갈 때는 걸기 창 없이: 방장과 같은 판돈으로 바로 대결 준비로
+    stakeTier = r.tier; state.pvpRoom.prefilled = true; lobbyHide(); pvpMatch();
   });
   $('pl-make').addEventListener('click', function () {
     var t = cleanTitle($('pl-title').value); saveTitle(t); A.sfx.beep && A.sfx.beep();
@@ -11346,7 +11462,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     $('pl-wait-title').value = r.title; $('pl-wait-title').readOnly = !r.mine; $('pl-wait-edit').textContent = r.mine ? '눌러서 바꾸기' : r.host + ' 님의 방';
     $('pl-wait-kicker').textContent = r.mine ? '결투장 · 내 방 · 매칭 대기' : '결투장 · 방 입장 · 준비';
     $('pl-close-room').textContent = r.mine ? '방 닫기' : '방 나가기'; $('pl-wait-x').setAttribute('aria-label', r.mine ? '방 닫기' : '방 나가기');
-    $('pl-wait-stake').textContent = w ? '내가 건 음식: ' + L.stakeText(w.mine) + ' (' + L.stakeValue(w.mine) + '포인트)' + (r.mine ? ' · 들어오는 상대도 같은 포인트를 걸어요' : ' · 방장이 건 음식: ' + L.stakeText(w.opp)) : '음식 걸기 없이 (테스트)';
+    $('pl-wait-stake').textContent = w ? '판돈: ' + w.rp + ' RP' + (r.mine ? ' · 들어오는 상대도 같은 판돈을 걸어요' : ' · 방장과 같은 판돈') + ' · 이기면 +' + w.win + ' · 지면 −' + w.rp : '걸기 없이 (테스트)';
     $('pl-count').textContent = ''; $('pl-tools').hidden = !r.mine; $('pl-inv-pop').classList.add('hidden'); $('pl-inv-st').textContent = ''; r.invited = null; drawLock(); drawMe(); drawOpp(); drawReady(); lobbyShow('pl-wait');
     var t0 = Date.now();
     clearInterval(state.pvpTickT); clearTimeout(state.pvpWaitT); clearTimeout(state.pvpOppT);
@@ -11364,7 +11480,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     clearTimeout(state.pvpWaitT);
     state.pvpWaitT = setTimeout(function () {
       if (gen !== state.gen || r.opp || r.locked) return; clearInterval(state.pvpTickT);
-      var hs = HOSTS.filter(notBlocked); r.opp = oppProfile(hs[Math.floor(Math.random() * hs.length)] || HOSTS[0]); r.guest = r.opp.name;
+      var hs = HOSTS.filter(function (n) { return notBlocked(n) && (!state.pvpWager || SL.vsToday(freshBag(), n, Date.now()) < SL.CONFIG.wager.sameDaily); }); r.opp = oppProfile(hs[Math.floor(Math.random() * hs.length)] || HOSTS[0]); r.guest = r.opp.name;
       if (r.invited) { $('pl-inv-st').textContent = '방이 다 찼어요 · ' + r.invited + ' 님 초대는 취소됐어요'; r.invited = null; }
       A.sfx.fight && A.sfx.fight(); drawLock(); drawOpp(); drawReady(); $('pl-opp').classList.add('pop'); r.oppGetsReady();
     }, fast ? 150 : 2500 + Math.random() * 3500);
@@ -11391,6 +11507,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   // 초대 보내기 → (흉내) 접속 중이면 1.5~3.5초 뒤 수락하고 들어와요 · 아니면 거절
   function sendInvite(name) {
     var r = state.pvpRoom; if (!r || !r.mine || r.opp) return false;
+    if (state.pvpWager && SL.vsToday(freshBag(), name, Date.now()) >= SL.CONFIG.wager.sameDaily) { $('pl-inv-st').textContent = name + ' 님과는 오늘 ' + SL.CONFIG.wager.sameDaily + '판을 다 했어요 · 내일 다시 겨뤄요'; return false; }
     r.invited = name; A.sfx.beep && A.sfx.beep(); $('pl-inv-st').textContent = '✉ ' + name + ' 님에게 초대를 보냈어요 · 응답 기다리는 중…';
     var gen = r.gen, ok = window.Social ? Social.online(name) : true;
     clearTimeout(state.pvpInvT);
@@ -11414,12 +11531,13 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       return false;
     },
     acceptInvite: function (from, pts, p) {
-      var f = fillStake(pts); if (!f) return { ok: false, msg: '가진 음식으로 ' + pts + '포인트를 맞출 수 없어요 · 음식을 모아 다시 시도해요' };
+      var tr = SL.CONFIG.wager.tiers.filter(function (x) { return x.rp === pts; })[0] || SL.CONFIG.wager.tiers[0], chk = SL.makeWager(freshBag(), tr.id, from, Date.now());
+      if (!chk.ok) return { ok: false, msg: chk.msg };
       pvpForfeit(); clearTimeout(state.pvpWaitT); clearInterval(state.pvpTickT);
       state.mode = 'pvp'; el.main.classList.add('hidden'); $('mm-practice-pop').classList.add('hidden'); el.stake.classList.add('hidden'); el.start.classList.add('hidden'); el.result.classList.add('hidden'); $('pvp-match').classList.add('hidden');
       A.music('menu', 1);
-      state.pvpRoom = { mine: false, locked: true, invitedBy: from, title: from + '의 결투방', host: from, lv: p.lv, pts: pts, food: L.matchStake(pts), prof: { name: from, lv: p.lv, rp: p.rp, w: p.w, l: p.l, pic: p.pic || oppProfile(from).pic } };
-      L.FOODS.forEach(function (k) { stakeSel[k] = f[k] || 0; }); state.pvpRoom.prefilled = true; lobbyHide(); pvpMatch();
+      state.pvpRoom = { mine: false, locked: true, invitedBy: from, title: from + '의 결투방', host: from, lv: p.lv, tier: tr.id, rp: tr.rp, prof: { name: from, lv: p.lv, rp: p.rp, w: p.w, l: p.l, pic: p.pic || oppProfile(from).pic } };
+      stakeTier = tr.id; state.pvpRoom.prefilled = true; lobbyHide(); pvpMatch();
       return { ok: true };
     },
     state: function () { var r = state.pvpRoom; return r ? { mine: !!r.mine, locked: !!r.locked, invited: r.invited || null, opp: r.opp ? r.opp.name : null, host: r.host || null } : null; }
@@ -11450,12 +11568,12 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   lobbyEl.addEventListener('keydown', function (e) { if (e.key === 'Escape') { e.preventDefault(); var v = ['pl-create', 'pl-list', 'pl-wait'].filter(function (k) { return !$(k).classList.contains('hidden'); })[0]; if (v) $(v + '-x').click(); } });
   function pvpMatch(ready) {
     var wager = null, room = state.pvpRoom;
-    if (ready && state.pvpWager !== undefined) { wager = state.pvpWager; }
+    if (ready && state.pvpWager !== undefined) { wager = state.pvpWager; if (wager && room && room.opp) wager.opp = room.opp.name; }
     else {
     if (!DEBUG.noStake) {
-      var mine = {}; L.FOODS.forEach(function (k) { if (stakeSel[k] > 0) mine[k] = stakeSel[k]; });
-      freshBag(); if (!L.canStake(bag.food, mine)) { openStake(); return; }
-      wager = { mine: mine, opp: room && !room.mine && room.food ? room.food : L.matchStake(L.stakeValue(mine)) };
+      var tier = room && !room.mine && room.tier ? room.tier : stakeTier, mw = SL.makeWager(freshBag(), tier, room && !room.mine ? room.host : '', Date.now());
+      if (!mw.ok) { if (room && !room.mine) { if (window.Social) Social.toast(mw.msg); openList(); } else openStake(); return; }
+      wager = mw.wager;
     }
     if (room) { state.pvpWager = wager; el.stake.classList.add('hidden'); openWait(); return; }   /* 방: 대기실에서 둘 다 준비 완료 → 3초 뒤 시작 */
     }
@@ -11465,7 +11583,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     var pick = DEBUG.pvpGame ? PVP_GAMES.filter(function (g) { return g.id === DEBUG.pvpGame; })[0] : PVP_GAMES[Math.floor(Math.random() * 3)];
     var rname = room ? (room.mine ? '내 방 「' + room.title + '」 · ' + (room.guest || '상대') + ' 님과' : '「' + room.title + '」 · ' + room.host + ' 님 방') : '';
     $('pvp-kicker').textContent = room ? rname : '결투장 중…'; $('pvp-title').textContent = room ? '종목을 뽑는 중…' : '상대를 찾고 있어요';
-    $('pvp-stake').textContent = wager ? '건 음식: ' + L.stakeText(wager.mine) + '  VS  상대: ' + L.stakeText(wager.opp) + ' (양쪽 ' + L.stakeValue(wager.mine) + '포인트)' : '음식 걸기 없이 (테스트)';
+    $('pvp-stake').textContent = wager ? '판돈 ' + wager.rp + ' RP' + (wager.opp ? ' · 상대 ' + wager.opp : '') + ' · 이기면 +' + wager.win + ' · 지면 −' + wager.rp : '걸기 없이 (테스트)';
     tiles.forEach(function (t) { t.className = 'pvp-g'; });
     box.classList.remove('hidden'); state.screen = 'pvp-match'; fitPops();
     var fast = DEBUG.noCountdown, k = 0, steps = fast ? 4 : 13 + PVP_GAMES.indexOf(pick), idx = 0;
@@ -11490,22 +11608,24 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     else if (id === 'seesaw' && window.DebrisGame) window.DebrisGame.open({ mode: 'pvp', wager: wager });
     else { state.mode = 'pvp'; state.wager = wager; startSeries(); }
   }
-  // 콤보 PvP 도중에 시작/메인 화면으로 나가면 기권패 (건 음식을 잃어요)
+  // 랭킹 포인트 정산 (한 경기에 한 번) · 해저 탈출 · 잔해 투척전도 같이 써요 (FoodBag.settleRp)
+  function rpSettle(w, win) { if (!w) return null; freshBag(); var r = SL.settleWager(bag, w, win, Date.now()); if (!r.ok) return null; bag = r.save; saveBag(); renderBag(); try { window.dispatchEvent(new Event('bag:change')); } catch (e) { /* 무시 */ } return { delta: r.gained.rp, rp: bag.rp, rank: r.rank }; }
+  function rpLine(w, win, r) { var now = r ? ' (지금 ' + r.rp + ' RP · 전체 ' + r.rank.after + '위)' : ''; return win ? '얻은 랭킹 포인트: +' + w.win + ' RP' + now : '잃은 랭킹 포인트: −' + w.rp + ' RP' + now; }
+  // 콤보 PvP 도중에 시작/메인 화면으로 나가면 기권패 (건 판돈을 잃어요)
   function pvpForfeit() {
-    if (state.mode === 'pvp' && state.wager && state.series && !state.series.winner) { freshBag(); bag.food = L.settleStake(bag.food, state.wager.mine, state.wager.opp, false); saveBag(); renderBag(); }
+    if (state.mode === 'pvp' && state.wager && state.series && !state.series.winner) rpSettle(state.wager, false);
     if (state.mode === 'pvp' && state.wager && (!state.series || !state.series.winner)) state.wager = null;
   }
   window.addEventListener('pvp:again', openPvp);
 
-  // 정산: 이기면 상대가 건 음식이 가방에, 지면 내가 건 음식이 가방에서 빠져요 (한 경기에 한 번)
+  // 정산: 이기면 +판돈(컴퓨터는 +10), 지면 −판돈 (한 경기에 한 번)
   function settleWager(win) {
     var line = $('result-stake'), w = state.wager;
     if (!w) { line.hidden = true; return; }
-    freshBag(); bag.food = L.settleStake(bag.food, w.mine, w.opp, win);
-    saveBag(); renderBag();
+    var r = rpSettle(w, win);
     line.hidden = false;
     line.className = 'stake-line ' + (win ? 'gain' : 'loss');
-    line.textContent = win ? '얻은 음식: ' + L.stakeText(w.opp) + ' → 가방에 넣었어요' : '잃은 음식: ' + L.stakeText(w.mine) + ' → 가방에서 빠졌어요';
+    line.textContent = rpLine(w, win, r);
     state.wager = null;
   }
 
@@ -11740,7 +11860,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     renderRecord();
     goStart();
     clearTimeout(state.pvpWaitT); clearTimeout(state.pvpOppT); clearTimeout(state.pvpCountT); clearInterval(state.pvpTickT); $('pvp-lobby').classList.add('hidden'); state.pvpRoom = null;
-    state.mode = 'legacy'; $('pvp-match').classList.add('hidden'); $('mm-practice-pop').classList.add('hidden'); $('start-btn').textContent = '음식 걸고 매칭';                       // 경기 상태는 깨끗한 시작 상태로 돌려놔요
+    state.mode = 'legacy'; $('pvp-match').classList.add('hidden'); $('mm-practice-pop').classList.add('hidden'); $('start-btn').textContent = '컴퓨터 대결 시작 · 20 RP';                       // 경기 상태는 깨끗한 시작 상태로 돌려놔요
     el.start.classList.add('hidden');
     el.main.classList.remove('hidden');
     state.screen = 'main';
@@ -11780,6 +11900,15 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     b.addEventListener('click', function () { A.sfx.beep && A.sfx.beep(); mmToast(b.dataset.soon + ' 기능은 다음 단계에서 열려요'); });
   });
   el.mmPlay.addEventListener('click', openCombo);
+  // 컴퓨터 대결 (연습 창): 20 RP 걸고 이기면 +10 · 지면 −20 (사람과의 대결은 [결투장])
+  function cpuCheck() { var why = window.FoodBag.cpuWhy(); if (why) { mmToast(why); return false; } return true; }
+  $('mm-cpu-combo').addEventListener('click', function () {
+    if (!cpuCheck()) return; A.sfx.beep && A.sfx.beep();
+    el.main.classList.add('hidden'); $('mm-practice-pop').classList.add('hidden');
+    goStart(); state.mode = 'legacy'; $('start-btn').textContent = '컴퓨터 대결 시작 · 20 RP';
+  });
+  $('mm-cpu-uw').addEventListener('click', function () { if (!window.UnderwaterGame) { mmToast('해저 탈출을 불러오지 못했어요'); return; } if (!cpuCheck()) return; el.main.classList.add('hidden'); $('mm-practice-pop').classList.add('hidden'); window.UnderwaterGame.open({ mode: 'legacy' }); });
+  $('mm-cpu-db').addEventListener('click', function () { if (!window.DebrisGame) { mmToast('잔해 투척전을 불러오지 못했어요'); return; } if (!cpuCheck()) return; el.main.classList.add('hidden'); $('mm-practice-pop').classList.add('hidden'); window.DebrisGame.open({ mode: 'legacy' }); });
   // 메인: 연습 게임(종목 고르기 창) · PvP(음식 걸고 매칭)
   $('mm-practice').addEventListener('click', function () { A.sfx.beep && A.sfx.beep(); if (window.PracticeReward) window.PracticeReward.renderBadges(); renderRecord(); renderUwRecord && renderUwRecord(); if (typeof renderDbRecord === 'function') renderDbRecord(); $('mm-practice-pop').classList.remove('hidden'); });
   $('mm-practice-close').addEventListener('click', function () { $('mm-practice-pop').classList.add('hidden'); });
@@ -11884,6 +12013,11 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   window.FoodBag = {
     food: function () { freshBag(); var o = {}; L.FOODS.forEach(function (k) { o[k] = bag.food[k] || 0; }); return o; },
     settle: function (mine, opp, win) { freshBag(); bag.food = L.settleStake(bag.food, mine, opp, win); saveBag(); renderBag(); return window.FoodBag.food(); },
+    // 랭킹 포인트 판돈 (해저 탈출 · 잔해 투척전): cpuWager = 컴퓨터 대결 판돈 만들기 · settleRp = 정산 · rpLine = 결과 문장
+    cpuWager: function () { var r = SL.makeWager(freshBag(), 'cpu', '컴퓨터'); return r.ok ? r.wager : null; },
+    cpuWhy: function () { var r = SL.makeWager(freshBag(), 'cpu', '컴퓨터'); return r.ok ? '' : r.msg; },
+    rp: function () { return freshBag().rp; },
+    settleRp: function (w, win) { return rpSettle(w, win); }, rpLine: function (w, win, r) { return rpLine(w, win, r); },
     reload: function () { freshBag(); renderBag(); return bag; }   // 상점에서 거래한 뒤 메인 화면 숫자 다시 그리기
     ,
     // 한 가지 식량을 n개 더하거나(+) 빼요(−) · 0 아래로는 안 내려가요 (가위바위보 걸기 · 지급)
@@ -11918,7 +12052,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   function updatePaused() { state.paused = document.hidden || !!state.quitOpen; A.setAppPaused(state.paused || !!state.videoOn); }   // 기술 영상 중에는 배경음악도 잠깐 멈춰요 (영상 소리와 안 겹치게)
   // 나가기 버튼 (잔해 투척전과 같은 그림 · 같은 확인 창): 창이 떠 있는 동안 경기 멈춤. 음식을 걸었으면 기권패
   function comboLeave() {
-    if (state.wager && state.series && !state.series.winner) { freshBag(); bag.food = L.settleStake(bag.food, state.wager.mine, state.wager.opp, false); saveBag(); renderBag(); }
+    if (state.wager && state.series && !state.series.winner) rpSettle(state.wager, false);
     state.wager = null;
     if (DEBUG.noMain) goStart(); else showMain();
   }
@@ -11927,7 +12061,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     el.btnExit.blur(); if (!window.GameQuit || state.quitOpen) return;
     var w = !!state.wager && (state.screen === 'play' || state.screen === 'aim');
     state.quitOpen = true; updatePaused(); A.sfx.beep && A.sfx.beep();
-    window.GameQuit.ask({ msg: w ? '지금 나가면 기권패 · 건 음식을 잃어요' : '대기 화면으로 돌아갑니다.', warn: w,
+    window.GameQuit.ask({ msg: w ? '지금 나가면 기권패 · 건 랭킹 포인트를 잃어요' : '대기 화면으로 돌아갑니다.', warn: w,
       onStay: function () { state.quitOpen = false; updatePaused(); },
       onGo: function () { state.quitOpen = false; updatePaused(); comboLeave(); } });
   });
@@ -13514,7 +13648,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
 //  위: 황혼 기차역 그림 · 식량 교환 포인트 / 랭킹 포인트 / 전체 순위 · 가방 · 나가기
 //  메뉴: 식량 구매 · (식량구매 포인트 구매는 없앴어요 — 거점 채집 물품은 자동으로 포인트) · 부품 구매(고물 조립 부품) · 고물 조립·업그레이드
 //  고물은 상점에서 팔지 않아요 (연습 보상 선물 상자로 받아요) · 셸터 수리는 그 고물의 부품 4가지가 1개씩 다 있어야 해요
-//  랭킹 포인트 구매는 상점 밖, 메인 화면 '랭킹 포인트' 카드에서 같은 화면을 '랭킹 모드'로 열어요 (음식 → 랭킹 포인트만)
+//  고물상 납품은 상점 밖, 메인 화면 '랭킹 포인트' 카드에서 같은 화면을 '랭킹 모드'로 열어요 (완성 고물 → 랭킹 포인트 · 음식으로는 못 사요)
 //  왼쪽 = 보유 물품 카드, 오른쪽 = 고른 수량과 교환 결과. 계산·검증·저장은 shop-logic.js.
 //  산 물건(음식·고물)과 받은 음식은 가방으로 날아 들어가고, 받은 포인트는 위쪽 숫자로 날아가요.
 (function () {
@@ -13528,7 +13662,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   var left = $('shop-left'), right = $('shop-right'), msgEl = $('shop-msg'), fly = $('shop-fly'), pop = $('shop-bagpop');
   Array.prototype.forEach.call(root.querySelectorAll('img[data-shop-art]'), function (im) { if (ART[im.dataset.shopArt]) im.src = ART[im.dataset.shopArt]; });
 
-  var st = { rcart: [], bcart: [], rtab: 'build', rscroll: {}, rf: 'all', rsort: 'base', rready: false, mode: 'shop', menu: 'food', ptab: 'farm', sel: {}, junk: 'radio', junkQty: 1, partSel: {}, repairSel: [], pct: null, busy: false, last: null, rankShown: null };
+  var st = { mk: null, mkUsed: {}, rcart: [], bcart: [], rtab: 'build', rscroll: {}, rf: 'all', rsort: 'base', rready: false, mode: 'shop', menu: 'food', ptab: 'farm', sel: {}, junk: 'radio', junkQty: 1, partSel: {}, repairSel: [], pct: null, busy: false, last: null, rankShown: null };
   var save = store.load();
   var esc = function (t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   function art(kind, id) { return ART[kind + '-' + id] || ''; }
@@ -13584,7 +13718,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   function render() {
     renderStats();
     var L = '', R = '';
-    if (st.mode === 'rank') { var r0 = viewRP(); L = r0[0]; R = r0[1]; }
+    if (st.mode === 'rank') { var r0 = viewDeliver(); L = r0[0]; R = r0[1]; }
     else if (st.menu === 'food') { var r1 = viewFood(); L = r1[0]; R = r1[1]; }
     else if (st.menu === 'points') { var r2 = viewFarm(); L = r2[0]; R = r2[1]; }
     else if (st.menu === 'junk') { var r3 = viewJunk(); L = r3[0]; R = r3[1]; }
@@ -13700,19 +13834,56 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       confirmBtn('판매하고 포인트 받기', n > 0, !ks.length ? '' : !n ? '수량을 1개 이상 정해 주세요' : '', 'shop-go');
     return [L, R];
   }
-  // 랭킹 포인트 구매 (메인 화면 카드로 열어요): 음식 → 랭킹 포인트. 랭킹 포인트는 음식으로만 살 수 있어요
-  function viewRP() {
-    var L = plate('보유 음식 · 개당 랭킹 포인트') + '<div class="sh-cards sh-cards5">' + C.food.map(function (f) {
-      return card({ id: f.id, name: f.name, img: foodImg(f.id), own: save.food[f.id], price: '개당 <em>' + f.rp + 'RP</em>', sel: st.sel[f.id] != null, dim: !save.food[f.id], aria: f.name + ', 보유 ' + save.food[f.id] + '개, 개당 ' + f.rp + '랭킹 포인트' });
-    }).join('') + '</div>';
-    var ks = Object.keys(st.sel), got = SL.previewRP(st.sel), n = sum(st.sel), r0 = SL.rankOf(save.rp), r1 = SL.rankOf(save.rp + got);
-    var R = plate('교환할 음식') + '<div class="sh-rows">' + (ks.length ? ks.map(function (k) { var f = SL.FOOD[k]; return qtyRow(k, foodImg(k), f.name, st.sel[k], save.food[k], '보유 ' + save.food[k] + ' · 개당 ' + f.rp + 'RP'); }).join('') : '<div class="sh-empty">왼쪽 카드를 눌러 교환할 음식을 담아 주세요</div>') + '</div>' +
-      pctBar() + '<div class="sh-sum"><span>획득 예정</span><b id="shop-preview">+' + got + ' RP</b></div>' +
-      sumLeft(foodList(st.sel)) +
+  // 고물상 납품 (메인 화면 [랭킹 포인트] 카드로 열어요): 완성 고물 → 랭킹 포인트
+  //  · 이번 주 받는 고물 5가지만 · 값 = 등급 값어치 × 시세 배수 (1시간마다 전체 보유량으로 바뀌어요) · 1시간에 한 종류 낼 수 있는 양이 정해져 있어요
+  //  · 시세는 서버(지금은 시험 서버)에서 받아요 · 못 받으면 이 기기 값으로 계산해요
+  var MKG = ['C', 'B', 'A'];
+  function localMarket() { var sv = store.load(), snap = SL.marketSnap([sv], Date.now(), st.mk); return { ok: true, snap: snap, used: SL.usedThisHour(sv, snap.hour), local: true }; }
+  function mkLoad(force) {
+    if (st.mkBusy) return;
+    if (!force && st.mk && st.mk.hour === SL.hourOf(Date.now())) return;
+    st.mkBusy = true;
+    var done = function (r) { st.mkBusy = false; if (!r || !r.ok) r = localMarket(); st.mk = r.snap; st.mkUsed = r.used || {}; st.mkLocal = !!r.local; if (st.mode === 'rank' && !root.classList.contains('hidden')) render(); };
+    if (window.RaidUI && RaidUI.market) RaidUI.market().then(done, function () { done(null); }); else done(null);
+  }
+  function mkLeft(id) { var mk = st.mk; return mk ? Math.max(0, mk.cap - ((st.mkUsed || {})[id] || 0)) : 0; }
+  function dhm(ms) { var m = Math.max(0, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? d + '일 ' + h + '시간' : h ? h + '시간 ' + (m % 60) + '분' : (m % 60) + '분'; }
+  function mkClock() { var mk = st.mk; if (!mk) return ''; var now = Date.now(); return '시세 바뀜 ' + clockText((mk.next - now) / 1000) + ' · 고물 교체까지 ' + dhm(mk.weekEnd - now); }
+  function viewDeliver() {
+    var mk = st.mk;
+    if (!mk) { mkLoad(); return [plate('고물상 납품 · 완성 고물 → 랭킹 포인트') + '<div class="sh-empty">시세를 불러오고 있어요…</div>', '']; }
+    var have = {}; SL.repairedGroups(save).forEach(function (g) { have[g.id + ':' + g.grade] = g.n; });
+    Object.keys(st.sel).forEach(function (k) { var id = k.split(':')[0]; if (!have[k] || mk.kinds.indexOf(id) < 0) delete st.sel[k]; else st.sel[k] = Math.min(st.sel[k], have[k]); });
+    var kindBox = function (id, open) {
+      var j = SL.JUNK[id], m = mk.mult[id], tr = open ? mk.trend[id] : 0, left = mkLeft(id);
+      return '<div class="sh-mk-kind' + (open ? '' : ' off') + '" data-mk="' + esc(id) + '"><div class="sh-mk-kh"><b>' + esc(j.name) + '</b>' +
+        (open ? '<span class="sh-mk-m' + (tr > 0 ? ' up' : tr < 0 ? ' down' : '') + '" title="시세 배수">×' + m.toFixed(2) + (tr > 0 ? ' ▲' : tr < 0 ? ' ▼' : '') + '</span>' : '<span class="sh-mk-m no">이번 주 납품 불가</span>') +
+        '<small>전체 보유 ' + mk.supply[id] + '</small>' + (open ? '<small>이번 1시간 남은 양 ' + left + '</small>' : '') + '</div><div class="sh-mk-cards">' +
+        MKG.map(function (g) {
+          var k = id + ':' + g, n = have[k] || 0, rp = SL.deliverRP(id, g, m);
+          return card({ id: k, name: SL.junkName(id, g), img: fixedArt(id, g), badge: GNAME[g], badgeCls: g, own: n, price: open ? '개당 <em>' + rp + 'RP</em>' : '다음에', sel: st.sel[k] != null, dim: !open || !n, cls: 'sh-mkc sh-g' + g, aria: SL.junkName(id, g) + ', 보유 ' + n + '개' + (open ? ', 개당 ' + rp + '랭킹 포인트' : ', 이번 주 납품 불가') });
+        }).join('') + '</div></div>';
+    };
+    var others = SL.CONFIG.junk.map(function (j) { return j.id; }).filter(function (id) { return mk.kinds.indexOf(id) < 0; });
+    var L = '<div class="sh-mk-top">' + plate('고물상 · 이번 주 받는 고물 ' + mk.kinds.length + '가지') + '<span class="sh-mk-clock" id="shop-mk-clock">' + esc(mkClock()) + '</span></div>' +
+      '<div class="sh-mk-note">값 = 고물 값어치 × 시세 · 모두가 많이 가진 고물일수록 싸져요 (기준량 ' + mk.ref + ' · 생존자 ' + mk.users + '명' + (st.mkLocal ? ' · 서버 연결 안 됨: 이 기기 값' : '') + ')</div>' +
+      '<div class="sh-mk-list" id="shop-mk-grid">' + mk.kinds.map(function (id) { return kindBox(id, true); }).join('') + '</div>' +
+      plate('이번 주 납품 불가 · 만들어 두면 다른 주에 낼 수 있어요') + '<div class="sh-mk-list off">' + others.map(function (id) { return kindBox(id, false); }).join('') + '</div>';
+    var ks = Object.keys(st.sel), n = 0, got = SL.deliverPreview(st.sel, mk), r0 = SL.rankOf(save.rp), r1 = SL.rankOf(save.rp + got), over = '';
+    ks.forEach(function (k) { n += st.sel[k] || 0; });
+    var use = {}; ks.forEach(function (k) { var p = k.split(':'); use[p[0]] = (use[p[0]] || 0) + (st.sel[k] || 0) * SL.CONFIG.market.units[p[1]]; });
+    Object.keys(use).forEach(function (id) { if (!over && use[id] > mkLeft(id)) over = SL.JUNK[id].name + '은(는) 이번 1시간에 보통 ' + mkLeft(id) + '개만큼 더 낼 수 있어요 (우수 1 = 보통 4 · 최상 1 = 보통 16)'; });
+    var R = plate('납품할 고물') + '<div class="sh-rows">' + (ks.length ? ks.map(function (k) { var p = k.split(':'); return qtyRow(k, fixedArt(p[0], p[1]), SL.junkName(p[0], p[1]) + ' · ' + GNAME[p[1]], st.sel[k], have[k] || 0, '보유 ' + (have[k] || 0) + ' · 개당 ' + SL.deliverRP(p[0], p[1], mk.mult[p[0]]) + 'RP'); }).join('') : '<div class="sh-empty">왼쪽에서 이번 주 받는 고물을 눌러 담아 주세요</div>') + '</div>' +
+      pctBar() + '<div class="sh-sum"><span>받을 랭킹 포인트</span><b id="shop-preview">+' + got + ' RP</b></div>' +
       '<div class="sh-after">순위 ' + r0 + '위 → ' + r1 + '위</div>' +
-      confirmBtn('랭킹 포인트로 교환', n > 0, !ks.length ? '' : !n ? '수량을 1개 이상 정해 주세요' : '', 'shop-go');
+      confirmBtn('납품하고 랭킹 포인트 받기', n > 0 && !over, !ks.length ? '' : !n ? '수량을 1개 이상 정해 주세요' : over, 'shop-go');
     return [L, R];
   }
+  setInterval(function () {
+    if (st.mode !== 'rank' || root.classList.contains('hidden') || !st.mk) return;
+    if (st.mk.hour !== SL.hourOf(Date.now())) { mkLoad(true); return; }
+    var c = $('shop-mk-clock'); if (c) c.textContent = mkClock();
+  }, 1000);
   var PART_MAX = 99;   // 부품 한 가지당 한 번에 살 수 있는 최대 개수
   // 고물 구매: 음식으로 결제
   function costPill(cost) { return Object.keys(cost).map(function (k) { return '<img src="' + foodImg(k) + '" alt="">' + SL.FOOD[k].name + ' <em>' + cost[k] + '</em>'; }).join(' '); }
@@ -14023,12 +14194,25 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       say('업그레이드 ' + n + '개 시작! (' + rows.length + '종) · 가장 오래 걸리는 것 ' + timeText(ms / 1000), 'ok'); sfxOk();
     });
   }
-  function goRank(rr) {   // 랭킹 포인트 구매: 음식 → 랭킹 포인트
-    var fs = SL.cleanSel(st.sel, SL.FOOD), fromR = rr();
-    run('rp', function (s) { return SL.foodToRP(s, fs); }, function (r) {
+  function goRank(rr) {   // 고물상 납품: 완성 고물 → 랭킹 포인트 (서버가 지금 시세로 확정)
+    if (st.busy) return;
+    var sel = {}, fromR = rr(); Object.keys(st.sel).forEach(function (k) { if (st.sel[k] > 0) sel[k] = st.sel[k]; }); if (!Object.keys(sel).length) return;
+    st.busy = true; var go = $('shop-go'); if (go) { go.disabled = true; go.textContent = '처리 중…'; }
+    var id = txid();
+    var done = function (r) {
+      st.busy = false; save = store.load(); st.last = { kind: 'deliver', ok: !!(r && r.ok), why: r && r.why || null, id: id, gained: r && r.gained || null };
+      if (r && r.snap) { st.mk = r.snap; st.mkUsed = r.used || {}; }
+      if (!r || !r.ok) { if (r && r.why === 'stale') mkLoad(true); say(r && r.msg || '납품하지 못했어요', 'bad'); render(); if (window.ComboAudio && window.ComboAudio.sfx.wrong) window.ComboAudio.sfx.wrong(); return; }
       st.sel = {}; st.pct = null; render(); flyTo(fromR, $('sh-stat-rp'), [null, null, null], '+' + r.gained.rp + 'RP'); bump($('sh-stat-rank'));
-      say('랭킹 포인트 +' + r.gained.rp + 'RP · 전체 순위 ' + r.rank.before + '위 → ' + r.rank.after + '위', 'ok'); sfxOk();
-    });
+      say('고물을 납품했어요 · 랭킹 포인트 +' + r.gained.rp + 'RP · 전체 순위 ' + r.rank.before + '위 → ' + r.rank.after + '위', 'ok'); sfxOk();
+      if (window.FoodBag && window.FoodBag.reload) window.FoodBag.reload();
+      try { window.dispatchEvent(new Event('bag:change')); } catch (e) { /* 무시 */ }
+    };
+    var local = function () { return store.commit(id, function (s) { var lm = st.mkLocal && st.mk ? st.mk : SL.marketSnap([s], Date.now(), st.mk); var r = SL.deliver(s, sel, lm, Date.now()); if (r.ok) { r.snap = lm; r.used = r.save.market.used; } return r; }); };
+    setTimeout(function () {
+      if (window.RaidUI && RaidUI.deliver && !st.mkLocal) RaidUI.deliver(sel, id).then(done, function () { done(local()); });
+      else done(local());
+    }, 120);
   }
   function onFix(uid, cardEl) {
     run('repair', function (s) { return SL.repairJunk(s, uid, null, Date.now()); }, function (r) {
@@ -14064,8 +14248,9 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
   // 입력
   // ------------------------------------------------------------
   function farmMode() { return st.mode === 'shop' && st.menu === 'points'; }
-  function curTable() { if (st.mode === 'shop' && st.menu === 'sell') { var o = {}; Object.keys(SL.bagStock(save)).forEach(function (k) { o[k] = { name: window.BagItems ? BagItems.meta(k).name : k }; }); return o; } return farmMode() ? SL.FARM : SL.FOOD; }
-  function ownOf(id) { if (st.mode === 'shop' && st.menu === 'sell') return SL.bagStock(save)[id] || 0; return farmMode() ? save.farm[id] : save.food[id]; }
+  function rankOwn(k) { var p = String(k).split(':'); return (save.repaired || []).filter(function (x) { return x.id === p[0] && x.grade === p[1]; }).length; }
+  function curTable() { if (st.mode === 'rank') { var o2 = {}; SL.CONFIG.junk.forEach(function (j) { MKG.forEach(function (g) { o2[j.id + ':' + g] = { name: SL.junkName(j.id, g) }; }); }); return o2; } if (st.mode === 'shop' && st.menu === 'sell') { var o = {}; Object.keys(SL.bagStock(save)).forEach(function (k) { o[k] = { name: window.BagItems ? BagItems.meta(k).name : k }; }); return o; } return farmMode() ? SL.FARM : SL.FOOD; }
+  function ownOf(id) { if (st.mode === 'rank') return rankOwn(id); if (st.mode === 'shop' && st.menu === 'sell') return SL.bagStock(save)[id] || 0; return farmMode() ? save.farm[id] : save.food[id]; }
   // 부품 수량 바꾸기 (0이면 빼요) · 왼쪽 목록 스크롤 위치는 그대로
   function setPartQty(pid, q) { if (!SL.PART[pid]) return; q = Math.max(0, Math.min(PART_MAX, Math.floor(+q) || 0)); if (q) st.partSel[pid] = q; else delete st.partSel[pid]; var keep = left.scrollTop; render(); left.scrollTop = keep; }
   function setMenu(m) { if (st.busy) return; if (m === 'build') { m = 'repair'; st.rtab = 'build'; } else if (m === 'repair') st.rtab = 'up'; st.rq = ''; st.menu = m; st.scat = 'all'; st.sel = {}; st.pct = null; st.repairSel = []; st.junkQty = 1; st.partSel = {}; closeBag(); render(); }   // 탭을 바꾸면 고른 것은 비워요 (섞이지 않게)
@@ -14103,6 +14288,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       if (st.mode === 'shop' && st.menu === 'junk') { if (st.junk !== id) st.partSel = {}; st.junk = id; render(); return; }
       if (st.mode === 'shop' && st.menu === 'goods') { if (st.sel[id] != null) delete st.sel[id]; else st.sel[id] = 1; render(); return; }   // 여러 종류 고르기 · 수량은 오른쪽에서
       if (st.mode === 'shop' && st.menu === 'repair') { var u = t.dataset.uid; if (t.classList.contains('sh-wait')) return onFix(u, t); if (t.classList.contains('sh-bld')) addToBuild(id.slice(2)); else if (t.classList.contains('sh-grp')) addToCart(id); return; }
+      if (st.mode === 'rank' && st.mk && st.mk.kinds.indexOf(String(id).split(':')[0]) < 0) { say(SL.JUNK[String(id).split(':')[0]].name + '은(는) 이번 주 고물상이 받지 않아요 · 다른 주에 낼 수 있어요', 'bad'); return; }
       if (st.sel[id] != null) delete st.sel[id];
       else { var buyFood = st.mode === 'shop' && st.menu === 'food', own = buyFood ? C.maxQty : ownOf(id); if (!buyFood && !own) { say(curTable()[id].name + '은(는) 보유량이 없어요', 'bad'); return; } st.sel[id] = 1; }
       st.pct = null; render(); return;
@@ -14165,8 +14351,9 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     render(); closeBag(); msgEl.classList.remove('show');
     root.classList.remove('hidden');
     $('shop-close').lastChild.textContent = mode === 'rank' ? '메인 화면으로' : '나가기';
-    $('shop-title').textContent = mode === 'rank' ? '랭킹 포인트 구매' : '생존자 상점';
-    say(mode === 'rank' ? '음식을 골라 랭킹 포인트로 바꿔 보세요' : '어서 와요! 무엇을 거래할까요?');
+    $('shop-title').textContent = mode === 'rank' ? '고물상 납품' : '생존자 상점';
+    if (mode === 'rank') mkLoad(true);
+    say(mode === 'rank' ? '완성 고물을 납품해서 랭킹 포인트를 올려요 · 이번 주 받는 고물 5가지' : '어서 와요! 무엇을 거래할까요?');
   }
   function close() { root.classList.add('hidden'); root.style.zIndex = ''; try { window.dispatchEvent(new Event('shop:close')); } catch (e) { /* 무시 */ } closeBag(); setTimeout(refreshDots, 0); if (window.FoodBag && window.FoodBag.reload) window.FoodBag.reload(); }
   var openBtn = $('mm-shop-btn'); if (openBtn) openBtn.addEventListener('click', function () { open('shop'); });
@@ -14212,7 +14399,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     open: open, close: close, collect: collectFromTodo, jobText: function (w) { return (w.kind === 'build' ? '조립' : '업그레이드'); }, timeText: timeText, clockText: clockText, art: fixedArt, render: render, reload: function () { save = store.load(); render(); },
     state: function () {
       return { open: !root.classList.contains('hidden'), mode: st.mode, menu: st.menu, ptab: st.ptab, sel: JSON.parse(JSON.stringify(st.sel)), pct: st.pct, junk: st.junk, junkQty: st.junkQty, repairSel: st.repairSel.slice(), busy: st.busy, last: st.last, flying: st.flying || 0,
-        save: JSON.parse(JSON.stringify(save)), rank: SL.rankOf(save.rp), preview: { farm: SL.previewFarm(st.sel), rp: SL.previewRP(st.sel), cost: SL.previewFoodCost(st.sel) } };
+        save: JSON.parse(JSON.stringify(save)), rank: SL.rankOf(save.rp), market: st.mk ? JSON.parse(JSON.stringify(st.mk)) : null, marketUsed: st.mkUsed || {}, marketLocal: !!st.mkLocal, preview: { farm: SL.previewFarm(st.sel), rp: st.mode === 'rank' ? SL.deliverPreview(st.sel, st.mk) : 0, cost: SL.previewFoodCost(st.sel) } };
     }
   };
 })();
@@ -14299,7 +14486,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
 </script>
   <script>
 // 생존자 랭킹 화면 (메인 화면 왼쪽 메뉴 '랭킹', 맨 위 '랭킹 ○위'를 눌러 열어요)
-//  왼쪽: 내 캐릭터 · 지금 순위 · 랭킹 포인트 · 다음 순위까지 남은 포인트 · 랭킹 포인트 구매
+//  왼쪽: 내 캐릭터 · 지금 순위 · 랭킹 포인트 · 다음 순위까지 남은 포인트 · 고물 납품하러 가기
 //  오른쪽: 1~3위 단상 + 전체 순위표 (내 줄은 청록색으로 강조, 열면 내 줄이 가운데 오게)
 //  등급(전설·다이아·골드·실버·브론즈) · 순위가 오르면 ▲ 표시 · 다른 생존자를 누르면 프로필과 한마디, 주력 종목 연습 경기로 도전
 //  순위 계산과 다른 생존자 목록은 shop-logic.js (leaderboard). 서버 순위가 생기면 그 값으로 바꿔요.
@@ -14440,7 +14627,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       { hole: '#mm-bag-btn', act: 'wait', title: '③ 가방 확인', text: '<b>[가방]</b>에 식량 · 부품 · 고물 · 상자가 모두 들어 있어요.<br>품목마다 팔면 몇 포인트인지도 보여요.', hint: '👆 [가방]을 눌러 보세요' },
       { hole: '#mm-shop-btn', pad: 8, act: 'wait', title: '④ 상점', text: '상점에서 <b>식량 구매</b> · <b>부품 구매</b> · <b>고물 조립 · 업그레이드</b> · <b>보유 품목 판매</b>를 할 수 있어요.<br>처음 들어가면 상점 메뉴도 하나씩 알려 드려요.', hint: '👆 [상점 입장]을 눌러 보세요' },
       { hole: '#mm-craft-btn', act: 'wait', title: '⑤ 고물 조립 · 업그레이드', text: '부품 4가지로 <b>고장난 고물</b>을 조립하고,<br>같은 고물 4개를 모으면 <b>녹슨 → 새</b> 고물로 업그레이드해요. 등급이 오를수록 비싸요!', hint: '👆 [제작]을 눌러 보세요' },
-      { hole: '.mm-mode-pvp', title: '⑥ 결투장', text: '준비가 되면 음식을 걸고 다른 생존자와 겨뤄요. 종목은 매칭되면 무작위!<br>이기면 상대 음식과 <b>고물 상자</b>를 받아요. 미래 상자가 나오면 대박!' },
+      { hole: '.mm-mode-pvp', title: '⑥ 결투장', text: '준비가 되면 <b>랭킹 포인트</b>를 걸고 다른 생존자와 겨뤄요. 종목은 매칭되면 무작위!<br>이기면 상대 판돈과 <b>고물 상자</b>를 받아요. 미래 상자가 나오면 대박!' },
       { hole: '#mm-rank-menu, #mm-top-rank-chip', title: '⑦ 랭킹', text: '결투장에서 이기면 랭킹이 올라가요.<br>랭킹 등급이 오르면 <b>작업대 칸</b>도 5칸씩 늘어나요.' },
       { hole: '#mm-friends-btn, #mm-chat-btn', title: '⑧ 친구 · 채팅', text: '<b>[친구]</b>에서 친구를 추가하고 결투장에 초대할 수 있어요.<br><b>[채팅]</b>의 폐허 광장에서 모든 생존자와 이야기해요.' },
       { title: '준비 끝!', text: '이제 연습 게임부터 시작해 보세요.<br>튜토리얼은 위쪽 내 이름 옆 <b>[튜토리얼]</b>로 언제든 다시 볼 수 있어요.', last: true }
@@ -16884,7 +17071,7 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
     function run(idemKey, fn) {
       var st = S(); if (idemKey && st.idem[idemKey]) return clone(st.idem[idemKey]);
       sweep(st); var cache = {}, dirty = {};
-      var tx = { st: st, get: function (uid) { if (!(uid in cache)) { var v = io.get(uid); cache[uid] = v ? clone(v) : null; } return cache[uid]; }, touch: function (uid) { dirty[uid] = 1; }, events: [] };
+      var tx = { st: st, cache: cache, get: function (uid) { if (!(uid in cache)) { var v = io.get(uid); cache[uid] = v ? clone(v) : null; } return cache[uid]; }, touch: function (uid) { dirty[uid] = 1; }, events: [] };
       var r = fn(tx); if (!r) r = fail('x', '할 수 없어요');
       if (r.ok) Object.keys(dirty).forEach(function (uid) { io.put(uid, cache[uid]); });
       if (idemKey && r.ok && r.result !== 'wait') { st.idem[idemKey] = clone(r); var ks = Object.keys(st.idem); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach(function (k) { delete st.idem[k]; }); }
@@ -17055,7 +17242,27 @@ window.BASE_ART = {"bg-b1-shelter": "data:image/webp;base64,UklGRtSaAQBXRUJQVlA4
         return { ok: true, got: got, name: io.name(x.def) };
       });
     }
-    return { CONFIG: CONFIG, on: on, listTargets: listTargets, enter: enter, leave: leave, snapshot: snapshot, startOpen: startOpen, nextKey: nextKey, stopOpen: stopOpen, resolve: resolve, install: install, confirm: confirm,
+    // ---------- 고물상 시세 (1시간마다 모든 유저 보유량으로 다시 계산 · 그 시간 안에는 같은 값) ----------
+    function marketOf(st) {
+      var t = now(), h = SL.hourOf(t);
+      if (!st.market || st.market.hour !== h) st.market = SL.marketSnap(io.users().map(function (u) { return io.get(u); }), t, st.market);
+      return st.market;
+    }
+    function market(uid) {
+      var st = S(), snap = marketOf(st); io.setState(st);
+      var me = uid ? io.get(uid) : null;
+      return { ok: true, snap: clone(snap), used: me ? clone(SL.usedThisHour(me, snap.hour)) : {} };
+    }
+    function deliver(uid, sel, idem) {
+      return run(idem && 'deliver:' + uid + ':' + idem, function (tx) {
+        var me = tx.get(uid); if (!me) return fail('user', '계정을 찾지 못했어요');
+        var snap = marketOf(tx.st), r = SL.deliver(SL.normalize(me), sel, snap, now());
+        if (!r.ok) return r;
+        tx.cache[uid] = r.save; tx.touch(uid);
+        return { ok: true, gained: r.gained, spent: r.spent, rank: r.rank, snap: clone(snap), used: clone(r.save.market.used), rp: r.save.rp };
+      });
+    }
+    return { CONFIG: CONFIG, on: on, market: market, deliver: deliver, listTargets: listTargets, enter: enter, leave: leave, snapshot: snapshot, startOpen: startOpen, nextKey: nextKey, stopOpen: stopOpen, resolve: resolve, install: install, confirm: confirm,
       state: function () { return S(); }, day: function () { return kstDay(now()); } };
   }
   var api = { CONFIG: CONFIG, KEY: KEY, LOCK: LOCK, kstDay: kstDay, need: need, inv: inv, slotsOf: slotsOf, lockRoom: lockRoom, closedCount: closedCount, itemOf: itemOf, buyCost: buyCost, buy: buy, createServer: createServer };
@@ -17126,7 +17333,13 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
     s.food = { water: 20, bread: 20, tuna: 10, spam: 5, meat: 3 };
     return s;
   }
+  // 시험 거점의 완성 고물 (고물상 시세가 움직이게 · 30분마다 조금씩 바뀌어요)
+  function npcJunk(s) {
+    s.repaired = []; s.nextUid = s.nextUid || 1;
+    SL.CONFIG.junk.forEach(function (j) { var n = rnd(5), k; for (k = 0; k < n; k++) s.repaired.push({ uid: 'n' + s.nextUid++, id: j.id, grade: 'C' }); if (Math.random() < 0.25) s.repaired.push({ uid: 'n' + s.nextUid++, id: j.id, grade: 'B' }); });
+  }
   function refill(s, t, first) {
+    npcJunk(s);
     var b = BL.baseOf(s), ago = function () { return t - (first ? rnd(40) : rnd(30)) * MIN; };   // 다 된 지 0~40분 (일부는 아직 보호 중)
     b.plots.forEach(function (p) { if (!p.crop) { var cs = BL.cropsOf(p), c = cs[rnd(cs.length)]; p.crop = c; p.taken = 0; p.at = ago() - BL.CONFIG.crops[c].grow; } });
     b.tunnels.forEach(function (x) { if (!x.at) { x.at = ago() - BL.CONFIG.tunnels[x.type].cycle; x.taken = 0; } });
@@ -17409,7 +17622,10 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
     return true;
   }
   if (!hook()) document.addEventListener('DOMContentLoaded', hook);
-  window.RaidUI = { enter: enterTo, open: open, close: close, isOpen: isOpen, server: srv, net: Net, world: function () { return W; }, ensureWorld: ensureWorld, bot: botRaid, stopBot: stopBot, botState: function () { return bot ? { atk: bot.atk, sid: bot.sid, room: bot.room, log: bot.log.slice() } : null; },
+  // 고물상: 시세 보기 · 납품 (서버 요청 흉내 · 실제 서버로 바꿀 자리)
+  function market() { ensureWorld(); return Net.call('market', [ME]); }
+  function deliver(sel, idem) { ensureWorld(); return Net.call('deliver', [ME, sel, idem]); }
+  window.RaidUI = { market: market, deliver: deliver, enter: enterTo, open: open, close: close, isOpen: isOpen, server: srv, net: Net, world: function () { return W; }, ensureWorld: ensureWorld, bot: botRaid, stopBot: stopBot, botState: function () { return bot ? { atk: bot.atk, sid: bot.sid, room: bot.room, log: bot.log.slice() } : null; },
     state: function () { return { view: st.view, sid: st.sid, def: st.def, room: st.room, slot: st.slot, key: st.key, anim: !!st.anim }; }, defRender: defRender, ME: ME };
 })();
 
@@ -18653,45 +18869,29 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
   });
 
   // ------------------------------------------------------------
-  // 음식 걸기 (콤보 격투 · 해저 탈출과 같은 규칙 · 같은 가방)
+  // 랭킹 포인트 걸기 (컴퓨터 대결 · 메인 연습 창 [컴퓨터 대결]): 20 RP 걸고 3게임 2선승 · 이기면 +10 · 지면 −20 · 비기면 그대로
   // ------------------------------------------------------------
-  function bagFood() { return window.FoodBag ? window.FoodBag.food() : { water: 0, bread: 0, tuna: 0, spam: 0, meat: 0 }; }
-  function stakeMine() { var o = {}; (CL ? CL.FOODS : []).forEach(function (k) { if (S.stakeSel[k] > 0) o[k] = S.stakeSel[k]; }); return o; }
-  // 모드: legacy(주소로 바로 연 테스트판: 안내 화면에서 음식 걸기) · practice(연습: 음식 없음) · pvp(메인에서 음식을 걸고 매칭됨: 안내 없이 바로)
-  function noStake() { return NOSTAKE || !CL || S.mode === 'practice' || S.mode === 'pvp'; }
-  function stakeOk() { return noStake() || CL.canStake(bagFood(), stakeMine()); }
-  var FOOD_NAME = { water: '물', bread: '빵', tuna: '참치캔', spam: '스팸', meat: '고기' }, FOOD_P = { water: 1, bread: 3, tuna: 6, spam: 10, meat: 20 };
-  function prepStake() {
-    if (!CL) return; var food = bagFood();
-    CL.FOODS.forEach(function (k) { S.stakeSel[k] = Math.min(S.stakeSel[k] || 0, food[k] || 0); });
-    if (!CL.stakeValue(S.stakeSel)) for (var i = 0; i < CL.FOODS.length; i++) if ((food[CL.FOODS[i]] || 0) > 0) { S.stakeSel[CL.FOODS[i]] = 1; break; }
-  }
+  function FB() { return window.FoodBag; }
+  function stakeMine() { return S.wager ? { rp: S.wager.rp, win: S.wager.win } : null; }
+  // 모드: legacy(컴퓨터 대결: 안내 화면에서 20 RP 걸기) · practice(연습: 걸기 없음) · pvp(메인에서 걸고 매칭됨: 안내 없이 바로)
+  function noStake() { return NOSTAKE || !FB() || !FB().cpuWager || S.mode === 'practice' || S.mode === 'pvp'; }
+  function stakeOk() { return noStake() || !!FB().cpuWager(); }
+  function prepStake() { }
   function renderStake() {
     var box = $('db-stake'); box.hidden = noStake();
     $('db-start').textContent = S.mode === 'practice' ? '연습 시작 (3게임 2선승)' : '매칭 · 경기 시작';
     if (box.hidden) { $('db-start').disabled = false; return; }
-    var food = bagFood(); CL.FOODS.forEach(function (k) { S.stakeSel[k] = Math.min(S.stakeSel[k] || 0, food[k] || 0); });
-    var mine = stakeMine(), pts = CL.stakeValue(mine), opp = CL.matchStake(pts), any = pts > 0;
-    $('db-stake-grid').innerHTML = CL.FOODS.map(function (k) {
-      var n = S.stakeSel[k] || 0, have = food[k] || 0;
-      return '<div class="tw-sitem' + (n ? ' on' : '') + '" data-food="' + k + '"><b>' + FOOD_NAME[k] + '</b><small>' + FOOD_P[k] + 'P · 보유 ' + have + '</small><div class="tw-step"><button type="button" data-d="-1" aria-label="' + FOOD_NAME[k] + ' 하나 빼기"' + (n <= 0 ? ' disabled' : '') + '>−</button><span>' + n + '</span><button type="button" data-d="1" aria-label="' + FOOD_NAME[k] + ' 하나 더 걸기"' + (n >= have ? ' disabled' : '') + '>+</button></div></div>';
-    }).join('');
-    $('db-stake-mine').textContent = any ? CL.stakeText(mine) : '없음';
-    $('db-stake-opp').textContent = any ? CL.stakeText(opp) : '없음';
-    $('db-stake-msg').textContent = !CL.stakeValue(food) ? '걸 음식이 없어요. 메인 화면의 식량 상점에서 식량을 교환해 오세요.' : !any ? '걸 음식을 1개 이상 골라 주세요.' : '상대도 같은 ' + pts + '포인트를 걸어요';
+    var rp = FB().rp(), why = FB().cpuWhy();
+    $('db-stake-mine').textContent = rp + ' RP'; $('db-stake-opp').textContent = '+10 RP';
+    $('db-stake-msg').textContent = why || '지면 ' + (rp - 20) + ' RP · 이기면 ' + (rp + 10) + ' RP';
     $('db-start').disabled = !stakeOk();
   }
-  $('db-stake-grid').addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('button[data-d]') : null; if (!b || b.disabled) return;
-    var k = b.closest('[data-food]').dataset.food, have = bagFood()[k] || 0;
-    S.stakeSel[k] = Math.max(0, Math.min(have, (S.stakeSel[k] || 0) + Number(b.dataset.d))); sfx('key', 1); renderStake();
-  });
   function settle(result) {   // 한 경기에 한 번만 (S.wager 를 비워요)
     var w = S.wager, line = $('db-res-stake'); S.wager = null;
-    if (!w || !window.FoodBag || result === 'draw') { line.hidden = !w; line.className = 'tw-res-stake'; line.textContent = w ? '무승부 · 건 음식은 그대로예요' : ''; return; }
-    window.FoodBag.settle(w.mine, w.opp, result === 'win');
+    if (!w || !FB() || !FB().settleRp || result === 'draw') { line.hidden = !w; line.className = 'tw-res-stake'; line.textContent = w ? '무승부 · 건 랭킹 포인트는 그대로예요' : ''; return; }
+    var r = FB().settleRp(w, result === 'win');
     line.hidden = false; line.className = 'tw-res-stake ' + (result === 'win' ? 'gain' : 'loss');
-    line.textContent = result === 'win' ? '얻은 음식: ' + CL.stakeText(w.opp) + ' → 가방에 넣었어요' : '잃은 음식: ' + CL.stakeText(w.mine) + ' → 가방에서 빠졌어요';
+    line.textContent = FB().rpLine(w, result === 'win', r);
   }
 
   // ------------------------------------------------------------
@@ -18719,8 +18919,7 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
   // 안내 화면의 [시작]: 새 시리즈 (legacy 면 여기서 음식 확정)
   function start() {
     if (!stakeOk()) { showIntro(); return; }
-    S.lastStake = JSON.parse(JSON.stringify(S.stakeSel));
-    if (S.mode !== 'pvp') S.wager = !noStake() ? (function () { var mine = stakeMine(); return { mine: mine, opp: CL.matchStake(CL.stakeValue(mine)) }; })() : null;
+    if (S.mode !== 'pvp') S.wager = !noStake() ? FB().cpuWager() : null;
     S.series = newSeries(); startGame();
   }
   // 시리즈 안의 한 게임 시작 (건 음식은 시리즈가 끝날 때 한 번만 정산)
@@ -18729,7 +18928,7 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
     $('db-intro').classList.add('hidden'); $('db-result').classList.add('hidden');
     setupMatch(); S.phase = 'play'; bgm(true); sfx('fight');
     var head = NEED > 1 ? sr.game + '번째 게임 · 나 ' + sr.wins.me + ' : ' + sr.wins.cpu + ' 상대' : '';
-    setTimeout(function () { banner(sr.game === 1 && S.wager ? '매칭 완료 · 양쪽 ' + CL.stakeValue(S.wager.mine) + '포인트!' : head); if (sr.game === 1 && S.wager && head) setTimeout(function () { banner(head); }, 1350); }, 50);
+    setTimeout(function () { banner(sr.game === 1 && S.wager ? '매칭 완료 · 판돈 ' + S.wager.rp + ' RP!' : head); if (sr.game === 1 && S.wager && head) setTimeout(function () { banner(head); }, 1350); }, 50);
     renderHud(true);
   }
   function seriesText(sr) { return '나 ' + sr.wins.me + ' : ' + sr.wins.cpu + ' 상대'; }
@@ -18810,7 +19009,7 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
   $('db-exit').addEventListener('click', function () {
     if (!inMatch()) { exit(); return; }
     S.quitArm = Date.now(); S.paused = true;
-    var msg = $('ss-quit-msg'); msg.textContent = S.wager ? '지금 나가면 기권패 · 건 음식을 잃어요' : '대기 화면으로 돌아갑니다.'; msg.className = S.wager ? 'warn' : '';
+    var msg = $('ss-quit-msg'); msg.textContent = S.wager ? '지금 나가면 기권패 · 건 랭킹 포인트를 잃어요' : '대기 화면으로 돌아갑니다.'; msg.className = S.wager ? 'warn' : '';
     $('ss-quit').classList.remove('hidden'); sfx('key', 1);
   });
   $('ss-quit-stay').addEventListener('click', function () { disarmQuit(); S.last = 0; });
@@ -18839,7 +19038,7 @@ window.RAID_ART = {"key-intact-red": "data:image/webp;base64,UklGRqZKAABXRUJQVlA
   function exit() { close(); window.dispatchEvent(new Event('debrisgame:exit')); }
   var api = {
     open: open, close: close, start: start, isOpen: function () { return S.open; }, record: record, go: goNow,
-    state: function () { var m = S.m; return { open: S.open, phase: S.phase, mode: S.mode, series: S.series ? JSON.parse(JSON.stringify(S.series)) : null, wager: S.wager ? { mine: S.wager.mine, opp: S.wager.opp } : null, stakeSel: stakeMine(), quitArm: !!S.quitArm, paused: !!S.paused,
+    state: function () { var m = S.m; return { open: S.open, phase: S.phase, mode: S.mode, series: S.series ? JSON.parse(JSON.stringify(S.series)) : null, wager: S.wager ? { rp: S.wager.rp, win: S.wager.win, cpu: !!S.wager.cpu } : null, stakeSel: stakeMine(), quitArm: !!S.quitArm, paused: !!S.paused,
       m: m ? { seed: m.seed, time: m.time, over: m.over, winner: m.winner, by: m.by, turn: m.turn, mphase: m.phase, turnNo: m.turnNo, angle: m.angle, power: m.power, lockA: m.lockA, lockP: m.lockP, angSpeed: m.angSpeed, powSpeed: m.powSpeed,
         blocks: m.blocks.length, me: { slots: m.p.me.slots.slice(), sel: m.p.me.sel, state: m.p.me.state, stats: m.p.me.stats }, cpu: { slots: m.p.cpu.slots.slice(), state: m.p.cpu.state } } : null }; },
     match: function () { return S.m; }, view: function () { return S.view; }, toWorld: toWorld
@@ -19244,7 +19443,7 @@ window.UW_DIVER = {"meta": {"cw": 258, "ch": 271, "dirs": {"up": {"row": 0, "hea
   }
   function close() {
     // 시리즈 도중에 나가면: 음식을 걸었으면 기권패로 정산해요
-    if (S.series && !S.series.done && S.wager && window.FoodBag) { S.series.done = true; S.series.winner = 'cpu'; window.FoodBag.settle(S.wager.mine, S.wager.opp, false); S.wager = null; saveRecord(false, 0); }
+    if (S.series && !S.series.done && S.wager && FB() && FB().settleRp) { S.series.done = true; S.series.winner = 'cpu'; FB().settleRp(S.wager, false); S.wager = null; saveRecord(false, 0); }
     S.open = false; S.running = false; cancelAnimationFrame(S.raf);
     S.m = null; S.screen = 'closed'; S.resultAt = 0;
     clearInput();
@@ -19275,7 +19474,7 @@ window.UW_DIVER = {"meta": {"cw": 258, "ch": 271, "dirs": {"up": {"row": 0, "hea
     var box = $('uw-roulette'); if (!box) return;
     box.className = 'uw-roulette idle';
     $('uw-rimg').style.backgroundImage = 'url(' + MAP_DIR_WEB + 'common-pier.jpg)';
-    $('uw-rname').textContent = '음식을 걸고 매칭하면 맵을 뽑아요';
+    $('uw-rname').textContent = '매칭하면 맵을 뽑아요';
     $('uw-mapname-t').textContent = '? (매칭 뒤 뽑기)'; $('uw-mapname').classList.remove('spin');
     S.rouShown = [];
   }
@@ -19310,70 +19509,42 @@ window.UW_DIVER = {"meta": {"cw": 258, "ch": 271, "dirs": {"up": {"row": 0, "hea
   // 음식 걸고 매칭 (콤보 격투와 같은 규칙·같은 가방): 내가 건 음식의 포인트만큼 상대도 같은 포인트의 음식을 걸어요.
   // 이기면 상대가 건 음식이 가방에, 지면 내가 건 음식이 가방에서 빠져요 (한 경기에 한 번, 동시 복귀 재경기는 그대로 이어서)
   // ------------------------------------------------------------
-  var CL = window.ComboLogic, stakeSel = {};
-  var stakeEls = Array.prototype.slice.call(document.querySelectorAll('#uw-stake-grid .uw-sitem'));
-  function bagFood() { return window.FoodBag ? window.FoodBag.food() : { water: 0, bread: 0, tuna: 0, spam: 0, meat: 0 }; }
-  function stakeMine() { var o = {}; CL.FOODS.forEach(function (k) { if (stakeSel[k] > 0) o[k] = stakeSel[k]; }); return o; }
-  // 모드: legacy(주소로 연 테스트판: 안내에서 음식 걸기) · practice(연습: 음식 없음) · pvp(메인에서 걸고 매칭됨: 안내 없이 바로)
-  function noStakeNow() { return DBG.noStake || !CL || S.mode === 'practice' || S.mode === 'pvp'; }
-  function stakeOk() { return noStakeNow() || CL.canStake(bagFood(), stakeMine()); }
+  // 랭킹 포인트 걸기 (컴퓨터 대결 · 메인 연습 창 [컴퓨터 대결]): 20 RP 를 걸고 3게임 2선승 · 이기면 +10 · 지면 −20 · 결투장(pvp)은 메인에서 정한 판돈 그대로
+  var CL = window.ComboLogic, FB = function () { return window.FoodBag; };
+  function stakeMine() { return S.wager ? { rp: S.wager.rp, win: S.wager.win } : null; }
+  // 모드: legacy(컴퓨터 대결: 안내에서 20 RP 걸기) · practice(연습: 걸기 없음) · pvp(메인에서 걸고 매칭됨: 안내 없이 바로)
+  function noStakeNow() { return DBG.noStake || !FB() || !FB().cpuWager || S.mode === 'practice' || S.mode === 'pvp'; }
+  function stakeOk() { return noStakeNow() || !!FB().cpuWager(); }
   function newSeries() { return { wins: { me: 0, cpu: 0 }, game: 0, results: [], done: false, winner: null }; }
-  function modeName() { return S.mode === 'pvp' ? '결투장 경기' : '연습 경기'; }
-  function updateStart() {
-    el.start.disabled = !!S.spinning || !!S.matching || !stakeOk();
-    stakeEls.forEach(function (it) { it.classList.toggle('lock', !!S.matching); });
-  }
-  function openStake() {   // 매칭 화면을 열 때만: 가방보다 많이 고른 건 줄이고, 아무것도 없으면 가장 싼 음식 1개를 기본으로 (콤보와 같아요)
-    if (!CL) return;
-    var food = bagFood();
-    CL.FOODS.forEach(function (k) { stakeSel[k] = Math.min(stakeSel[k] || 0, food[k] || 0); });
-    if (!CL.stakeValue(stakeSel)) for (var i = 0; i < CL.FOODS.length; i++) if ((food[CL.FOODS[i]] || 0) > 0) { stakeSel[CL.FOODS[i]] = 1; break; }
-    renderStake();
-  }
+  function modeName() { return S.mode === 'pvp' ? '결투장 경기' : S.mode === 'practice' ? '연습 경기' : '컴퓨터 대결'; }
+  function updateStart() { el.start.disabled = !!S.spinning || !!S.matching || !stakeOk(); }
+  function openStake() { renderStake(); }
   function renderStake() {
-    var box = $('uw-stake'); if (!box || !CL) return;
+    var box = $('uw-stake'); if (!box) return;
     box.hidden = noStakeNow(); el.start.textContent = S.mode === 'practice' ? '연습 시작 (3게임 2선승)' : '매칭 · 출발';
-    var food = bagFood();
-    CL.FOODS.forEach(function (k) { stakeSel[k] = Math.min(stakeSel[k] || 0, food[k] || 0); });
-    var mine = stakeMine(), pts = CL.stakeValue(mine), opp = CL.matchStake(pts), any = pts > 0;
-    stakeEls.forEach(function (it) {
-      var k = it.dataset.food, have = food[k] || 0, n = stakeSel[k] || 0;
-      it.querySelector('[data-have]').textContent = have; it.querySelector('[data-n]').textContent = n;
-      it.querySelector('[data-d="-1"]').disabled = n <= 0; it.querySelector('[data-d="1"]').disabled = n >= have;
-      it.classList.toggle('on', n > 0); it.classList.toggle('none', have <= 0);
-    });
-    $('uw-stake-mine').textContent = any ? CL.stakeText(mine) : '없음';
-    $('uw-stake-opp').textContent = any ? CL.stakeText(opp) : '없음';
-    $('uw-stake-pts').textContent = '양쪽 ' + pts + '포인트';
-    $('uw-stake-msg').textContent = !CL.stakeValue(food) ? '걸 음식이 없어요. 메인 화면의 식량 상점에서 식량을 교환해 오세요.' : !any ? '걸 음식을 1개 이상 골라 주세요.' : S.matching ? '매칭 완료! 상대도 같은 ' + pts + '포인트를 걸었어요 · 맵을 뽑아요' : '상대도 같은 ' + pts + '포인트를 걸어요 · 매칭하면 맵을 뽑아요';
+    if (!box.hidden) {
+      var rp = FB().rp(), why = FB().cpuWhy();
+      $('uw-stake-mine').textContent = rp + ' RP'; $('uw-stake-opp').textContent = '+10 RP'; $('uw-stake-pts').textContent = '판돈 20 RP';
+      $('uw-stake-msg').textContent = why || (S.matching ? '매칭 완료! 컴퓨터도 같은 판돈 · 맵을 뽑아요' : '지면 ' + (rp - 20) + ' RP · 이기면 ' + (rp + 10) + ' RP · 매칭하면 맵을 뽑아요');
+    }
     updateStart();
   }
-  stakeEls.forEach(function (it) {
-    Array.prototype.forEach.call(it.querySelectorAll('[data-d]'), function (b) {
-      b.addEventListener('click', function () {
-        if (S.matching) return;   // 매칭 뒤엔 바꿀 수 없어요
-        var k = it.dataset.food; stakeSel[k] = Math.max(0, Math.min(bagFood()[k] || 0, (stakeSel[k] || 0) + Number(b.dataset.d)));
-        if (A && A.sfx.beep) A.sfx.beep();
-        renderStake();
-      });
-    });
-  });
   function settleStake(win) {
     var line = $('uw-r-stake'), w = S.wager;
     if (!line) return;
-    if (!w || !window.FoodBag) { line.hidden = true; return; }
-    window.FoodBag.settle(w.mine, w.opp, win);
+    if (!w || !FB() || !FB().settleRp) { line.hidden = true; return; }
+    var r = FB().settleRp(w, win);
     line.hidden = false; line.className = 'stake-line ' + (win ? 'gain' : 'loss');
-    line.textContent = win ? '얻은 음식: ' + CL.stakeText(w.opp) + ' → 가방에 넣었어요' : '잃은 음식: ' + CL.stakeText(w.mine) + ' → 가방에서 빠졌어요';
+    line.textContent = FB().rpLine(w, win, r);
     S.wager = null;
   }
   // cont = 시리즈의 다음 게임 (건 음식 · 점수 그대로)
   function startMatch(fromIntro, cont) {
     if (!cont || !S.series || S.series.done) {
-      if (S.mode === 'pvp') { /* 메인에서 정한 음식 그대로 */ }
-      else if (!noStakeNow()) {   // 매칭: 건 음식 확정 (가방보다 많이 걸 수 없어요)
+      if (S.mode === 'pvp') { /* 메인에서 정한 판돈 그대로 */ }
+      else if (!noStakeNow()) {   // 매칭: 판돈 확정 (컴퓨터 대결 20 RP)
         if (!stakeOk()) { showIntro(); return; }
-        var mine = stakeMine(); S.wager = { mine: mine, opp: CL.matchStake(CL.stakeValue(mine)) };
+        S.wager = FB().cpuWager();
       } else S.wager = null;
       S.series = newSeries();
     }
@@ -19504,7 +19675,7 @@ window.UW_DIVER = {"meta": {"cw": 258, "ch": 271, "dirs": {"up": {"row": 0, "hea
     if (window.GameQuit.isOpen()) return;
     var w = !!(S.wager && S.series && !S.series.done);
     S.quitOpen = true; S.paused = true; clearInput && clearInput();
-    window.GameQuit.ask({ msg: w ? '지금 나가면 기권패 · 건 음식을 잃어요' : '대기 화면으로 돌아갑니다.', warn: w,
+    window.GameQuit.ask({ msg: w ? '지금 나가면 기권패 · 건 랭킹 포인트를 잃어요' : '대기 화면으로 돌아갑니다.', warn: w,
       onStay: function () { S.quitOpen = false; S.paused = document.hidden; },
       onGo: function () { S.quitOpen = false; S.paused = false; close(); } });
   });
@@ -20470,7 +20641,7 @@ window.UW_DIVER = {"meta": {"cw": 258, "ch": 271, "dirs": {"up": {"row": 0, "hea
         hitcam: S.hitcam ? S.hitcamBox || { item: S.hitcam.item } : null,
         stage: S.stage || null, worldAt: S.worldAt == null ? null : +S.worldAt.toFixed(3), time: +S.time.toFixed(3), fxMe: Object.assign({}, m.players.me.fx), fxCpu: Object.assign({}, m.players.cpu.fx), meRescue: m.players.me.rescue, currents: (m.currents || []).map(function (z) { return { id: z.id, panel: z.panel, axis: z.axis, vx: z.vx, vy: z.vy, cells: z.cells }; }), inCurrent: m.players.me.inCurrent || null,
         sceneImgs: { bg: imgOk('pier-bg.jpg'), gear: imgOk('gear-check.webp'), cheer: imgOk('cheer.webp'), cheerCpu: imgOk('cheer-cpu.webp') },
-        mapId: m.mapId, mapName: m.mapName, zone: U.zoneName(m, m.players.me), monitor: S.monitor ? S.monitor.item : null, monitorBox: S.monitor && S.monitorBox ? { name: S.monitorBox.name, frame: S.monitorBox.frame, me: S.monitorBox.me } : null, impacts: (S.impacts || []).map(function (o) { return o.kind + ':' + o.item; }), impactBox: S.impactBox || null, minimap: mmState(), minimapCpu: mmState('cpu'), mmBox: S.mmBox, rescueArt: !!(RESCUE_IMG && RESCUE_IMG.complete && RESCUE_IMG.naturalWidth), itemArt: U.ITEMS.every(function (t) { return ICON[t.id] && ICON[t.id].complete && ICON[t.id].naturalWidth > 0; }), target: m.targetPref ? m.targetPref.me || null : null, wager: S.wager ? { mine: S.wager.mine, opp: S.wager.opp } : null, matching: !!S.matching, roulette: { shown: (S.rouShown || []).slice(), spinning: !!S.spinning, map: S.mapId }, stakeSel: stakeMine(), celebrate: m.celebrate ? m.celebrate.who : null, celebPhase: m.celebrate ? celebPos(m).phase : null, celebAt: m.celebrate ? (function () { var c = celebPos(m); return { x: Math.round(c.x), y: Math.round(c.y), zone: (U.panelOf(U.sceneOf(m, m.players.me), c.x, c.y) || {}).key || '' }; })() : null, onLand: m.players.me.onLand, chestTarget: m.chestTarget, respawnQueue: m.respawn.length, shots: m.shots.length,
+        mapId: m.mapId, mapName: m.mapName, zone: U.zoneName(m, m.players.me), monitor: S.monitor ? S.monitor.item : null, monitorBox: S.monitor && S.monitorBox ? { name: S.monitorBox.name, frame: S.monitorBox.frame, me: S.monitorBox.me } : null, impacts: (S.impacts || []).map(function (o) { return o.kind + ':' + o.item; }), impactBox: S.impactBox || null, minimap: mmState(), minimapCpu: mmState('cpu'), mmBox: S.mmBox, rescueArt: !!(RESCUE_IMG && RESCUE_IMG.complete && RESCUE_IMG.naturalWidth), itemArt: U.ITEMS.every(function (t) { return ICON[t.id] && ICON[t.id].complete && ICON[t.id].naturalWidth > 0; }), target: m.targetPref ? m.targetPref.me || null : null, wager: S.wager ? { rp: S.wager.rp, win: S.wager.win, cpu: !!S.wager.cpu } : null, matching: !!S.matching, roulette: { shown: (S.rouShown || []).slice(), spinning: !!S.spinning, map: S.mapId }, stakeSel: stakeMine(), celebrate: m.celebrate ? m.celebrate.who : null, celebPhase: m.celebrate ? celebPos(m).phase : null, celebAt: m.celebrate ? (function () { var c = celebPos(m); return { x: Math.round(c.x), y: Math.round(c.y), zone: (U.panelOf(U.sceneOf(m, m.players.me), c.x, c.y) || {}).key || '' }; })() : null, onLand: m.players.me.onLand, chestTarget: m.chestTarget, respawnQueue: m.respawn.length, shots: m.shots.length,
         chests: m.chests.map(function (c) { return { id: c.id, x: c.x, y: c.y, spot: c.spot, scene: c.scene }; }), drops: m.drops.map(function (d) { return { id: d.id, x: d.x, y: d.y, item: d.item, owner: d.owner, scene: d.scene }; }),
         action: m.phase === 'play' && U.nearbyAction(m, m.players.me) ? U.nearbyAction(m, m.players.me).label : null };
     },
@@ -21058,10 +21229,16 @@ window.RPS_RESULT_META = {"me-win1": [258, 48, 246], "me-win2": [243, 37, 281], 
 // 업데이트 공지 (로그인 화면 위에 팝업) · 새 공지를 올릴 때는 id 를 바꾸고 맨 위에 날짜 묶음을 더해요
 //  · "오늘 하루 보지 않기"를 누르면 그 공지는 그날 안 보여요 (id + 날짜로 기억)
 window.UPDATE_NOTICE = {
-  id: '2026-12-18a',
+  id: '2026-12-27a',
   title: '업데이트 공지',
-  sub: '최근에 바뀐 내용이에요 (12월 9일 ~ 18일)',
+  sub: '최근에 바뀐 내용이에요 (12월 9일 ~ 27일)',
   days: [
+    { date: '12월 27일 (일)', items: [
+      ['랭킹 포인트 새 시즌', '랭킹 포인트가 모두 320 RP 로 새로 시작해요 · 음식으로 랭킹 포인트를 사는 건 없어졌어요'],
+      ['고물상 납품', '메인 [고물 납품] → 완성 고물을 내고 랭킹 포인트를 받아요 · 이번 주 받는 고물 5가지 (매주 월요일 0시에 바뀌어요) · 값은 1시간마다 모든 생존자 보유량에 따라 바뀌어요 (많이 가진 고물일수록 싸요)'],
+      ['결투 판돈', '결투장은 랭킹 포인트를 걸어요 · 작게 20 · 중간 100 (1,000 RP 이상) · 크게 500 (5,000 RP 이상) · 걸고 나서 300 RP 는 남아야 해요 · 같은 상대와는 하루 3판'],
+      ['컴퓨터 대결', '[연습 게임] 창의 [컴퓨터 대결 · 20 RP] · 이기면 +10 · 지면 −20 · 연습은 그대로 걸기 없이']
+    ] },
     { date: '12월 18일 (금)', items: [
       ['폐허 보급작전', '메인 [잔해 수색] → 바로 체험 · GPS 현장 수색 · 도구로 잔해를 치우고 보급 상자를 열어요 · 보상은 가방에'],
     ] },
