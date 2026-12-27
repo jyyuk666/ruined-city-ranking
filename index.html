@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261227-150454';</script>
+<script>window.BUILD_ID='20261227-154018';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3877,6 +3877,9 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
 .sh-mkc-tip s, .sh-mkc-tbl s { text-decoration: none; font-weight: 900; }
 .sh-mkc-tip s.up, .sh-mkc-tbl s.up { color: #6fdc7c; } .sh-mkc-tip s.down, .sh-mkc-tbl s.down { color: #ff8a7a; } .sh-mkc-tip s.same, .sh-mkc-tbl s.same { color: #a89b88; }
 .sh-mkc-rng .sep { width: 8px; }
+/* 납품 카드: 개당 RP 옆 1시간 전보다 ▲(초록) ▼(빨강) − */
+.sh-pill s.sh-dl { text-decoration: none; font-weight: 900; font-size: 15px; margin-left: 4px; }
+.sh-pill s.sh-dl.up { color: #6fdc7c; } .sh-pill s.sh-dl.down { color: #ff8a7a; } .sh-pill s.sh-dl.same { color: #b8a993; }
 
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
@@ -8281,7 +8284,7 @@ window.UW_TEX = {
     //   이번 주 받는 고물: 10가지 중 5가지 (매주 월요일 0시 · 한국 시간 · 지난주와 2가지 이상 달라요 · 모든 기기에서 같아요)
     //   납품 RP = 등급 값어치 × 시세 배수 (올림 안 함 · 반올림) · 시세 배수 = 2 × 기준량 ÷ (기준량 + 전체 보유량), 0.5 ~ 2배
     //   보유량 = 모든 유저의 완성 고물을 보통 개수로 센 것 (우수 1 = 보통 4 · 최상 1 = 보통 16) · 기준량 = 유저 수 × 3 (최소 20)
-    //   한 사람이 1시간에 한 종류를 납품할 수 있는 양 = 기준량의 25% (보통 개수 · 최상 1개는 늘 낼 수 있게 최소 16)
+    //   한 사람이 1시간에 한 종류를 납품할 수 있는 양 = 기준량의 25% (보통 개수 · 최상 1개는 늘 낼 수 있게 최소 16) · 한 주 · 서버 전체 납품 수량 제한은 없어요 (capPct 0 = 1시간 한도도 없음)
     market: { weekly: 5, minChange: 2, units: { C: 1, B: 4, A: 16 }, refPerUser: 3, refMin: 20, multMin: 0.5, multMax: 2, capPct: 25, capMin: 16, firstWeek: 2869 },
     // 대결 판돈 (랭킹 포인트): min = 걸 수 있는 내 최소 RP · floor = 걸고 나서 남아야 하는 RP · sameDaily = 같은 상대와 하루 판 수
     wager: { tiers: [{ id: 's', name: '작게', rp: 20, min: 0 }, { id: 'm', name: '중간', rp: 100, min: 1000 }, { id: 'l', name: '크게', rp: 500, min: 5000 }], floor: 300, sameDaily: 3, cpu: { rp: 20, win: 10 } },
@@ -8632,7 +8635,7 @@ window.UW_TEX = {
   function unitsOf(save) { var o = {}, U = CONFIG.market.units; (save && save.repaired || []).forEach(function (x) { if (JUNK[x.id] && U[x.grade]) o[x.id] = (o[x.id] || 0) + U[x.grade]; }); return o; }
   function refOf(users) { var M = CONFIG.market; return Math.max(M.refMin, int(users) * M.refPerUser); }
   function multOf(supply, ref) { var M = CONFIG.market, m = 2 * ref / (ref + Math.max(0, +supply || 0)); return Math.round(Math.max(M.multMin, Math.min(M.multMax, m)) * 100) / 100; }
-  function hourCap(ref) { var M = CONFIG.market; return Math.max(M.capMin, Math.ceil(ref * M.capPct / 100)); }
+  function hourCap(ref) { var M = CONFIG.market; return M.capPct > 0 ? Math.max(M.capMin, Math.ceil(ref * M.capPct / 100)) : 0; }   // 0 = 제한 없음
   // 시세표 만들기 (서버가 1시간에 한 번): saves = 모든 유저 저장 · prev = 지난 시세표 (▲▼ 표시용)
   function marketSnap(saves, t, prev) {
     var h = hourOf(t), w = weekOf(t), sup = {}, users = 0;
@@ -8659,7 +8662,7 @@ window.UW_TEX = {
       var have = s.repaired.filter(function (x) { return x.id === id && x.grade === g; }).length;
       if (n > have) return fail('stock', junkName(id, g) + '이(가) 모자라요 (보유 ' + have + '개)');
       add[id] = (add[id] || 0) + n * U[g];
-      if ((used[id] || 0) + add[id] > snap.cap) return fail('cap', JUNK[id].name + '은(는) 이번 1시간에 보통 ' + snap.cap + '개만큼만 낼 수 있어요 (남은 양 ' + Math.max(0, snap.cap - (used[id] || 0)) + ')');
+      if (snap.cap > 0 && (used[id] || 0) + add[id] > snap.cap) return fail('cap', JUNK[id].name + '은(는) 이번 1시간에 보통 ' + snap.cap + '개만큼만 낼 수 있어요 (남은 양 ' + Math.max(0, snap.cap - (used[id] || 0)) + ')');
     }
     ks.forEach(function (k) {
       var p = k.split(':'), n = int(sel[k]), left = n;
@@ -13891,7 +13894,7 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
     var done = function (r) { st.mkBusy = false; if (!r || !r.ok) r = localMarket(); st.mk = r.snap; st.mkUsed = r.used || {}; st.mkLocal = !!r.local; st.mkHist = r.hist || st.mkHist || [{ h: r.snap.hour, m: r.snap.mult }]; if (!root.querySelector('#shop-mkchart.hidden') && $('shop-mkchart')) drawChart(); if (st.mode === 'rank' && !root.classList.contains('hidden')) render(); };
     if (window.RaidUI && RaidUI.market) RaidUI.market().then(done, function () { done(null); }); else done(null);
   }
-  function mkLeft(id) { var mk = st.mk; return mk ? Math.max(0, mk.cap - ((st.mkUsed || {})[id] || 0)) : 0; }
+  function mkLeft(id) { var mk = st.mk; return !mk ? 0 : mk.cap > 0 ? Math.max(0, mk.cap - ((st.mkUsed || {})[id] || 0)) : Infinity; }   // Infinity = 제한 없음
   function dhm(ms) { var m = Math.max(0, Math.ceil(ms / 60000)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? d + '일 ' + h + '시간' : h ? h + '시간 ' + (m % 60) + '분' : (m % 60) + '분'; }
   function mkClock() { var mk = st.mk; if (!mk) return ''; var now = Date.now(); return '시세 바뀜 ' + clockText((mk.next - now) / 1000) + ' · 고물 교체까지 ' + dhm(mk.weekEnd - now); }
   function viewDeliver() {
@@ -13903,21 +13906,21 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       var j = SL.JUNK[id], m = mk.mult[id], tr = open ? mk.trend[id] : 0, left = mkLeft(id);
       return '<div class="sh-mk-kind' + (open ? '' : ' off') + '" data-mk="' + esc(id) + '"><div class="sh-mk-kh"><b>' + esc(j.name) + '</b>' +
         (open ? (function () { var dd = nowDelta(id), cl = dd == null ? (tr > 0 ? ' up' : tr < 0 ? ' down' : '') : dd > 0 ? ' up' : dd < 0 ? ' down' : ''; return '<span class="sh-mk-m' + cl + '" title="시세 그래프 보기 (보통 1개 지금 가치 · 1시간 전보다)" data-mkchart="' + esc(id) + '">' + SL.deliverRP(id, 'C', m) + ' RP' + (dd == null ? '' : ' ' + deltaTxt(dd)) + '</span>'; })() : '<span class="sh-mk-m no">이번 주 납품 불가</span>') +
-        '<small>전체 보유 ' + mk.supply[id] + '</small>' + (open ? '<small>이번 1시간 남은 양 ' + left + '</small>' : '') + '</div><div class="sh-mk-cards">' +
+        '<small>전체 보유 ' + mk.supply[id] + '</small>' + (open && left !== Infinity ? '<small>이번 1시간 남은 양 ' + left + '</small>' : '') + '</div><div class="sh-mk-cards">' +
         MKG.map(function (g) {
-          var k = id + ':' + g, n = have[k] || 0, rp = SL.deliverRP(id, g, m);
-          return card({ id: k, name: SL.junkName(id, g), img: fixedArt(id, g), badge: GNAME[g], badgeCls: g, own: n, price: open ? '개당 <em>' + rp + 'RP</em>' : '다음에', sel: st.sel[k] != null, dim: !open || !n, cls: 'sh-mkc sh-g' + g, aria: SL.junkName(id, g) + ', 보유 ' + n + '개' + (open ? ', 개당 ' + rp + '랭킹 포인트' : ', 이번 주 납품 불가') });
+          var k = id + ':' + g, n = have[k] || 0, rp = SL.deliverRP(id, g, m), dg = open ? nowDelta(id, g) : null;
+          return card({ id: k, name: SL.junkName(id, g), img: fixedArt(id, g), badge: GNAME[g], badgeCls: g, own: n, price: open ? '개당 <em>' + rp + 'RP</em>' + (dg == null ? '' : '<s class="sh-dl ' + deltaCls(dg) + '">' + deltaTxt(dg) + '</s>') : '다음에', sel: st.sel[k] != null, dim: !open || !n, cls: 'sh-mkc sh-g' + g, aria: SL.junkName(id, g) + ', 보유 ' + n + '개' + (open ? ', 개당 ' + rp + '랭킹 포인트' + (dg ? (dg > 0 ? ', 1시간 전보다 ' + dg + ' 오름' : ', 1시간 전보다 ' + (-dg) + ' 내림') : '') : ', 이번 주 납품 불가') });
         }).join('') + '</div></div>';
     };
     var others = SL.CONFIG.junk.map(function (j) { return j.id; }).filter(function (id) { return mk.kinds.indexOf(id) < 0; });
     var L = '<div class="sh-mk-top">' + plate('고물상 · 이번 주 받는 고물 ' + mk.kinds.length + '가지') + '<span class="sh-mk-clock" id="shop-mk-clock">' + esc(mkClock()) + '</span><button type="button" class="sh-mk-gbtn" data-mkchart="week" aria-label="시세 그래프 보기">📈 시세 그래프</button></div>' +
-      '<div class="sh-mk-note">이름 아래 = 보통 1개 지금 가치 · ▲▼ 1시간 전보다 · 모두가 많이 가진 고물일수록 싸져요 (기준량 ' + mk.ref + ' · 생존자 ' + mk.users + '명' + (st.mkLocal ? ' · 서버 연결 안 됨: 이 기기 값' : '') + ')</div>' +
+      '<div class="sh-mk-note">이름 아래 = 보통 1개 지금 가치 · 카드마다 ▲▼ = 1시간 전보다 · 모두가 많이 가진 고물일수록 싸져요 (기준량 ' + mk.ref + ' · 생존자 ' + mk.users + '명' + (st.mkLocal ? ' · 서버 연결 안 됨: 이 기기 값' : '') + ')</div>' +
       '<div class="sh-mk-list" id="shop-mk-grid">' + mk.kinds.map(function (id) { return kindBox(id, true); }).join('') + '</div>' +
       plate('이번 주 납품 불가 · 만들어 두면 다른 주에 낼 수 있어요') + '<div class="sh-mk-list off">' + others.map(function (id) { return kindBox(id, false); }).join('') + '</div>';
     var ks = Object.keys(st.sel), n = 0, got = SL.deliverPreview(st.sel, mk), r0 = SL.rankOf(save.rp), r1 = SL.rankOf(save.rp + got), over = '';
     ks.forEach(function (k) { n += st.sel[k] || 0; });
     var use = {}; ks.forEach(function (k) { var p = k.split(':'); use[p[0]] = (use[p[0]] || 0) + (st.sel[k] || 0) * SL.CONFIG.market.units[p[1]]; });
-    Object.keys(use).forEach(function (id) { if (!over && use[id] > mkLeft(id)) over = SL.JUNK[id].name + '은(는) 이번 1시간에 보통 ' + mkLeft(id) + '개만큼 더 낼 수 있어요 (우수 1 = 보통 4 · 최상 1 = 보통 16)'; });
+    Object.keys(use).forEach(function (id) { if (!over && mkLeft(id) !== Infinity && use[id] > mkLeft(id)) over = SL.JUNK[id].name + '은(는) 이번 1시간에 보통 ' + mkLeft(id) + '개만큼 더 낼 수 있어요 (우수 1 = 보통 4 · 최상 1 = 보통 16)'; });
     var R = plate('납품할 고물') + '<div class="sh-rows">' + (ks.length ? ks.map(function (k) { var p = k.split(':'); return qtyRow(k, fixedArt(p[0], p[1]), SL.junkName(p[0], p[1]) + ' · ' + GNAME[p[1]], st.sel[k], have[k] || 0, '보유 ' + (have[k] || 0) + ' · 개당 ' + SL.deliverRP(p[0], p[1], mk.mult[p[0]]) + 'RP'); }).join('') : '<div class="sh-empty">왼쪽에서 이번 주 받는 고물을 눌러 담아 주세요</div>') + '</div>' +
       pctBar() + '<div class="sh-sum"><span>받을 랭킹 포인트</span><b id="shop-preview">+' + got + ' RP</b></div>' +
       '<div class="sh-after">순위 ' + r0 + '위 → ' + r1 + '위</div>' +
@@ -14012,10 +14015,10 @@ window.AVATAR_ART = {"size":[640,720],"foot":[320,694],"base":{"male/front":{"he
       '<div class="sh-mkc-foot">' + (rows.length < 2 ? '아직 기록이 적어요 · 1시간마다 한 점씩 늘어요 · ' : '') + (sim ? '시험 서버: 처음 연 시간 전의 기록은 흉내 값이에요 (표에 "시험") · ' : '') + '그래프를 누르면 그 시간 값이 보여요</div></div>';
   }
   // 납품 화면 고물 줄: 지금 가치 (보통 1개 RP) + 1시간 전보다 ▲▼
-  function nowDelta(id) {
+  function nowDelta(id, g) {
     var mk = st.mk; if (!mk) return null;
     var prev = (st.mkHist || []).filter(function (x) { return x.h === mk.hour - 1; })[0];
-    return prev && prev.m && prev.m[id] != null ? valOf(id, 'C', mk.mult[id]) - valOf(id, 'C', prev.m[id]) : null;
+    return prev && prev.m && prev.m[id] != null ? valOf(id, g || 'C', mk.mult[id]) - valOf(id, g || 'C', prev.m[id]) : null;
   }
   setInterval(function () {
     if (st.mode !== 'rank' || root.classList.contains('hidden') || !st.mk) return;
