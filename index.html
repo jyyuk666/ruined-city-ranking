@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
-<script>window.BUILD_ID='20261227-162445';</script>
+<script>window.BUILD_ID='20261227-185944';</script>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#0b0a09">
@@ -3881,6 +3881,27 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
 .sh-pill s.sh-dl { text-decoration: none; font-weight: 900; font-size: 15px; margin-left: 4px; }
 .sh-pill s.sh-dl.up { color: #6fdc7c; } .sh-pill s.sh-dl.down { color: #ff8a7a; } .sh-pill s.sh-dl.same { color: #b8a993; }
 
+/* ---------- 가위바위보: 내가 낼 것 고르기 (구호 뒤 1초) ---------- */
+.rps-go.play { visibility: hidden; }
+.rps-picks { position: absolute; left: 380px; top: 548px; width: 520px; height: 140px; display: flex; gap: 14px; align-items: flex-end; justify-content: center; z-index: 6; }
+.rps-picks[hidden] { display: none; }
+.rps-ptime { position: absolute; left: 10px; right: 10px; top: 0; height: 12px; border-radius: 6px; background: rgba(30,14,2,.55); border: 2px solid #3a1c04; overflow: hidden; }
+.rps-ptime i { position: absolute; inset: 0; background: linear-gradient(90deg, #ff6a3a, #ffd23f); transform-origin: left center; transform: scaleX(1); }
+.rps-picks:not(.on) .rps-ptime i { background: #8a7a62; }
+.rps-pick { position: relative; width: 158px; height: 112px; border-radius: 18px; border: 4px solid #3a1c04; background: linear-gradient(#fff3cf, #f0c873); box-shadow: 0 6px 0 #3a1c04; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px; cursor: pointer; touch-action: manipulation; transition: transform .06s, filter .15s; }
+.rps-pick img { height: 70px; max-width: 120px; object-fit: contain; pointer-events: none; }
+.rps-pick b { font-family: "Noto Sans KR", sans-serif; font-weight: 900; font-size: 24px; color: #3a1c04; line-height: 1; pointer-events: none; }
+.rps-pick:disabled { filter: grayscale(.5) brightness(.75); cursor: default; }
+.rps-picks.on .rps-pick { animation: rpsPickOn .5s ease-in-out infinite alternate; }
+@keyframes rpsPickOn { to { filter: brightness(1.15); box-shadow: 0 6px 0 #3a1c04, 0 0 22px rgba(255,210,63,.8); } }
+.rps-pick:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 2px 0 #3a1c04; }
+.rps-pick.sel { filter: none !important; border-color: #ffd23f; box-shadow: 0 6px 0 #3a1c04, 0 0 0 4px #ffd23f, 0 0 26px rgba(255,210,63,.9); transform: translateY(-4px); }
+.rps-hand.me.ask img { opacity: 0; }
+.rps-hand.me.ask::before { content: "?"; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: "Noto Sans KR", sans-serif; font-weight: 900; font-size: 150px; color: #ffe07a; -webkit-text-stroke: 4px #3a1c04; paint-order: stroke fill; animation: rpsAsk .35s ease-in-out infinite alternate; }
+@keyframes rpsAsk { to { transform: scale(1.12); } }
+.rps-banner.chant { font-size: 92px; }
+.rps-banner.chant.bo { font-size: 120px; color: #ff8a3a; }
+
 </style>
   <!-- 켜지는 동안(큰 스크립트를 읽는 동안) 콤보 격투 시작 화면 같은 다른 화면이 잠깐 보이지 않게 가려요 · login-ui.js 가 준비되면 풀어요 -->
   <style>html.booting #app > :not(#login-screen) { visibility: hidden !important; } html.booting body { background: #0b0a09; } html.booting body::after { content: '불러오는 중…'; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #c9bba2; font: 700 16px sans-serif; letter-spacing: 1px; }</style>
@@ -4042,6 +4063,13 @@ html.cv-shown .key { background: rgba(30, 30, 30, .42); }
         <button type="button" class="rps-step plus" id="rps-plus" aria-label="건 식량 하나 더"></button>
         <button type="button" class="rps-stake" id="rps-stake" aria-label="코인 구매 열기"><img id="rps-stake-img" alt=""><span><b id="rps-stake-t">건 코인 1</b><small id="rps-stake-have">남은 코인 0</small></span></button>
         <button type="button" class="rps-go" id="rps-go"><b id="rps-go-t">시작</b></button>
+        <!-- 내가 낼 것 고르기: 구호 "가위… 바위… 보!" 다음 1초 안에 (위쪽 막대 = 남은 시간) -->
+        <div class="rps-picks" id="rps-picks" role="group" aria-label="낼 것 고르기" hidden>
+          <div class="rps-ptime" aria-hidden="true"><i id="rps-ptime"></i></div>
+          <button type="button" class="rps-pick" data-h="scissors" id="rps-pick-scissors" aria-label="가위 내기 (1)" disabled><img alt=""><b>가위</b></button>
+          <button type="button" class="rps-pick" data-h="rock" id="rps-pick-rock" aria-label="바위 내기 (2)" disabled><img alt=""><b>바위</b></button>
+          <button type="button" class="rps-pick" data-h="paper" id="rps-pick-paper" aria-label="보 내기 (3)" disabled><img alt=""><b>보</b></button>
+        </div>
         <button type="button" class="ss-exit rps-exit" id="rps-exit" aria-label="메인 화면으로 나가기"><span class="sr">나가기</span></button>
         <button type="button" class="ss-sound rps-sound" id="rps-sound" aria-label="소리 끄기" aria-pressed="false">&#128266;</button>
         <!-- 승패 2.5D 장면: 원근 바닥 위에 이긴 쪽은 앞에서 환호, 진 쪽은 뒤에서 풀썩 -->
@@ -20982,8 +21010,9 @@ window.RPS_RESULT_META = {"me-win1": [258, 48, 246], "me-win2": [243, 37, 281], 
 </script>
   <script>
 /* 가위바위보 서브게임 (화면) — 규칙 · 식량 장부는 rps-logic.js
-   흐름: 식량 고르고 [시작] (한 번 차감) → 양쪽 손 그림이 따로 빠르게 바뀜 · 캐릭터는 준비 ↔ 주먹 들기
-         → [멈춤] 한 번에 양쪽 고정 · 캐릭터는 같은 손 모양 한 번 내고 유지
+   흐름: 코인 걸고 [시작] (한 번 차감) → 구호 "가위… 바위… 보!" (상인 → 나 → 둘이 함께 · 음성 파일은 RPS_VOICE 에 들어오면 그걸로)
+         → "보!" 다음 1초 안에 내가 낼 것을 골라요 (가위 · 바위 · 보 버튼) · 상대 손은 그동안 무작위로 계속 돌아요
+         → 고르는 순간 상대 손이 무작위로 정해져 양쪽 고정 (1초 안에 못 고르면 내 손도 무작위) · 캐릭터는 같은 손 모양 한 번 내고 유지
          → 무승부: 같은 식량으로 재대결 / 패배: 건 식량 잃음 / 승리: 룰렛 (꽝 · X2 · X5 · X10 · X100)
    메인 화면 카드에서 열고, 결과 화면에서 [다시 하기] · [메인으로]. 나가면 'rps:exit' 이벤트
    테스트: ?rpsdebug 일 때만 window.__rpsDebug.force({ me, npc, spin }) 로 결과 고정 (실제 경기에는 안 써요) */
@@ -21065,6 +21094,15 @@ window.RPS_RESULT_META = {"me-win1": [258, 48, 246], "me-win2": [243, 37, 281], 
   function clearTimers() { S.timers.forEach(clearTimeout); S.timers = []; }
   function sfx(n) { try { if (A && A.sfx && A.sfx[n]) A.sfx[n](); } catch (e) { /* 소리 없이도 돼요 */ } }
   function clip(k) { try { if (A && A.playClip) A.playClip('rps-' + k, SFX[k], 1); } catch (e) { /* 무시 */ } }
+  // 게임 음성 (상인 ↔ 나): window.RPS_VOICE = { 'rps_03_npc_gawi': 'data:audio/mpeg;base64,…', … } 로 들어오면 그 소리 · _a/_b 가 있으면 무작위
+  //  없으면 구호만 짧은 삐 소리로 대신해요
+  function voice(k, beep) {
+    var V = window.RPS_VOICE || {}, c = [k, k + '_a', k + '_b'].filter(function (x) { return V[x]; });
+    if (c.length) { var x = c[Math.floor(Math.random() * c.length)]; try { if (A && A.playClip) A.playClip('rpsv-' + k, V[x], 1); } catch (e) { /* 무시 */ } return true; }
+    if (beep) sfx('beep'); return false;
+  }
+  // 구호 박자 (ms · "보!" 다음부터 고르는 시간 1초) · 시험용 빠른 모드는 구호만 짧게
+  var FASTQ = Q.has('rpsfast'), CHANT = FASTQ ? { gawi: 0, bawi: 120, bo: 240 } : { gawi: 0, bawi: 550, bo: 1100 }, PICK_MS = 1000;
 
   // ---- 화면 크기 맞추기 (16:9 무대를 화면 안에) ----
   function fit() { var w = el.screen.clientWidth || 1280, h = el.screen.clientHeight || 720, s = Math.min(w / 1280, h / 720); el.stage.style.transform = 'translate(' + ((w - 1280 * s) / 2) + 'px,' + ((h - 720 * s) / 2) + 'px) scale(' + s + ')'; }
@@ -21124,19 +21162,42 @@ window.RPS_RESULT_META = {"me-win1": [258, 48, 246], "me-win2": [243, 37, 281], 
     if (S.phase !== 'bet') return;
     var res = LG.start(S.food, S.n);
     if (!res.ok) { renderStake(); toast(res.why === 'busy' ? '정리 중인 판이 있어요' : '코인이 부족해요'); if (res.why !== 'busy') showBet(); return; }
-    sfx('fight'); spin();
+    spin();
   }
+  // 구호 시작: 양쪽 손이 돌고 "가위… 바위… 보!" (S.pt = 이 단계에서 흐른 시간 · 멈춘 동안은 안 흘러요)
   function spin() {
-    S.phase = 'spin'; S.t0 = performance.now(); S.nextMe = 0; S.nextNpc = 0; S.nextPose = 0; S.poseFlip = false;
-    el.goT.textContent = '멈춤'; el.go.disabled = false; el.go.classList.add('pulse'); el.go.setAttribute('aria-label', '멈춤');
+    S.phase = 'spin'; S.pt = 0; S.said = {}; S.pick = null; S.t0 = performance.now(); S.nextMe = 0; S.nextNpc = 0; S.nextPose = 0; S.poseFlip = false;
+    el.go.classList.add('play'); el.go.disabled = true; el.go.classList.remove('pulse');
     $('rps-hand-me').parentNode.className = 'rps-hand me'; $('rps-hand-npc').parentNode.className = 'rps-hand npc';
-    renderStake(); el.banner.className = 'rps-banner';
+    showPicks(true, false); renderStake(); el.banner.className = 'rps-banner';
   }
+  // 고르기 버튼 (가위 · 바위 · 보): 구호 동안은 보이기만 · "보!" 뒤 1초 동안 누를 수 있어요
+  var picks = $('rps-picks'), ptime = $('rps-ptime');
+  function showPicks(show, on) {
+    picks.hidden = !show; picks.classList.toggle('on', !!on);
+    Array.prototype.forEach.call(picks.querySelectorAll('.rps-pick'), function (b) { b.disabled = !on; b.classList.toggle('sel', S.pick === b.dataset.h); });
+  }
+  function enterPick() {
+    S.phase = 'pick'; S.pt = 0; showPicks(true, true); ptime.style.transform = 'scaleX(1)';
+    $('rps-hand-me').parentNode.classList.add('ask');   // 내 손 자리: 고르는 동안 "?"
+    el.live.textContent = '1초 안에 가위 · 바위 · 보 중 하나를 고르세요';
+  }
+  function choose(h, timeout) {
+    if (S.phase !== 'pick') return;
+    if (!h) { h = RL.HANDS[Math.floor(Math.random() * 3)]; toast('시간 초과! 무작위로 냈어요', 1400); }
+    S.pick = h; showPicks(true, false); sfx('beep');
+    stop(h, !!timeout);
+  }
+  Array.prototype.forEach.call(picks.querySelectorAll('.rps-pick'), function (b) {
+    b.querySelector('img').src = src('hand-' + b.dataset.h);
+    b.addEventListener('pointerdown', function (e) { if (b.disabled) return; e.preventDefault(); choose(b.dataset.h); });   // 1초가 짧아서 누르는 순간 바로
+    b.addEventListener('click', function () { if (!b.disabled) choose(b.dataset.h); });
+  });
   function nextHand(cur) { var i = Math.floor(Math.random() * 2); var o = RL.HANDS.filter(function (h) { return h !== cur; }); return o[i]; }
-  function stop() {
-    if (S.phase !== 'spin') return;          // 연타 막기: 첫 번째 누름만
-    S.phase = 'reveal'; el.go.disabled = true; el.go.classList.remove('pulse');
-    var me = S.me, npc = S.npc;
+  function stop(mine) {
+    if (S.phase !== 'pick') return;          // 연타 막기: 첫 번째 누름만
+    S.phase = 'reveal'; $('rps-hand-me').parentNode.classList.remove('ask');
+    var me = mine, npc = RL.HANDS[Math.floor(Math.random() * 3)];   // 상대는 돌던 그림과 상관없이 이 순간 무작위
     if (S.force) { if (S.force.me) me = S.force.me; if (S.force.npc) npc = S.force.npc; }
     setHand('me', me); setHand('npc', npc); S.me = me; S.npc = npc;
     var r = LG.resolve(me, npc, S.force && S.force.spin ? spinR(S.force.spin) : null);
@@ -21246,7 +21307,7 @@ window.RPS_RESULT_META = {"me-win1": [258, 48, 246], "me-win2": [243, 37, 281], 
     el.result.classList.remove('hidden'); (can ? sb : el.again).focus();
   }
   function reset() {
-    clearTimers(); S.phase = 'bet'; S.force = DEBUG && S.force && S.force.keep ? S.force : null;
+    clearTimers(); S.phase = 'bet'; S.force = DEBUG && S.force && S.force.keep ? S.force : null; S.pick = null; showPicks(false, false); el.go.classList.remove('play');
     hide25(); boostEl.className = 'rps-boost'; el.wheel.classList.add('hidden'); el.result.classList.add('hidden'); el.banner.className = 'rps-banner'; el.conf.getContext('2d').clearRect(0, 0, 1280, 720);
     setPose('me', 'ready'); setPose('npc', 'ready'); setHand('me', 'rock'); setHand('npc', 'rock');
     $('rps-hand-me').parentNode.className = 'rps-hand me'; $('rps-hand-npc').parentNode.className = 'rps-hand npc';
@@ -21290,7 +21351,7 @@ window.RPS_RESULT_META = {"me-win1": [258, 48, 246], "me-win2": [243, 37, 281], 
   // [게임하기]: 창을 닫고 걸 코인을 정한 뒤 [시작]
   $('rps-bet-go').addEventListener('click', function () { if (coins() < 1) return; bet.classList.add('hidden'); clampN(); renderStake(); banner('코인 ' + coins() + '개 준비!', 'draw', 1300); el.live.textContent = '위쪽에서 걸 코인을 정하고 시작 버튼을 누르세요'; sfx('beep'); el.go.focus(); });
   $('rps-bet-back').addEventListener('click', function () { askCash(exit); });
-  el.go.addEventListener('click', function () { el.go.blur(); if (S.quit) return; if (S.phase === 'bet') { if (!bet.classList.contains('hidden')) return; if (RL.canBet(coins(), S.n)) begin(); else showBet(); } else if (S.phase === 'spin') stop(); });
+  el.go.addEventListener('click', function () { el.go.blur(); if (S.quit) return; if (S.phase === 'bet') { if (!bet.classList.contains('hidden')) return; if (RL.canBet(coins(), S.n)) begin(); else showBet(); } });
   el.again.addEventListener('click', function () { reset(); showBet(); sfx('beep'); });
   // 같은 식량 · 같은 수량으로 다시: 걸기 창 없이 바로 준비 상태 → [시작]
   $('rps-same').addEventListener('click', function () {
@@ -21306,14 +21367,26 @@ window.RPS_RESULT_META = {"me-win1": [258, 48, 246], "me-win2": [243, 37, 281], 
     var t = now / 1000, bx = Math.sin(t * 0.35) * 7, by = Math.cos(t * 0.27) * 3;
     el.bg.style.transform = 'translate(' + bx.toFixed(2) + 'px,' + by.toFixed(2) + 'px)';
     drawLights(t, bx, by);
+    var dt = Math.min(100, now - (S.lastNow || now)); S.lastNow = now;
     if (S.paused) return;
-    if (S.phase === 'spin') {
-      if (now >= S.nextMe) { S.me = nextHand(S.me); setHand('me', S.me); S.nextMe = now + 55 + Math.random() * 45; }
+    if (S.phase === 'spin' || S.phase === 'pick') {
+      S.pt += dt;
+      if (S.phase === 'spin') {   // 구호: 가위(상인) → 바위(나) → 보!(둘이 함께)
+        if (!S.said.gawi && S.pt >= CHANT.gawi) { S.said.gawi = 1; voice('rps_03_npc_gawi', true); banner('가위…', 'chant'); }
+        if (!S.said.bawi && S.pt >= CHANT.bawi) { S.said.bawi = 1; voice('rps_04_me_bawi', true); banner('바위…', 'chant'); }
+        if (!S.said.bo && S.pt >= CHANT.bo) { S.said.bo = 1; var v1 = voice('rps_05_npc_bo'), v2 = voice('rps_06_me_bo'); if (!v1 && !v2) sfx('fight'); banner('보!', 'chant bo', 700); enterPick(); }
+      } else {
+        ptime.style.transform = 'scaleX(' + Math.max(0, 1 - S.pt / PICK_MS).toFixed(3) + ')';
+        if (S.pt >= PICK_MS) choose(null, true);
+      }
+    }
+    if (S.phase === 'spin' || S.phase === 'pick') {
+      if (S.phase === 'spin' && now >= S.nextMe) { S.me = nextHand(S.me); setHand('me', S.me); S.nextMe = now + 55 + Math.random() * 45; }
       if (now >= S.nextNpc) { S.npc = nextHand(S.npc); setHand('npc', S.npc); S.nextNpc = now + 55 + Math.random() * 45; }
       if (now >= S.nextPose) { S.poseFlip = !S.poseFlip; setPose('me', S.poseFlip ? 'raise' : 'ready'); setPose('npc', S.poseFlip ? 'ready' : 'raise'); S.nextPose = now + 230; }
     }
-    var bob = S.phase === 'spin' ? Math.abs(Math.sin(t * 6)) * 4 : Math.sin(t * 2) * 1.5;
-    el.me.style.transform = 'translateY(' + (-bob).toFixed(1) + 'px)'; el.npc.style.transform = 'translateY(' + (-(S.phase === 'spin' ? Math.abs(Math.cos(t * 6)) * 4 : bob)).toFixed(1) + 'px)';
+    var bob = (S.phase === 'spin' || S.phase === 'pick') ? Math.abs(Math.sin(t * 6)) * 4 : Math.sin(t * 2) * 1.5;
+    el.me.style.transform = 'translateY(' + (-bob).toFixed(1) + 'px)'; el.npc.style.transform = 'translateY(' + (-((S.phase === 'spin' || S.phase === 'pick') ? Math.abs(Math.cos(t * 6)) * 4 : bob)).toFixed(1) + 'px)';
   }
 
   // ---- 나가기 · 소리 ----
@@ -21359,6 +21432,8 @@ window.RPS_RESULT_META = {"me-win1": [258, 48, 246], "me-win2": [243, 37, 281], 
   document.addEventListener('keydown', function (e) {
     if (!S.open || (window.GameQuit && window.GameQuit.isOpen())) return;
     if (!cash.classList.contains('hidden')) { if (e.key === 'Escape') { $('rps-cash-stay').click(); e.preventDefault(); } return; }
+    var PK = { '1': 'scissors', '2': 'rock', '3': 'paper', ArrowLeft: 'scissors', ArrowDown: 'rock', ArrowUp: 'rock', ArrowRight: 'paper' };   // 키보드: 1 가위 · 2 바위 · 3 보 (← ↓ →)
+    if (PK[e.key] && (S.phase === 'pick' || S.phase === 'spin')) { if (S.phase === 'pick') choose(PK[e.key]); e.preventDefault(); return; }
     if (e.key === ' ' || e.key === 'Enter') { if (!el.result.classList.contains('hidden')) { var ae = document.activeElement; if (ae && ae.closest && ae.closest('.rps-res-btns')) ae.click(); else el.again.click(); } else if (!bet.classList.contains('hidden')) $('rps-bet-go').click(); else el.go.click(); e.preventDefault(); }
     else if ((e.key === 'ArrowLeft' || e.key === '-') && S.phase === 'bet') { el.minus.click(); e.preventDefault(); }
     else if ((e.key === 'ArrowRight' || e.key === '+' || e.key === '=') && S.phase === 'bet') { el.plus.click(); e.preventDefault(); }
@@ -21379,7 +21454,7 @@ window.RPS_RESULT_META = {"me-win1": [258, 48, 246], "me-win2": [243, 37, 281], 
   function hideBet() { bet.classList.add('hidden'); clampN(); renderStake(); el.go.focus(); }
   function toWait() { if (S.phase !== 'result' && el.result.classList.contains('hidden')) return; reset(); el.go.focus(); }
   window.RpsGame = { open: open, close: close, hideBet: hideBet, toWait: toWait, isOpen: function () { return S.open; }, record: record,
-    state: function () { var rd = LG.round(); return { open: S.open, phase: S.phase, food: S.food, n: S.n, me: S.me, npc: S.npc, pose: { me: S.pose.me, npc: S.pose.npc }, round: rd ? JSON.parse(JSON.stringify(rd)) : null, last: LG._state().last || null, paused: S.paused }; } };
+    state: function () { var rd = LG.round(); return { open: S.open, phase: S.phase, pick: S.pick, pickLeft: S.phase === 'pick' ? Math.max(0, PICK_MS - S.pt) : null, voices: Object.keys(window.RPS_VOICE || {}).length, food: S.food, n: S.n, me: S.me, npc: S.npc, pose: { me: S.pose.me, npc: S.pose.npc }, round: rd ? JSON.parse(JSON.stringify(rd)) : null, last: LG._state().last || null, paused: S.paused }; } };
   if (DEBUG) window.__rpsDebug = { force: function (f) { S.force = f; }, ledger: LG, config: RL.CONFIG };
   if (Q.has('rps')) setTimeout(function () { var m = document.getElementById('main-screen'); if (m) m.classList.add('hidden'); open(); }, 0);
 })();
